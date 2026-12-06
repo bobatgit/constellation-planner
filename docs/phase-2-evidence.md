@@ -26,7 +26,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | P2-5 | Propagator within 20 km of numerical J2 over 24 h | Failing, recorded | `oracle-j2.test.ts` compares against a numerical J2 integrator (`tools/generators/geometry/make_oracle_j2.py`): LEO 857.8 km, MEO 27.1 km, GEO inside 5 km. LEO and MEO are marked as expected failures, so the defect stays visible instead of hiding |
 | P2-6 | Coverage statistics within tolerance of a reference over 10 scenarios | Pending | `coverage-run.test.ts` proves counting, gaps and determinism; the reference comparison needs W2.9 |
 | P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pass | `packages/engine/src/orbit/galileo.test.ts`: Walker 24/3/1 at 23,222 km and 56°, 4,484 global grid points, 6 h at 300 s, worst in-view count 4, mean covered fraction 1.0000, 1.4 s |
-| P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pending | W2.4 not built |
+| P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pass, with a stated limit | `atlas-spotcheck.test.ts` builds 50 rows through `atlas-build.ts`, encodes them to CBT1, decodes, and for each entry proves the stored half-angle meets the requirement and one quantum (0.01°) lower does not. The build and the check share the coverage engine, so this proves internal consistency, not agreement with an independent model; the independent comparison needs the full generator run, which is a data job |
 | P2-9 | Property tests over 10,000 cases each | Partly proven | Four properties in `sizing.test.ts` and the dwell-density integral; more properties belong with W2.9 |
 | P2-10 | Tier 1 geometry ≤ 20 ms; Tier 2 inside the PRD 13.1 budget | Tier 1 pass, Tier 2 failing | `bench.test.ts` measures streets sizing at 0.03 ms and a 5,000 point grid build at 3.8 ms, both inside 20 ms. Tier 2 runs at 11.6 µs per point-step with 66 satellites after a latitude band index, 1.36× faster than brute force and proven identical to it by an equivalence test. A two-dimensional cell index was built, failed that equivalence test and measured slower than brute force, so it was removed rather than kept|
 | P2-11 | Identical inputs give bit-identical outputs | Pass | Determinism assertions in `orbit.test.ts`, `grid.test.ts`, `coverage-run.test.ts` |
@@ -52,7 +52,6 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 
 | Work | Gate it closes |
 | --- | --- |
-| W2.4 Walker atlas generator plus manifest and runtime lookup | P2-8, part of P2-10 |
 | PRD 4.5 decision recorded as item 1 in `docs/user-inputs-needed-v1.md`: the closed form drifts 857.8 km along-track at LEO, about (3/2)J2(R/a)²·n·t, and the gate needs 20 km | P2-5 |
 | Spatial hashing for Tier 2, then re-benchmark against the PRD 13.1 budget | P2-10 |
 | Coverage oracle fixtures and the ten-scenario comparison | P2-6, part of P2-9 |
