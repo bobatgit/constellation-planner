@@ -26,3 +26,15 @@ export { compareReadiness, computeReadiness } from './readiness';
 export type { NextInput, Readiness, ReadinessLevel } from './readiness';
 export { bandForLatitude, latLonToUtm, utmToLatLon, zoneFor } from './grids/utm';
 export type { UtmCoordinate } from './grids/utm';
+export {
+  centralHalfAngleDeg,
+  eclipseFraction,
+  footprintAreaKm2,
+  footprintRadiusKm,
+  nadirAngleDeg,
+  orbitalPeriodS,
+  slantRangeKm,
+} from './orbit/coverage';
+export { C_KM_S, EARTH_ROTATION_RAD_S, J2, MU_KM3_S2, SECONDS_PER_DAY, WGS84_A_KM, WGS84_E2, WGS84_F, WGS84_INV_F } from './orbit/constants';
+export { ecefToEci, ecefToGeodetic, eciToEcef, geodeticToEcef, gmstRadians } from './orbit/frames';
+export type { Vector3 } from './orbit/frames';
