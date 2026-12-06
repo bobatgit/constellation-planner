@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "tables": {
+    "sample.constants": {
+      "checksumSha256": "988cd8c0768055abdbd520118b78de6221bc628316e3c227ba3bd3dffa16f564",
+      "dtype": "f64",
+      "rows": 4,
+      "source": "WGS-84 and CODATA constants, sample for the P0-5 test",
+      "version": "1.0.0"
+    }
+  }
+}
