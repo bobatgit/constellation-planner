@@ -1,0 +1,127 @@
+.target-table {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.target-table__heading {
+  margin: 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #555;
+}
+
+.target-table__empty,
+.target-table__caption {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.target-table__grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.target-table__grid th,
+.target-table__grid td {
+  padding: 0.2rem 0.25rem;
+  text-align: left;
+  border-bottom: 1px solid #e4e4e4;
+  vertical-align: top;
+}
+
+.target-table__grid input,
+.target-table__grid select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.15rem 0.25rem;
+  font: inherit;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+}
+
+.target-table__grid input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.target-table__number {
+  max-width: 5.5rem;
+}
+
+.target-table__pair {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.target-table__kind,
+.target-table__anchor {
+  color: #444;
+}
+
+.target-table__muted {
+  color: #999;
+}
+
+.target-table__actions {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.target-table__actions button {
+  padding: 0.05rem 0.3rem;
+  font: inherit;
+  line-height: 1.2;
+  background: #fff;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.target-table__problem {
+  color: #b3261e;
+  font-size: 0.75rem;
+}
+
+.target-table__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.4rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+}
+
+.target-table__add legend {
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  color: #666;
+}
+
+.target-table__add label {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.75rem;
+  color: #555;
+}
+
+.target-table__add input {
+  width: 5.5rem;
+  padding: 0.15rem 0.25rem;
+  font: inherit;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+}
+
+.target-table__add button {
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  background: #1f4f8b;
+  color: #fff;
+  border: 1px solid #1f4f8b;
+  border-radius: 3px;
+  cursor: pointer;
+}
