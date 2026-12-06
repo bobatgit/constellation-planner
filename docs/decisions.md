@@ -235,3 +235,24 @@ Gate P2-10 and P9-2 measure on these. Development happens on a 12-core Windows h
 The container files are proven only by the CI `container` job, which builds the image, starts it, checks `/healthz` and asserts a 206 to a range request. Locally the relay is run with `pnpm --filter @cp/relay start` in Node.
 
 **Consequence:** a broken Dockerfile is visible only from CI, about two minutes after a push. Exit checklist item 1 therefore reads "clean clone runs install and verify" locally, with the container covered in CI.
+
+---
+
+## D28 — V2 is out of scope until six months of field use and CEO approval
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+No V2 work of any kind — crate, Tauri shell, installer, offline maps or data bundling — starts until both conditions hold:
+
+| Condition | Meaning |
+| --- | --- |
+| Six months of field use | V1 is released and used in real work for at least six months |
+| CEO approval | Explicit approval to begin V2 |
+
+**Why:** V2 replaces the engine with a Rust port and the browser with a desktop app. Porting an engine whose contract is still moving would double the cost of every later change. Six months of field use is the cheapest possible test of the contract.
+
+**Consequences:**
+
+- Only the architectural obligations of PRD section 16.2 apply during V1: pure engine, one `EngineClient` boundary, language-agnostic JSON fixtures, flat binary tables.
+- V1 remains the product for the whole of that period, so every Phase 9 gate is also a V2 prerequisite.
+- A request to start V2 before both conditions is a change to this decision, not a schedule change.

@@ -57,7 +57,7 @@ Proposals below; each is recorded as D21–D27 when accepted.
 
 | # | Question | Proposal | Why |
 | --- | --- | --- | --- |
-| D21 | What map file does the repo commit for tests? | A small **synthetic** PMTiles archive built by a script, 1–3 MB, with invented coastlines and three label scripts | Keeps third-party ODbL data out of the test path, keeps the repo small, and still exercises range requests, labels and zoom limits |
+| D21 | What map file does the repo commit for tests? | One small **public extract**, 2–5 MB, downloaded once and committed. The eight-script test moves to a font specimen page, so no map data is needed for it | One download and one commit, no generator to build or maintain. ODbL data may be redistributed with attribution, which the map already shows. An earlier synthetic-archive proposal was dropped as disproportionate work |
 | D22 | Where do geodesic helpers live? | In-house spherical maths in `packages/engine`; turf only as a test oracle and for interactive preview in the UI | PRD section 10.1 keeps the engine free of heavy maths dependencies; the engine needs area, buffer and clipping in Phase 2 anyway |
 | D23 | Which boundaries for the region picker? | Natural Earth 1:50m, simplified to a CBT1 table, loaded on demand; 1:10m deferred to Phase 3 | 5–10 MB lazy load matches PRD section 7; 1:10m adds detail the picker does not need |
 | D24 | How is the place index served? | `node:sqlite` FTS5 inside the relay, index built by the existing runbook script | No native module to build in the container, which keeps the image simple |
@@ -104,7 +104,7 @@ Each package ends with `pnpm verify` green, a checkpoint commit, and the gates i
 
 | Task | Detail |
 | --- | --- |
-| Synthetic tiles | Script builds the test PMTiles archive; committed |
+| Test map file | One small public extract committed; the full cut comes from the runbook job |
 | MapLibre view | Local style, local glyphs and sprites, no external host |
 | Range requests | Confirmed against the relay, not a static dev server |
 | Labels | Local name with the English name beneath, eight scripts |
@@ -220,7 +220,7 @@ Each package ends with `pnpm verify` green, a checkpoint commit, and the gates i
 | P1-11 | Short links are safe | Mocked redirects, allow-list, private addresses, redirect count | 100% |
 | P1-12 | Search works in every language | 200 queries including München, Munich and 慕尼黑, with and without accents | Correct place in top 3 for 95% or more; 100 ms p95 |
 | P1-13 | The map is offline | Browse zoom 0–12 with the network blocked | No external request; 206 for partial downloads; zoom 13+ enlarges |
-| P1-14 | Every script renders | Screenshot comparison per script | No missing-glyph boxes |
+| P1-14 | Every script renders | Font specimen page with eight strings, screenshot comparison; independent of map data | No missing-glyph boxes |
 
 ## 7. Budgets and their checkpoints
 

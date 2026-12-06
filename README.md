@@ -17,7 +17,8 @@ Every number in the app is traceable to its formula, inputs, assumptions and pub
 | --- | --- |
 | [PRD.md](PRD.md) | Product requirements, engine formulas, phases and gate tests |
 | [docs/phase-0-plan.md](docs/phase-0-plan.md) | Phase 0 work packages and gate matrix |
-| [docs/phase-1-plan.md](docs/phase-1-plan.md) | Phase 1 plan, drafted for review |
+| [docs/phase-1-plan.md](docs/phase-1-plan.md) | Phase 1 work packages and gates |
+| [docs/v1-phase-plans.md](docs/v1-phase-plans.md) | Plans for every V1 phase, 1 to 9 |
 | [docs/decisions.md](docs/decisions.md) | Decisions taken, with reasons |
 | [docs/runbook-data-jobs.md](docs/runbook-data-jobs.md) | How to rebuild the map cut and the place index |
 
