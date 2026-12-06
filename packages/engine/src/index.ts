@@ -49,3 +49,14 @@ export {
   streetsSizing,
 } from './orbit/sizing';
 export type { Sizing } from './orbit/sizing';
+export {
+  driftedPeriodS,
+  groundTrack,
+  j2Rates,
+  meanMotion,
+  positionEcef,
+  positionEci,
+  subPoint,
+  timeStepS,
+} from './orbit/propagate';
+export type { J2Rates, Orbit } from './orbit/propagate';
