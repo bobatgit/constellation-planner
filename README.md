@@ -18,6 +18,14 @@ Every number in the app is traceable to its formula, inputs, assumptions and pub
 | [PRD.md](PRD.md) | Product requirements, engine formulas, phases and gate tests |
 | [docs/phase-0-plan.md](docs/phase-0-plan.md) | Phase 0 work packages and gate matrix |
 | [docs/phase-1-plan.md](docs/phase-1-plan.md) | Phase 1 work packages and gates |
+| [docs/phase-2-plan.md](docs/phase-2-plan.md) | Geometry and coverage engine: orbits, footprints, J2 simulation, coverage proof |
+| [docs/phase-3-plan.md](docs/phase-3-plan.md) | Solver and live results: readiness, conflicts, trade-off set, first full answer |
+| [docs/phase-4-plan.md](docs/phase-4-plan.md) | Communications: link budgets, atmospheric loss, capacity |
+| [docs/phase-5-plan.md](docs/phase-5-plan.md) | Payload, bus, ground segment and terminal: mass, power, gateways, device needs |
+| [docs/phase-6-plan.md](docs/phase-6-plan.md) | 3D globe and time: Cesium globe, shared scrubber, 2D fallback |
+| [docs/phase-7-plan.md](docs/phase-7-plan.md) | AI assistant: providers, relay, four roles, guardrails |
+| [docs/phase-8-plan.md](docs/phase-8-plan.md) | Exports: PDF, CSV, TLE, OEM, static KMZ, animated KMZ |
+| [docs/phase-9-plan.md](docs/phase-9-plan.md) | Hardening and V1 release: performance, accessibility, security, release files |
 | [docs/decisions.md](docs/decisions.md) | Decisions taken, with reasons |
 | [docs/runbook-data-jobs.md](docs/runbook-data-jobs.md) | How to rebuild the map cut and the place index |
 
