@@ -18,18 +18,13 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-      - name: fetch branch by name
+      - name: checkout
         run: |
-          if [ ! -d .git ]; then
-            git init -q .
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git fetch -q --depth=1 origin "${{ github.ref_name }}"
-            git checkout -q FETCH_HEAD
-          fi
+          git init -q .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -41,18 +36,13 @@ jobs:
     name: typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-      - name: fetch branch by name
+      - name: checkout
         run: |
-          if [ ! -d .git ]; then
-            git init -q .
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git fetch -q --depth=1 origin "${{ github.ref_name }}"
-            git checkout -q FETCH_HEAD
-          fi
+          git init -q .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -64,18 +54,13 @@ jobs:
     name: unit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-      - name: fetch branch by name
+      - name: checkout
         run: |
-          if [ ! -d .git ]; then
-            git init -q .
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git fetch -q --depth=1 origin "${{ github.ref_name }}"
-            git checkout -q FETCH_HEAD
-          fi
+          git init -q .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -87,18 +72,13 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-      - name: fetch branch by name
+      - name: checkout
         run: |
-          if [ ! -d .git ]; then
-            git init -q .
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git fetch -q --depth=1 origin "${{ github.ref_name }}"
-            git checkout -q FETCH_HEAD
-          fi
+          git init -q .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -117,18 +97,13 @@ jobs:
     name: bundle
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-      - name: fetch branch by name
+      - name: checkout
         run: |
-          if [ ! -d .git ]; then
-            git init -q .
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git fetch -q --depth=1 origin "${{ github.ref_name }}"
-            git checkout -q FETCH_HEAD
-          fi
+          git init -q .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -141,18 +116,13 @@ jobs:
     name: fixtures
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-      - name: fetch branch by name
+      - name: checkout
         run: |
-          if [ ! -d .git ]; then
-            git init -q .
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git fetch -q --depth=1 origin "${{ github.ref_name }}"
-            git checkout -q FETCH_HEAD
-          fi
+          git init -q .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -164,18 +134,13 @@ jobs:
     name: container
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-      - name: fetch branch by name
+      - name: checkout
         run: |
-          if [ ! -d .git ]; then
-            git init -q .
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-            git fetch -q --depth=1 origin "${{ github.ref_name }}"
-            git checkout -q FETCH_HEAD
-          fi
+          git init -q .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
       - run: docker build -t constellation-planner:ci .
       - run: docker run -d --name cp -p 8080:8080 constellation-planner:ci
       - name: health endpoint
