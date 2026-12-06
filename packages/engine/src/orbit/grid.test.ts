@@ -116,6 +116,37 @@ describe('grid build', () => {
     expect(grid.points[0]?.lonLat).toEqual([8.5417, 47.3769]);
   });
 
+  it('keeps a tiny circle and a narrow corridor in the grid', () => {
+    // A 1 km circle is far smaller than the 100 km spacing, so without rim
+    // points it would produce an empty grid and a clean-looking summary.
+    const tiny: Target = {
+      id: 'tiny',
+      name: 'Tiny',
+      kind: 'circle',
+      position: [8.5, 47.4],
+      radiusKm: 1,
+      priority: 'must',
+    };
+    const tinyGrid = buildGrid([tiny], 5);
+    expect(tinyGrid.points.length).toBeGreaterThanOrEqual(9);
+    expect(tinyGrid.points.every((point) => point.exact)).toBe(true);
+
+    const narrow: Target = {
+      id: 'narrow',
+      name: 'Narrow',
+      kind: 'corridor',
+      path: [
+        [8, 47],
+        [9, 48],
+      ],
+      widthKm: 20,
+      priority: 'must',
+    };
+    const narrowGrid = buildGrid([narrow], 5);
+    expect(narrowGrid.points.length).toBeGreaterThan(2);
+    expect(narrowGrid.points.some((point) => point.exact)).toBe(true);
+  });
+
   it('is deterministic', () => {
     const first = JSON.stringify(buildGrid([square], 20).points);
     const second = JSON.stringify(buildGrid([square], 20).points);

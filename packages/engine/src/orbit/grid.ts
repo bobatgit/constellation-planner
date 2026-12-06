@@ -1,6 +1,9 @@
 import type { Target } from '@cp/schema';
 import { distanceKm, type LonLat } from '../geodesy';
 import { footprintRadiusKm } from './coverage';
+import { EARTH_RADIUS_KM } from './constants';
+
+const DEG = Math.PI / 180;
 
 /**
  * Evaluation grid, PRD section 4.6.
@@ -93,13 +96,15 @@ export function targetContains(point: LonLat, target: Target): boolean {
     case 'point':
       return distanceKm(point, target.position) < 1e-6;
     case 'circle':
-      return distanceKm(point, target.position) <= target.radiusKm;
+      // Rim points sit exactly on the boundary, and rounding must not push them
+      // outside their own target: a boundary point is inside it.
+      return distanceKm(point, target.position) <= target.radiusKm + 0.01;
     case 'corridor': {
       const halfWidth = target.widthKm / 2;
       for (let index = 1; index < target.path.length; index += 1) {
         const a = target.path[index - 1] as LonLat;
         const b = target.path[index] as LonLat;
-        if (distanceToSegmentKm(point, a, b) <= halfWidth) {
+        if (distanceToSegmentKm(point, a, b) <= halfWidth + 0.01) {
           return true;
         }
       }
@@ -199,6 +204,46 @@ export function boundsOf(targets: readonly Target[]): Bounds {
 }
 
 /**
+ * Point a given distance and bearing from a start point.
+ * @param start the start point
+ * @param distanceKm distance along the sphere
+ * @param bearingDeg bearing clockwise from north
+ * @returns the destination point
+ */
+export function destinationPoint(start: LonLat, distanceKm: number, bearingDeg: number): LonLat {
+  const angular = distanceKm / EARTH_RADIUS_KM;
+  const bearing = bearingDeg * DEG;
+  const lat1 = start[1] * DEG;
+  const lon1 = start[0] * DEG;
+  const lat2 = Math.asin(
+    Math.sin(lat1) * Math.cos(angular) + Math.cos(lat1) * Math.sin(angular) * Math.cos(bearing),
+  );
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(bearing) * Math.sin(angular) * Math.cos(lat1),
+      Math.cos(angular) - Math.sin(lat1) * Math.sin(lat2),
+    );
+  const lonDeg = (((lon2 / DEG + 540) % 360) + 360) % 360 - 180;
+  return [Number(lonDeg.toFixed(6)), Number((lat2 / DEG).toFixed(6))];
+}
+
+/**
+ * Initial bearing from one point to another, in degrees clockwise from north.
+ * @param from start point
+ * @param to end point
+ * @returns the bearing in degrees
+ */
+export function bearingBetween(from: LonLat, to: LonLat): number {
+  const lat1 = from[1] * DEG;
+  const lat2 = to[1] * DEG;
+  const dLon = (to[0] - from[0]) * DEG;
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return ((Math.atan2(y, x) / DEG) + 360) % 360;
+}
+
+/**
  * Build the evaluation grid for a set of targets.
  * @param targets the targets, at least one
  * @param centralHalfAngleDeg satellite central half-angle in degrees
@@ -236,14 +281,45 @@ export function buildGrid(
     coarsened = true;
   }
 
+  // A target with no lattice point inside it would otherwise vanish, so every
+  // target contributes exact points: the site, eight rim points for a circle,
+  // and offset samples along a corridor.
+  const addExact = (lonLat: LonLat): void => {
+    if (points.length >= cap) {
+      return;
+    }
+    const key = `${lonLat[0].toFixed(5)},${lonLat[1].toFixed(5)}`;
+    const exists = points.some(
+      (point) => `${point.lonLat[0].toFixed(5)},${point.lonLat[1].toFixed(5)}` === key,
+    );
+    if (!exists) {
+      points.push({ lonLat, exact: true });
+    }
+  };
+
   for (const target of targets) {
     if (target.kind === 'point') {
-      const key = `${target.position[0].toFixed(5)},${target.position[1].toFixed(5)}`;
-      const exists = points.some(
-        (point) => `${point.lonLat[0].toFixed(5)},${point.lonLat[1].toFixed(5)}` === key,
-      );
-      if (!exists && points.length < cap) {
-        points.push({ lonLat: target.position, exact: true });
+      addExact(target.position);
+    } else if (target.kind === 'circle') {
+      addExact(target.position);
+      for (let step = 0; step < 8; step += 1) {
+        addExact(destinationPoint(target.position, target.radiusKm, step * 45));
+      }
+    } else if (target.kind === 'corridor') {
+      for (let index = 1; index < target.path.length; index += 1) {
+        const from = target.path[index - 1] as LonLat;
+        const to = target.path[index] as LonLat;
+        const bearing = bearingBetween(from, to);
+        const steps = Math.max(1, Math.ceil(distanceKm(from, to) / Math.max(1, spacingKm)));
+        for (let step = 0; step <= steps; step += 1) {
+          const fraction = step / steps;
+          const along: LonLat = [
+            from[0] + (to[0] - from[0]) * fraction,
+            from[1] + (to[1] - from[1]) * fraction,
+          ];
+          addExact(destinationPoint(along, target.widthKm / 2, bearing + 90));
+          addExact(destinationPoint(along, target.widthKm / 2, bearing - 90));
+        }
       }
     }
   }
