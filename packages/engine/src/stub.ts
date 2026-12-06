@@ -74,10 +74,24 @@ export class StubEngineClient implements EngineClient {
  * and free of crypto and time sources.
  * @param inputs project inputs
  * @param options solve options
- * @returns 16 hexadecimal characters
+ * @returns 8 hexadecimal characters
  */
+/**
+ * Serialise with sorted keys, so the hash cannot depend on property order.
+ * @param value value to serialise
+ * @returns a stable JSON string
+ */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) => {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      return item;
+    }
+    return Object.fromEntries(Object.entries(item as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+  });
+}
+
 export function hashInputs(inputs: ProjectInputs, options: SolveOptions = {}): string {
-  const text = JSON.stringify({ inputs, options });
+  const text = canonical({ inputs, options });
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) {
     hash ^= text.charCodeAt(index);

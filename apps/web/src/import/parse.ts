@@ -128,9 +128,15 @@ export function parseGeoJson(file: string, text: string): ImportResult {
       const coordinates = geometry.coordinates as number[] | number[][];
       const points = geometry.type === 'Point' ? [coordinates as number[]] : (coordinates as number[][]);
       points.forEach((point, pointIndex) => {
-        const [lon, lat, radius] = point as [number, number, number?];
+        const [lon, lat] = point as [number, number];
         checkLonLat(file, 'geometry.coordinates', lon, lat);
-        const radiusKm = typeof radius === 'number' && radius > 0 ? radius : 0;
+        // A third ordinate is altitude in GeoJSON, so a radius is only taken
+        // from an explicit property and is range-checked like a typed one.
+        const declared = feature.properties?.['radiusKm'];
+        const radiusKm = typeof declared === 'number' && declared > 0 ? declared : 0;
+        if (radiusKm > 2000) {
+          throw new ImportError(file, 'properties.radiusKm', `${radiusKm} km exceeds the 2000 km limit`);
+        }
         targets.push({
           id: nextId('g'),
           name: points.length > 1 ? `${name} ${pointIndex + 1}` : name,
@@ -295,7 +301,11 @@ export function parseKml(file: string, text: string): ImportResult {
 export function parseKmz(file: string, bytes: Uint8Array): ImportResult {
   let entries: Record<string, Uint8Array>;
   try {
-    entries = unzipSync(bytes);
+    entries = unzipSync(bytes, {
+      // Decompress only entries whose declared size fits, so a small archive
+      // cannot expand into gigabytes before the next check.
+      filter: (entry) => entry.originalSize <= MAX_FILE_BYTES,
+    });
   } catch (error) {
     throw new ImportError(file, 'archive', `not a readable zip (${error instanceof Error ? error.message : 'unzip failed'})`);
   }
@@ -303,7 +313,11 @@ export function parseKmz(file: string, bytes: Uint8Array): ImportResult {
   if (entry === undefined) {
     throw new ImportError(file, 'archive', 'no .kml document inside');
   }
-  const text = new TextDecoder().decode(entries[entry]);
+  const document = entries[entry] as Uint8Array;
+  if (document.byteLength > MAX_FILE_BYTES) {
+    throw new ImportError(file, 'archive', 'the KML inside is larger than the 50 MB limit');
+  }
+  const text = new TextDecoder().decode(document);
   return parseKml(`${file}:${entry}`, text);
 }
 

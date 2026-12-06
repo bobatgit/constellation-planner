@@ -33,13 +33,15 @@ const PLACES = [
 const rows = [];
 for (const [name, lat, lon] of PLACES) {
   const plain = `${lat}, ${lon}`;
-  const googleAt = `https://www.google.com/maps/@${lat},${lon},14z`;
+  // The place-link form the PRD names: !3d<lat>!4d<lon>.
+  const googlePlace = `https://www.google.com/maps/place/Zurich/data=!4m2!3d${lat}!4d${lon}`;
   const apple = `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(name)}`;
-  const osm = `https://www.openstreetmap.org/#map=14/${lat}/${lon}`;
+  // The marker form the PRD names: mlat/mlon.
+  const osm = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=14/${lat}/${lon}`;
   const bing = `https://www.bing.com/maps?cp=${lat}~${lon}&lvl=14`;
   rows.push(
     { text: plain, lat, lon, source: 'coordinates', place: name },
-    { text: googleAt, lat, lon, source: 'google', place: name },
+    { text: googlePlace, lat, lon, source: 'google', place: name },
     { text: apple, lat, lon, source: 'apple', place: name },
     { text: osm, lat, lon, source: 'osm', place: name },
     { text: bing, lat, lon, source: 'bing', place: name },

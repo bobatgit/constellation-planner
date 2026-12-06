@@ -23,6 +23,8 @@ export interface FieldSpec {
   /** Value the app fills in, absent when the input is required. */
   defaultValue?: number | string;
   level: FieldLevel;
+  /** True when the schema requires a whole number. */
+  integer?: boolean;
   /** Shown when a value is outside the range, PRD section 2. */
   message: string;
 }
@@ -35,7 +37,7 @@ export const FIELDS: readonly FieldSpec[] = [
   { id: 'targets.priority', label: 'Target priority', unit: 'must or should', level: 'R1', message: 'Priority is Must or Should.' },
   { id: 'targets.demand', label: 'Per-target demand', unit: 'users or bps', min: 0, level: 'R3', message: 'Demand cannot be negative.' },
   { id: 'minElevationDeg', label: 'Minimum elevation angle', unit: 'deg', min: 0, max: 60, level: 'R1', message: 'Elevation must be between 0 and 60 degrees.' },
-  { id: 'coverage.nInView', label: 'Satellites in view', unit: 'count', min: 1, max: 6, defaultValue: 1, level: 'R1', message: 'Satellites in view must be between 1 and 6.' },
+  { id: 'coverage.nInView', label: 'Satellites in view', unit: 'count', min: 1, max: 6, defaultValue: 1, level: 'R1', integer: true, message: 'Satellites in view must be a whole number between 1 and 6.' },
   { id: 'coverage.maxGapMin', label: 'Maximum gap', unit: 'min', min: 10, max: 1440, defaultValue: 30, level: 'R1', message: 'Maximum gap must be between 10 and 1440 minutes.' },
   { id: 'coverage.minContactMin', label: 'Minimum contact time', unit: 'min', min: 0.5, max: 1440, defaultValue: 2, level: 'R1', message: 'Minimum contact must be between 0.5 and 1440 minutes.' },
   { id: 'orbit.class', label: 'Orbit class', unit: 'auto, LEO, MEO or GEO', level: 'R1', message: 'Choose Auto, LEO, MEO or GEO.' },
@@ -48,7 +50,7 @@ export const FIELDS: readonly FieldSpec[] = [
   { id: 'comms.uplinkMHz', label: 'Uplink centre', unit: 'MHz', min: 100, max: 75_000, level: 'R2', message: 'Uplink must be between 100 and 75000 MHz.' },
   { id: 'comms.channelMHz', label: 'Channel width', unit: 'MHz', min: 0.01, max: 3000, level: 'R2', message: 'Channel width must be between 0.01 and 3000 MHz.' },
   { id: 'comms.throughput.bps', label: 'Throughput needed', unit: 'bps', min: 1, max: 1e12, level: 'R2', message: 'Throughput must be greater than zero.' },
-  { id: 'comms.users', label: 'Number of users', unit: 'count', min: 1, max: 1e9, level: 'R3', message: 'Users must be at least 1.' },
+  { id: 'comms.users', label: 'Number of users', unit: 'count', min: 1, max: 1e9, level: 'R3', integer: true, message: 'Users must be a whole number of at least 1.' },
   { id: 'comms.activity', label: 'Peak activity factor', unit: '%', min: 1, max: 100, defaultValue: 20, level: 'R3', message: 'Activity must be between 1 and 100 percent.' },
   { id: 'comms.availabilityPct', label: 'Link availability', unit: '%', min: 90, max: 99.99, defaultValue: 99.5, level: 'R2', message: 'Availability must be between 90 and 99.99 percent.' },
   { id: 'comms.storeForward.mbPerTerminalDay', label: 'Store-and-forward data', unit: 'MB per terminal per day', min: 0, level: 'R3', message: 'Data volume cannot be negative.' },
@@ -81,6 +83,9 @@ export function checkField(id: string, value: number | string | undefined): Fiel
   }
   if (typeof value === 'number') {
     if (Number.isNaN(value)) {
+      return { ok: false, message: spec.message };
+    }
+    if (spec.integer === true && !Number.isInteger(value)) {
       return { ok: false, message: spec.message };
     }
     if (spec.min !== undefined && value < spec.min) {

@@ -100,7 +100,8 @@ test.describe('target table @gate-P1', () => {
     await page.goto('/');
     await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
 
-    const results = await new AxeBuilder({ page }).include('[data-testid="left-panel"]').analyze();
+    // Every panel is scanned, not just the input panel.
+    const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations.filter(
       (violation) => violation.impact === 'serious' || violation.impact === 'critical',
     );

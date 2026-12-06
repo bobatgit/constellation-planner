@@ -18,6 +18,8 @@ import { expandShortLink } from './shortlink.ts';
 export interface StaticMount {
   root: string;
   prefix: string;
+  /** True when the folder may legitimately be absent, such as a missing data set. */
+  optional?: boolean;
 }
 
 /** Service configuration. */
@@ -26,6 +28,8 @@ export interface RelayConfig {
   version?: string;
   /** SQLite place index; defaults to PLACES_INDEX or data/places.sqlite. */
   placesFile?: string;
+  /** Fetch used by the short-link route, injected by tests. */
+  expandFetch?: typeof fetch;
 }
 
 /** Repository root resolved from this file, not from the working directory. */
@@ -36,11 +40,11 @@ function defaultMounts(): StaticMount[] {
   const mounts: StaticMount[] = [];
   const webRoot = path.resolve(process.env['WEB_ROOT'] ?? path.join(REPO_ROOT, 'apps/web/dist'));
   if (existsSync(webRoot)) {
-    mounts.push({ root: webRoot, prefix: '/' });
+    mounts.push({ root: webRoot, prefix: '/', optional: true });
   }
   const dataRoot = path.resolve(process.env['DATA_ROOT'] ?? path.join(REPO_ROOT, 'data'));
   if (existsSync(dataRoot)) {
-    mounts.push({ root: dataRoot, prefix: '/data/' });
+    mounts.push({ root: dataRoot, prefix: '/data/', optional: true });
   }
   return mounts;
 }
@@ -72,6 +76,9 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
   const mounts = config.staticMounts ?? defaultMounts();
   mounts.forEach((mount, index) => {
     if (!existsSync(mount.root)) {
+      if (mount.optional !== true) {
+        throw new Error(`Static mount root missing at ${path.resolve(mount.root)} (prefix ${mount.prefix})`);
+      }
       return;
     }
     app.register(fastifyStatic, {
@@ -112,7 +119,7 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
     if (query.url === undefined || query.url.trim() === '') {
       return reply.code(400).send({ problem: 'missing-url' });
     }
-    const result = await expandShortLink(query.url);
+    const result = await expandShortLink(query.url, config.expandFetch);
     if (result.url === undefined) {
       return reply.code(400).send({ problem: result.problem, hops: result.hops });
     }

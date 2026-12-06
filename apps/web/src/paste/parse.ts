@@ -1,4 +1,4 @@
-import { latLonToUtm, utmToLatLon } from '@cp/engine';
+import { bandForLatitude, latLonToUtm, utmToLatLon } from '@cp/engine';
 import { toPoint as mgrsToPoint } from 'mgrs';
 import { OpenLocationCode } from 'open-location-code';
 import type { LonLat } from '@cp/engine';
@@ -129,6 +129,10 @@ function parseMapLink(text: string): ParsedPoint | undefined {
     if (at !== null) {
       return done(Number(at[2]), Number(at[1]), 'google');
     }
+    const place = /[!]3d(-?\d+(?:\.\d+)?)[!]4d(-?\d+(?:\.\d+)?)/.exec(decodeURIComponent(`${url.path}${url.hash}`));
+    if (place !== null) {
+      return done(Number(place[2]), Number(place[1]), 'google');
+    }
     const query = url.params.get('q') ?? url.params.get('ll');
     if (query !== null) {
       const parts = query.split(',').map(Number);
@@ -149,6 +153,12 @@ function parseMapLink(text: string): ParsedPoint | undefined {
   }
 
   if (url.host.endsWith('openstreetmap.org')) {
+    const fragment = new URLSearchParams(url.hash.replace(/^#/, ''));
+    const markerLat = url.params.get('mlat') ?? fragment.get('mlat');
+    const markerLon = url.params.get('mlon') ?? fragment.get('mlon');
+    if (markerLat !== null && markerLon !== null) {
+      return done(Number(markerLon), Number(markerLat), 'osm');
+    }
     const map = /map=\d+(?:\.\d+)?\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/.exec(url.hash);
     if (map !== null) {
       return done(Number(map[2]), Number(map[1]), 'osm');
@@ -268,5 +278,6 @@ export function parsePaste(text: string): ParsedPoint[] {
  */
 export function toUtmText(lonLat: LonLat): string {
   const utm = latLonToUtm(lonLat[1], lonLat[0]);
-  return `${utm.zone}${utm.south ? 'M' : 'N'} ${Math.round(utm.easting)} ${Math.round(utm.northing)}`;
+  const band = bandForLatitude(lonLat[1]) ?? (utm.south ? 'M' : 'N');
+  return `${utm.zone}${band} ${Math.round(utm.easting)} ${Math.round(utm.northing)}`;
 }

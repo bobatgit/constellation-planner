@@ -1,5 +1,5 @@
 import { computeReadiness, type Readiness } from '@cp/engine';
-import type { Project, Target } from '@cp/schema';
+import { ProjectSchema, type Project, type Target } from '@cp/schema';
 import { applyPatches, enablePatches, produceWithPatches, type Patch } from 'immer';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { PersistAdapter } from './persist';
@@ -27,6 +27,8 @@ export interface ProjectState {
   readonly readiness: Readiness;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  /** Last reason a change was refused, so the UI can say why. */
+  readonly problem: string | undefined;
   update: (recipe: (draft: Project) => void) => void;
   addTarget: (target: Target) => void;
   updateTarget: (id: string, recipe: (draft: Target) => void) => void;
@@ -89,9 +91,23 @@ export function createProjectStore(options: StoreOptions = {}): StoreApi<Project
       if (forward.length === 0) {
         return;
       }
+      // The document must stay valid: an edit that the schema would reject is
+      // refused here rather than written to the file or to IndexedDB.
+      const parsed = ProjectSchema.safeParse(next);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        set({ problem: `${issue?.path.join('.') ?? 'document'}: ${issue?.message ?? 'invalid'}` });
+        return;
+      }
       past = [...past, { forward, inverse }].slice(-HISTORY_LIMIT);
       future = [];
-      set({ project: next, canUndo: true, canRedo: false, readiness: computeReadiness(next.inputs) });
+      set({
+        project: next,
+        canUndo: true,
+        canRedo: false,
+        problem: undefined,
+        readiness: computeReadiness(next.inputs),
+      });
       scheduleAutosave(next);
     };
 
@@ -101,6 +117,7 @@ export function createProjectStore(options: StoreOptions = {}): StoreApi<Project
       readiness: computeReadiness(initial.inputs),
       canUndo: false,
       canRedo: false,
+      problem: undefined,
       update: (recipe) => commit(recipe),
       addTarget: (target) =>
         commit((draft) => {
@@ -173,9 +190,21 @@ export function createProjectStore(options: StoreOptions = {}): StoreApi<Project
 
 /**
  * Load the last autosaved project, if any.
+ *
+ * A stored document is validated and migrated on the way in, so a file written
+ * by an older build or damaged in storage cannot reach the app unchecked.
  * @param persist storage adapter
- * @returns the stored project, or undefined
+ * @returns the stored project, or undefined when there is nothing usable
  */
 export async function restoreProject(persist: PersistAdapter): Promise<Project | undefined> {
-  return persist.load();
+  const stored = await persist.load();
+  if (stored === undefined) {
+    return undefined;
+  }
+  const parsed = ProjectSchema.safeParse(stored);
+  if (!parsed.success) {
+    console.error('Stored project rejected by the schema', parsed.error.issues[0]);
+    return undefined;
+  }
+  return parsed.data;
 }

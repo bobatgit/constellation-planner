@@ -63,18 +63,18 @@ export function polylineLengthKm(path: readonly LonLat[]): number {
 }
 
 /**
- * Area of a corridor: a buffered great-circle polyline on the sphere.
+ * Area of a corridor: a polyline buffered by half the given width.
  *
- * The band contributes 2·r·L and the two end caps π·r² each, so the result is
- * 2·r·L + π·r². Overlaps where the path turns sharply are not added twice,
- * which makes this an upper bound for a winding corridor; Phase 2 refines the
- * overlap case with cell clipping.
+ * The field is the full corridor width, as the schema and the form label it, so
+ * half of it is the buffer. The band contributes 2·r·L and the two end caps
+ * together π·r², giving 2·r·L + π·r² with r = width / 2.
  * @param path polyline, at least two points
- * @param widthKm half-width in kilometres
+ * @param widthKm full corridor width in kilometres
  * @returns area in square kilometres
  */
 export function corridorAreaKm2(path: readonly LonLat[], widthKm: number): number {
-  return 2 * widthKm * polylineLengthKm(path) + Math.PI * widthKm ** 2;
+  const half = widthKm / 2;
+  return 2 * half * polylineLengthKm(path) + Math.PI * half ** 2;
 }
 
 /**

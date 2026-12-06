@@ -81,6 +81,15 @@ function useFieldCommit(): {
   return {
     commit: (id, value) =>
       update((draft) => {
+        // Comms requires a downlink and a link type. PRD section 2.4 defaults
+        // the link type to bent-pipe, so the first comms edit seeds it and the
+        // document stays valid.
+        if (id.startsWith('comms.') && draft.inputs.comms === undefined) {
+          setPath(draft.inputs, 'comms', { linkType: 'bentPipe' });
+          if (!draft.assumed.includes('comms.linkType')) {
+            draft.assumed.push('comms.linkType');
+          }
+        }
         setPath(draft.inputs, id, value);
         draft.assumed = confirmField(draft.assumed, id);
       }),
@@ -172,7 +181,9 @@ function PathSelect({
  */
 export function InputPanels() {
   const coverageMode = useProject((state) => state.project.inputs.coverage.mode);
-  const linkType = useProject((state) => state.project.inputs.comms?.linkType);
+  const comms = useProject((state) => state.project.inputs.comms);
+  const commsPresent = comms !== undefined;
+  const linkType = comms?.linkType;
   const ranking = useProject((state) => state.project.inputs.decision.ranking);
   const update = useProject((state) => state.update);
   const [siteLat, setSiteLat] = useState('47.37');
@@ -197,14 +208,36 @@ export function InputPanels() {
     <div className="inputs" data-testid="input-panels">
       <fieldset className="inputs__section">
         <legend className="inputs__legend">Coverage type</legend>
-        <PathSelect
-          path="coverage.mode"
-          label="Mode"
-          options={[
-            { value: 'continuous', label: 'Continuous: N in view' },
-            { value: 'windows', label: 'Windows: maximum gap' },
-          ]}
-        />
+        <div className="field">
+          <label className="field__label" htmlFor="coverage-mode">
+            Mode
+          </label>
+          <select
+            id="coverage-mode"
+            className="field__input"
+            data-testid="field-coverage.mode"
+            value={coverageMode}
+            onChange={(event) => {
+              const mode = event.target.value === 'windows' ? 'windows' : 'continuous';
+              // Coverage is a union: each mode needs its own fields, so the
+              // PRD section 2.2 defaults are seeded rather than written alone.
+              update((draft) => {
+                draft.inputs.coverage =
+                  mode === 'windows'
+                    ? { mode: 'windows', maxGapMin: 30, minContactMin: 2 }
+                    : { mode: 'continuous', nInView: 1 };
+                for (const field of mode === 'windows' ? ['coverage.maxGapMin', 'coverage.minContactMin'] : ['coverage.nInView']) {
+                  if (!draft.assumed.includes(field)) {
+                    draft.assumed.push(field);
+                  }
+                }
+              });
+            }}
+          >
+            <option value="continuous">Continuous: N in view</option>
+            <option value="windows">Windows: maximum gap</option>
+          </select>
+        </div>
         {coverageMode === 'windows' ? (
           <Rows ids={['coverage.maxGapMin', 'coverage.minContactMin']} />
         ) : (
@@ -224,7 +257,7 @@ export function InputPanels() {
         <legend className="inputs__legend">Communications</legend>
         <Rows ids={['comms.downlinkMHz', 'comms.uplinkMHz', 'comms.channelMHz', 'comms.throughput.bps']} />
         <Rows ids={['comms.linkType', 'comms.availabilityPct']} />
-        <Rows ids={['comms.users', 'comms.activity']} />
+        {commsPresent ? <Rows ids={['comms.users', 'comms.activity']} /> : null}
         {linkType === 'storeForward' ? <Rows ids={['comms.storeForward.mbPerTerminalDay', 'comms.storeForward.maxLatencyMin']} /> : null}
       </fieldset>
 

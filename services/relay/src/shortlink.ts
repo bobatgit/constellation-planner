@@ -41,6 +41,11 @@ export function isPrivateAddress(hostname: string): boolean {
   if (host === '::1' || host === '::' || host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')) {
     return true;
   }
+  // An IPv4 address hidden inside IPv6 must be judged as that IPv4 address.
+  const mapped = /^::(?:ffff:)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(host);
+  if (mapped !== null) {
+    return isPrivateAddress(mapped[1] as string);
+  }
   const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
   if (ipv4 === null) {
     return false;
@@ -88,7 +93,8 @@ export function isAllowedShortLink(url: URL): boolean {
  * @returns true when the host is on the map allow-list
  */
 function isAllowedHop(url: URL): boolean {
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+  // A hop may not downgrade the chain to plain HTTP.
+  if (url.protocol !== 'https:') {
     return false;
   }
   const host = url.hostname.toLowerCase();
@@ -131,6 +137,10 @@ export async function expandShortLink(text: string, fetchImpl: typeof fetch = gl
         signal: controller.signal,
       });
       const location = response.headers.get('location');
+      if (location !== null) {
+        // Release the socket before the next hop.
+        await response.body?.cancel();
+      }
       if (layerIsFinal(response, location)) {
         return { url: current.href, hops: hop };
       }

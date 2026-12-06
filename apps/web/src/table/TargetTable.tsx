@@ -1,5 +1,5 @@
 import type { Target } from '@cp/schema';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { checkField } from '../inputs/fields';
 import { useProject } from '../state/provider';
 import './table.css';
@@ -24,6 +24,24 @@ function Row({ target, index, count }: { target: Target; index: number; count: n
   const [lon, setLon] = useState<string>('position' in target ? String(target.position[0]) : '');
   const [region, setRegion] = useState<string>(target.kind === 'region' ? target.regionCode : '');
   const [problem, setProblem] = useState<string>();
+
+  // Undo restores the same target id, so a mounted row must resync its drafts
+  // or the next blur writes the undone value back over the store.
+  useEffect(() => {
+    setName(target.name);
+    if (target.kind === 'circle') {
+      setSize(String(target.radiusKm));
+    } else if (target.kind === 'corridor') {
+      setSize(String(target.widthKm));
+    }
+    if ('position' in target) {
+      setLat(String(target.position[1]));
+      setLon(String(target.position[0]));
+    }
+    if (target.kind === 'region') {
+      setRegion(target.regionCode);
+    }
+  }, [target]);
 
   const sizeField = target.kind === 'circle' ? 'targets.radiusKm' : 'targets.widthKm';
   const sizeLabel = target.kind === 'circle' ? 'Radius' : 'Width';

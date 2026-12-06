@@ -24,5 +24,5 @@ export {
 export type { LonLat, LonLatBounds } from './geodesy';
 export { compareReadiness, computeReadiness } from './readiness';
 export type { NextInput, Readiness, ReadinessLevel } from './readiness';
-export { latLonToUtm, utmToLatLon, zoneFor } from './grids/utm';
+export { bandForLatitude, latLonToUtm, utmToLatLon, zoneFor } from './grids/utm';
 export type { UtmCoordinate } from './grids/utm';

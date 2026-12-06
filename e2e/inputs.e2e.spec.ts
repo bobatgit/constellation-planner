@@ -7,7 +7,14 @@ import { expect, test } from '@playwright/test';
  */
 
 /** Fields that only appear once their mode is selected. */
-const CONDITIONAL = ['coverage.maxGapMin', 'coverage.minContactMin', 'comms.storeForward.mbPerTerminalDay', 'comms.storeForward.maxLatencyMin'];
+const CONDITIONAL = [
+  'coverage.maxGapMin',
+  'coverage.minContactMin',
+  'comms.users',
+  'comms.activity',
+  'comms.storeForward.mbPerTerminalDay',
+  'comms.storeForward.maxLatencyMin',
+];
 
 test.describe('input forms @gate-P1', () => {
   test('P1-4 renders a control for every catalogued field', async ({ page }) => {
@@ -33,6 +40,16 @@ test.describe('input forms @gate-P1', () => {
     await page.getByTestId('field-coverage.mode').selectOption('windows');
     await expect(page.getByTestId('field-coverage.maxGapMin')).toBeVisible();
     await expect(page.getByTestId('field-coverage.minContactMin')).toBeVisible();
+
+    // Demand fields appear once a downlink exists, because comms must be valid.
+    await expect(page.getByTestId('field-comms.users')).toHaveCount(0);
+    const downlink = page.getByTestId('field-comms.downlinkMHz');
+    await downlink.fill('2000');
+    await downlink.press('Tab');
+    await expect
+      .poll(() => page.evaluate(() => window.__cpStore?.getState().project.inputs.comms !== undefined))
+      .toBe(true);
+    await expect(page.getByTestId('field-comms.users')).toBeVisible();
 
     await expect(page.getByTestId('field-comms.storeForward.mbPerTerminalDay')).toHaveCount(0);
     await page.getByTestId('field-comms.linkType').selectOption('storeForward');

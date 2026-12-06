@@ -8,7 +8,7 @@
  *
  * Usage: node tools/scripts/check-bundle.mjs [--budget-mb 1.5]
  */
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 
@@ -32,23 +32,19 @@ function readBudget() {
 }
 
 /**
- * Collect JavaScript files under a directory.
- * @param {string} dir
+ * Collect the JavaScript that the first paint needs.
+ *
+ * Only scripts referenced by index.html count: a chunk that is fetched on
+ * demand, such as the map, is not part of the initial payload.
  * @returns {Promise<string[]>}
  */
-async function collectJs(dir) {
-  /** @type {string[]} */
-  const found = [];
-  const entries = await readdir(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      found.push(...(await collectJs(full)));
-    } else if (entry.name.endsWith('.js')) {
-      found.push(full);
-    }
+async function collectJs() {
+  const html = await readFile(path.join(DIST, 'index.html'), 'utf8');
+  const referenced = [...html.matchAll(/(?:src|href)="\/?(assets\/[^"]+\.js)"/g)].map((match) => match[1]);
+  if (referenced.length === 0) {
+    throw new Error('check-bundle: index.html references no script; the build is not what this check expects');
   }
-  return found;
+  return referenced.map((relative) => path.join(DIST, relative));
 }
 
 try {

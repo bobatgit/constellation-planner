@@ -64,6 +64,19 @@ export function zoneFor(lat: number, lon: number): number {
 }
 
 /**
+ * Latitude band letter for the UTM/MGRS grid, C to X, skipping I and O.
+ * @param lat latitude in degrees
+ * @returns the band letter, or undefined outside 80 degrees south to 84 north
+ */
+export function bandForLatitude(lat: number): string | undefined {
+  const bands = 'CDEFGHJKLMNPQRSTUVWX';
+  if (lat < -80 || lat > 84) {
+    return undefined;
+  }
+  return bands[Math.min(bands.length - 1, Math.floor((lat + 80) / 8))];
+}
+
+/**
  * Convert latitude and longitude to UTM.
  * @param lat latitude in degrees
  * @param lon longitude in degrees

@@ -10,7 +10,7 @@ import {
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { Map } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
-import { diffTargets, nearestTarget, targetToDrawn, type DrawnFeature } from './convert';
+import { diffTargets, nearestTarget, stableKey, targetToDrawn, type DrawnFeature } from './convert';
 
 /** Tool names shown in the toolbar. */
 export type DrawTool = 'select' | 'point' | 'circle' | 'polygon' | 'corridor';
@@ -143,10 +143,11 @@ export function useDrawing(
       .map((target) => targetToDrawn(target))
       .filter((feature): feature is DrawnFeature => feature !== undefined);
     const current = draw.getSnapshot() as unknown as DrawnFeature[];
-    const same =
-      current.length === desired.length &&
-      desired.every((feature) => current.some((item) => String(item.id) === String(feature.id)));
-    if (same) {
+    // Compare geometry, not just identity: a radius edited in the table must
+    // reach the map, or the next map event writes the old geometry back.
+    const currentKey = current.map((feature) => stableKey(feature)).sort().join('|');
+    const desiredKey = desired.map((feature) => stableKey(feature)).sort().join('|');
+    if (currentKey === desiredKey) {
       return;
     }
     programmatic.current = true;

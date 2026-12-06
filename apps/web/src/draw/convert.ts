@@ -181,7 +181,7 @@ export function circleRing(centre: LonLat, radiusKm: number, segments = 64): Lon
  * @param value value to serialise
  * @returns a stable string
  */
-function stableKey(value: unknown): string {
+export function stableKey(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => {
     if (item === null || typeof item !== 'object' || Array.isArray(item)) {
       return item;
@@ -221,7 +221,11 @@ export function diffTargets(stored: readonly Target[], drawn: readonly DrawnFeat
     }
   }
 
-  const removed = stored.filter((target) => !seen.has(target.id)).map((target) => target.id);
+  // Only targets the map can draw may be reported as removed. A region has no
+  // drawn geometry, so it must never look like a deleted feature.
+  const removed = stored
+    .filter((target) => targetToDrawn(target) !== undefined && !seen.has(target.id))
+    .map((target) => target.id);
   return { added, updated, removed };
 }
 

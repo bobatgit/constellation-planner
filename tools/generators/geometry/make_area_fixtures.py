@@ -123,12 +123,15 @@ def main() -> None:
         area = corridor(path, half)
         length = sum(dist_km(path[i], path[i + 1]) for i in range(len(path) - 1))
         analytic = 2 * half * length + math.pi * half**2
+        # The engine and the schema use the full corridor width, so half of it
+        # is the buffer. Both are recorded, and widthKm is the full width.
         cases.append(
             {
                 "kind": "corridor",
                 "name": name,
                 "path": path,
-                "widthKm": half,
+                "widthKm": half * 2,
+                "halfWidthKm": half,
                 "numericKm2": round(area, 1),
                 "analyticKm2": round(analytic, 1),
                 "relDiff": round(abs(area - analytic) / analytic, 5),

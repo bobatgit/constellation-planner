@@ -67,4 +67,23 @@ describe('place search route', () => {
       await app.close();
     }
   });
+  it('answers inside 100 ms at p95 through the route', async () => {
+    const app = buildServer({ placesFile: INDEX });
+    try {
+      const queries = ['zurich', 'munchen', 'bern', 'basel', 'wien', 'paris', 'milano', 'roma', 'berlin', 'prague'];
+      const timings: number[] = [];
+      for (let index = 0; index < 200; index += 1) {
+        const query = queries[index % queries.length] as string;
+        const started = performance.now();
+        const response = await app.inject({ url: `/api/places?q=${query}` });
+        expect(response.statusCode).toBe(200);
+        timings.push(performance.now() - started);
+      }
+      timings.sort((a, b) => a - b);
+      const p95 = timings[Math.floor(timings.length * 0.95)] ?? 0;
+      expect(p95).toBeLessThan(100);
+    } finally {
+      await app.close();
+    }
+  });
 });

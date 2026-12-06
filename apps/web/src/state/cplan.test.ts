@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { hashInputs } from '@cp/engine';
 import { cplanFileName, exportProject, importProject, roundTrip } from './cplan';
 import { emptyProject } from './project';
 
@@ -31,6 +32,8 @@ describe('cplan round trip', () => {
     expect(read.inputs).toEqual(project.inputs);
     expect(read.schemaVersion).toBe(project.schemaVersion);
     expect(read.assumed).toEqual(project.assumed);
+    // The gate names the inputs hash explicitly: it must survive the round trip.
+    expect(hashInputs(read.inputs)).toBe(hashInputs(project.inputs));
   });
 
   it('keeps a multibyte name intact through the file', () => {

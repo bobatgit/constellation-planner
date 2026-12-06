@@ -16,7 +16,16 @@ declare global {
         project: {
           assumed: string[];
           inputs: {
-            targets: Array<{ id: string; kind: string; name: string; position?: [number, number] }>;
+            comms?: unknown;
+            targets: Array<{
+              id: string;
+              kind: string;
+              name: string;
+              position?: [number, number];
+              radiusKm?: number;
+              widthKm?: number;
+              regionCode?: string;
+            }>;
           };
         };
         canUndo: boolean;
