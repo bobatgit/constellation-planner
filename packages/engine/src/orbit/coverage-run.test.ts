@@ -88,7 +88,9 @@ describe('coverage run', () => {
     expect(coverage?.coveredFraction).toBeGreaterThan(0.05);
     expect(coverage?.coveredFraction).toBeLessThan(0.6);
     expect(coverage?.maxGapS).toBeLessThan(86_400);
-    expect(coverage?.minInView).toBeGreaterThanOrEqual(1);
+    // The point is covered for part of the span only, so at some instant it has
+    // nothing in view: the smallest in-view count is zero, by definition.
+    expect(coverage?.minInView).toBe(0);
   });
 
   it.each(['band', 'cell'] as const)('agrees with brute force using the %s strategy', (strategy) => {

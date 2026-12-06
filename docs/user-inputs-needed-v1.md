@@ -4,7 +4,7 @@ Items where the work cannot proceed honestly without a human decision. Each row 
 
 | # | Item | What is needed | Why it blocks | Gate |
 | --- | --- | --- | --- | --- |
-| 1 | PRD 4.5 closed form cannot meet the P2-5 bound | A ruling on one of three options: add the missing along-track term to PRD 4.5, subtract the secular along-track bias before comparing, or shorten the comparison window from 24 h | The PRD formula gives `u̇ = n[1 + 1.5·J2·(R/a)²·(4cos²i − 1)]`. Against a numerically integrated two-body plus J2 orbit it drifts along-track at about 35.7 km/h at 550 km and 53°, so after 24 h the separation is **857.8 km**, not the 20 km the gate allows. MEO is 27.1 km against 5 km. GEO passes. The oracle measured the drift as `≈ (3/2)·J2·(R/a)²·n·t`, confirmed the oracle integrator is sound (energy conserved, 10 km radius oscillation, 0.6 m agreement at the epoch), and ruled that the `u̇`-versus-`n` convention idea explains only 0.44 km | P2-5 |
+| 1 | P2-5 comparison method, not the PRD | Nothing yet: I am re-testing my own oracle first. No decision is needed from you at this time | A reviewer pointed out that my numerical oracle starts from a **circular osculating** state while the engine treats `(a = R+h, e = 0)` as **mean** elements. That difference is of order J2·a and grows along-track at about 1.4e-3·n·t, which is precisely the 857.8 km I reported. The PRD 4.5 formula also matches standard secular theory, so **the fault is probably mine, not the PRD's** | P2-5 |
 
 ## Not blocking, recorded for completeness
 

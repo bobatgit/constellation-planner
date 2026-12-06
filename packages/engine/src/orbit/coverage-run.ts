@@ -210,6 +210,8 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
   const coveredSteps = new Array<number>(run.points.length).fill(0);
   const longestRun = new Array<number>(run.points.length).fill(0);
   const currentRun = new Array<number>(run.points.length).fill(0);
+  const leadingRun = new Array<number>(run.points.length).fill(0);
+  const stillLeading = new Array<boolean>(run.points.length).fill(true);
   const minInView = new Array<number>(run.points.length).fill(Number.POSITIVE_INFINITY);
 
   const satelliteLat = new Array<number>(run.satellites.length).fill(0);
@@ -310,11 +312,18 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
       if (inView > 0) {
         coveredSteps[pointIndex] = (coveredSteps[pointIndex] ?? 0) + 1;
         currentRun[pointIndex] = 0;
+        stillLeading[pointIndex] = false;
         minInView[pointIndex] = Math.min(minInView[pointIndex] ?? Number.POSITIVE_INFINITY, inView);
       } else {
         const run = (currentRun[pointIndex] ?? 0) + 1;
         currentRun[pointIndex] = run;
         longestRun[pointIndex] = Math.max(longestRun[pointIndex] ?? 0, run);
+        if (stillLeading[pointIndex] === true) {
+          leadingRun[pointIndex] = run;
+        }
+        // An uncovered step means the point is not in view at that instant, so
+        // the smallest in-view count over the span is zero.
+        minInView[pointIndex] = 0;
       }
     }
   }
@@ -327,7 +336,14 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
     result.coveredFraction = steps === 0 ? 0 : covered / steps;
     // A point never covered has a gap equal to the whole span; otherwise the
     // gap is the longest uncovered run, including one that ends the span.
-    result.maxGapS = covered === 0 ? run.spanS : (longestRun[index] ?? 0) * stepS;
+    // A gap that starts before the span and ends inside it is one gap, not two:
+    // the leading and trailing runs are added when the span neither starts nor
+    // ends covered.
+    const trailingRun = currentRun[index] ?? 0;
+    const mergedRun = (leadingRun[index] ?? 0) > 0 && trailingRun > 0
+      ? (leadingRun[index] as number) + trailingRun
+      : (longestRun[index] ?? 0);
+    result.maxGapS = covered === 0 ? run.spanS : Math.min(run.spanS, Math.max(mergedRun, longestRun[index] ?? 0) * stepS);
     result.minInView = covered === 0 ? 0 : (minInView[index] ?? 0);
     worstGapS = Math.max(worstGapS, result.maxGapS);
     coveredSum += result.coveredFraction;
