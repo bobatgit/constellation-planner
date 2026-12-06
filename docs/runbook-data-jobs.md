@@ -42,6 +42,37 @@ python tools/generators/places/build_index.py --download allCountries.zip --out 
 
 The index keeps places with population 1,000 or more, with local names and alternate names, in a SQLite FTS5 table. Phase 1 adds the type-ahead endpoint on top of it.
 
+## 3. Test extract committed to the repository (D21)
+
+The repository carries one small public extract so the map works offline in CI and on a fresh clone. It is the only map data that may be committed, and `.gitignore` exempts it explicitly.
+
+| Item | Value |
+| --- | --- |
+| Tool | `pmtiles` CLI (go-pmtiles), installed separately |
+| Source | Protomaps daily build, `https://build.protomaps.com/<YYYYMMDD>.pmtiles` |
+| Output | `apps/web/public/maps/zurich.pmtiles` |
+| Size | 3.3 MB |
+| Coverage | 0.3° × 0.2° around Zürich, zooms 0–12 |
+
+```bash
+pmtiles extract https://build.protomaps.com/20261206.pmtiles apps/web/public/maps/zurich.pmtiles \
+  --bbox=8.45,47.30,8.75,47.50 --maxzoom=12
+```
+
+Regenerate it when the style needs newer data, and record the new size in the change note. The style and the gates do not depend on which area the extract covers.
+
+## 4. Small fixtures for tests
+
+These are small enough to commit and are rebuilt by hand when their source changes.
+
+| Fixture | Builder | Output |
+| --- | --- | --- |
+| Area fixtures for P1-1 | `python tools/generators/geometry/make_area_fixtures.py` | `fixtures/geometry/areas.json` |
+| Place index for tests | `node tools/generators/places/make_test_index.mjs` | `fixtures/places/test.sqlite`, 115 name rows |
+| Sixty paste strings for P1-9 | `node tools/generators/paste/make_golden.mjs` | `fixtures/paste/golden.json` |
+
+Each builder prints what it wrote. The expected values in these fixtures come from the coordinate or the reference library that produced the string, never from a number typed by hand.
+
 ## Rules
 
 - Never commit either output; `.gitignore` covers `data/` and `*.pmtiles`.
