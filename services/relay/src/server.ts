@@ -87,12 +87,17 @@ async function main(): Promise<void> {
   const port = Number(process.env['PORT'] ?? 8080);
   const host = process.env['HOST'] ?? '0.0.0.0';
   const app = buildServer();
-  const close = async (): Promise<void> => {
-    await app.close();
-    process.exit(0);
+  const shutdown = (): void => {
+    app.close().then(
+      () => process.exit(0),
+      (error: unknown) => {
+        app.log.error(error);
+        process.exit(1);
+      },
+    );
   };
-  process.on('SIGTERM', close);
-  process.on('SIGINT', close);
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 
   try {
     await app.listen({ port, host });
