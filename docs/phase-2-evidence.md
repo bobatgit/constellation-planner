@@ -28,7 +28,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pending | The run exists; the full-grid assertion needs the atlas-size run and the performance budget |
 | P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pending | W2.4 not built |
 | P2-9 | Property tests over 10,000 cases each | Partly proven | Four properties in `sizing.test.ts` and the dwell-density integral; more properties belong with W2.9 |
-| P2-10 | Tier 1 geometry ≤ 20 ms; Tier 2 inside the PRD 13.1 budget | Tier 1 pass, Tier 2 failing | `bench.test.ts` measures streets sizing at 0.03 ms and a 5,000 point grid build at 3.8 ms, both inside 20 ms. Tier 2 runs at 10.8 µs per point-step with 66 satellites after a latitude band index, which is 1.63× faster than the brute-force scan and is proven to return identical results, so the PRD case of 500 satellites × 2,000 points × 24 h at 30 s needs roughly 1,100 s against a 10 s budget. Spatial hashing is the fix and is not built |
+| P2-10 | Tier 1 geometry ≤ 20 ms; Tier 2 inside the PRD 13.1 budget | Tier 1 pass, Tier 2 failing | `bench.test.ts` measures streets sizing at 0.03 ms and a 5,000 point grid build at 3.8 ms, both inside 20 ms. Tier 2 runs at 11.6 µs per point-step with 66 satellites after a latitude band index, 1.36× faster than brute force and proven identical to it by an equivalence test. A two-dimensional cell index was built, failed that equivalence test and measured slower than brute force, so it was removed rather than kept|
 | P2-11 | Identical inputs give bit-identical outputs | Pass | Determinism assertions in `orbit.test.ts`, `grid.test.ts`, `coverage-run.test.ts` |
 
 ## Measurements

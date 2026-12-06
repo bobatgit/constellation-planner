@@ -91,25 +91,33 @@ describe('coverage run', () => {
     expect(coverage?.minInView).toBeGreaterThanOrEqual(1);
   });
 
-  it('agrees with brute force on the same inputs', () => {
-    const satellites = buildWalker({ totalSatellites: 24, planes: 4, phasing: 1, altitudeKm: 1200, inclinationDeg: 60 });
-    const points = [
-      point(8, 47),
-      point(-70, -30),
-      point(150, 70),
-      point(0, 0),
+  it('agrees with brute force for both configurations', () => {
+    const configurations = [
+      {
+        satellites: buildWalker({ totalSatellites: 24, planes: 4, phasing: 1, altitudeKm: 1200, inclinationDeg: 60 }),
+        points: [point(8, 47), point(-70, -30), point(150, 70), point(0, 0)],
+      },
+      {
+        // A polar constellation and points near the pole: the case where a
+        // longitude window is widest and an index is easiest to get wrong.
+        satellites: buildWalker({ totalSatellites: 12, planes: 3, phasing: 1, altitudeKm: 780, inclinationDeg: 90 }),
+        points: [point(0, 85), point(179, -85), point(90, 89), point(-120, 60)],
+      },
     ];
-    const shared = {
-      satellites,
-      points,
-      epochUnixSeconds: 1_797_000_000,
-      spanS: 3_600,
-      stepS: 120,
-      minElevationDeg: 10,
-    };
-    const banded = runCoverage({ ...shared, strategy: 'band' });
-    const brute = runCoverage({ ...shared, strategy: 'brute' });
-    expect(JSON.stringify(banded)).toBe(JSON.stringify(brute));
+
+    for (const configuration of configurations) {
+      const shared = {
+        satellites: configuration.satellites,
+        points: configuration.points,
+        epochUnixSeconds: 1_797_000_000,
+        spanS: 3_600,
+        stepS: 120,
+        minElevationDeg: 10,
+      };
+      const indexed = runCoverage({ ...shared, strategy: 'band' });
+      const brute = runCoverage({ ...shared, strategy: 'brute' });
+      expect(JSON.stringify(indexed)).toBe(JSON.stringify(brute));
+    }
   });
 
   it('is deterministic', () => {

@@ -1,15 +1,15 @@
-import { ecefToGeodetic } from './frames';
-import { geodeticToEcef } from './frames';
+import { EARTH_RADIUS_KM } from './constants';
+import { ecefToGeodetic, geodeticToEcef } from './frames';
 import type { GridPoint } from './grid';
 import { positionEcef, timeStepS, type Orbit } from './propagate';
-import { EARTH_RADIUS_KM } from './constants';
 
 /**
  * Tier 2 coverage evaluation, PRD sections 4.5 and 4.6.
  *
- * Satellites are propagated in closed form; each grid point is tested only
- * against satellites whose sub-point is within the footprint half-angle plus a
- * margin, which is what keeps a run inside the latency budget.
+ * Satellites are propagated in closed form and each grid point is tested
+ * against the satellites that can reach it. Two selection strategies exist: a
+ * latitude band index, which is the default, and a brute-force scan used to
+ * prove the index returns the same answers.
  */
 
 const DEG = Math.PI / 180;
@@ -53,8 +53,8 @@ export interface CoverageRun {
   minElevationDeg: number;
   /**
    * Satellite selection strategy. `band` sorts satellites by latitude each step
-   * and tests only the latitude band that can reach the point; `brute` tests
-   * every satellite and exists so the two can be compared.
+   * and tests only the band that can reach the point; `brute` tests every
+   * satellite and exists so the two can be compared.
    */
   strategy?: 'band' | 'brute';
 }
@@ -183,12 +183,15 @@ function upperBound(values: readonly number[], target: number): number {
  * @returns per-point statistics and their summary
  */
 export function runCoverage(run: CoverageRun): CoverageRunSummary {
+  const strategy = run.strategy ?? 'band';
   const stepS = run.stepS ?? timeStepS();
   const steps = Math.max(1, Math.floor(run.spanS / stepS) + 1);
   const ground = run.points.map((point) => geodeticToEcef(point.lonLat[1], point.lonLat[0], 0));
+  const pointLatDeg = run.points.map((point) => point.lonLat[1]);
   const radius = EARTH_RADIUS_KM + (run.satellites[0]?.altitudeKm ?? 0);
   // A satellite can only serve points within this angle of its sub-point.
-  const reachDeg = Math.acos((EARTH_RADIUS_KM / radius) * Math.cos(Math.max(0, run.minElevationDeg) * DEG)) / DEG + 1;
+  const reachDeg =
+    Math.acos((EARTH_RADIUS_KM / radius) * Math.cos(Math.max(0, run.minElevationDeg) * DEG)) / DEG + 1;
 
   const results: PointCoverage[] = run.points.map(() => ({
     maxGapS: run.spanS,
@@ -201,8 +204,6 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
   const currentRun = new Array<number>(run.points.length).fill(0);
   const minInView = new Array<number>(run.points.length).fill(Number.POSITIVE_INFINITY);
 
-  const banded = run.strategy !== 'brute';
-  const pointLatDeg = run.points.map((point) => point.lonLat[1]);
   const satelliteLat = new Array<number>(run.satellites.length).fill(0);
   const sortedLat = new Array<number>(run.satellites.length).fill(0);
   const order = Array.from({ length: run.satellites.length }, (_, index) => index);
@@ -213,7 +214,7 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
       positionEcef(satellite, run.epochUnixSeconds, t),
     );
 
-    if (banded) {
+    if (strategy === 'band') {
       for (let index = 0; index < positions.length; index += 1) {
         const [x, y, z] = positions[index] as [number, number, number];
         satelliteLat[index] = Math.asin(z / Math.hypot(x, y, z)) / DEG;
@@ -227,25 +228,34 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
     for (let pointIndex = 0; pointIndex < ground.length; pointIndex += 1) {
       const groundPoint = ground[pointIndex] as [number, number, number];
       let inView = 0;
-      let from = 0;
-      let to = positions.length;
-      if (banded) {
+
+      if (strategy === 'brute') {
+        for (let index = 0; index < positions.length; index += 1) {
+          const ecef = positions[index] as [number, number, number];
+          if (separationDeg(ecef, groundPoint) > reachDeg) {
+            continue;
+          }
+          if (elevationDeg(ecef, groundPoint) >= run.minElevationDeg) {
+            inView += 1;
+          }
+        }
+      } else {
         // Separation is at least the latitude difference, so a satellite
         // outside this band cannot reach the point.
         const latitude = pointLatDeg[pointIndex] as number;
-        from = lowerBound(sortedLat, latitude - reachDeg);
-        to = upperBound(sortedLat, latitude + reachDeg);
-      }
-      for (let cursor = from; cursor < to; cursor += 1) {
-        const index = banded ? (order[cursor] as number) : cursor;
-        const ecef = positions[index] as [number, number, number];
-        if (separationDeg(ecef, groundPoint) > reachDeg) {
-          continue;
+        const from = lowerBound(sortedLat, latitude - reachDeg);
+        const to = upperBound(sortedLat, latitude + reachDeg);
+        for (let cursor = from; cursor < to; cursor += 1) {
+          const ecef = positions[order[cursor] as number] as [number, number, number];
+          if (separationDeg(ecef, groundPoint) > reachDeg) {
+            continue;
+          }
+          if (elevationDeg(ecef, groundPoint) >= run.minElevationDeg) {
+            inView += 1;
+          }
         }
-        if (elevationDeg(ecef, groundPoint) >= run.minElevationDeg) {
-          inView += 1;
-        }
       }
+
       if (inView > 0) {
         coveredSteps[pointIndex] = (coveredSteps[pointIndex] ?? 0) + 1;
         currentRun[pointIndex] = 0;
