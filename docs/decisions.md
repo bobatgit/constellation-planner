@@ -186,3 +186,27 @@ The registry latest is TypeScript 7 (the native compiler), but typescript-eslint
 **Why:** type-aware linting is a Phase 0 requirement, and a lint stack that cannot load is worse than a slower compiler. Project references and every compiler option in `tsconfig.base.json` behave the same on 6.x.
 
 **Revisit when:** typescript-eslint announces TypeScript 7 support. The change is one line in the root manifest plus a typecheck run.
+
+---
+
+## D15 — uv is invoked as a Python module when the binary is absent
+
+On this host uv is installed with `pip install --user uv`, so only `python -m uv` resolves. `tools/scripts/check-fixtures.mjs` tries the `uv` binary first (CI uses astral-sh/setup-uv), then `python -m uv`, then bare `python`.
+
+---
+
+## D16 — SHA-256 is implemented in TypeScript, not taken from Web Crypto
+
+The table loader runs in a worker, in Node and, from V2, in Rust. A 60-line FIPS 180-4 implementation keeps it synchronous, deterministic and free of ambient globals, and the Rust port uses its own standard implementation on the same bytes. Verified against the FIPS vectors and against the Python writer.
+
+---
+
+## D17 — The relay turns off request logging
+
+NaN
+
+---
+
+## D18 — Generator extras are pinned, not installed, in Phase 0
+
+`tools/generators/pyproject.toml` declares an `oracles` group with `orekit-jpype`, `itur` and `sgp4`, and `uv.lock` pins 14 packages. Phase 0 runs the base group only, because every PRD section 15.3 value is closed form. The first oracle run is gate P2-5.
