@@ -1,0 +1,18 @@
+[project]
+name = "cp-generators"
+version = "0.0.0"
+description = "Offline generators for tables and golden fixtures used by Constellation Planner"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[project.optional-dependencies]
+# Independent oracles. Used from Phase 2; Phase 0 CI runs the base group only,
+# which needs no JVM. Versions are pinned by uv.lock.
+oracles = [
+  "orekit-jpype>=13.0",
+  "itur>=0.4",
+  "sgp4>=2.23",
+]
+
+[tool.uv]
+package = false

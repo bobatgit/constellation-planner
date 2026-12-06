@@ -1,5 +1,108 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import fastifyStatic from '@fastify/static';
+import Fastify, { type FastifyInstance } from 'fastify';
+
 /**
- * Relay service placeholder. Work package W0.8 adds the health endpoint and
- * static hosting with HTTP range support.
+ * Stateless Node service, PRD sections 10.1 and 10.4.
+ *
+ * Phase 0 serves the health endpoint and static files with HTTP range support,
+ * which PMTiles needs. The AI relay and the short-link expander arrive in
+ * Phase 7: nothing here stores or logs a request body.
  */
-export const RELAY_SERVICE = '@cp/relay';
+
+/** One static mount. */
+export interface StaticMount {
+  root: string;
+  prefix: string;
+}
+
+/** Service configuration. */
+export interface RelayConfig {
+  staticMounts?: StaticMount[];
+  version?: string;
+}
+
+/** Default mounts: the built app at the root and generated data under /data. */
+function defaultMounts(): StaticMount[] {
+  const mounts: StaticMount[] = [];
+  const webRoot = path.resolve('apps/web/dist');
+  if (existsSync(webRoot)) {
+    mounts.push({ root: webRoot, prefix: '/' });
+  }
+  const dataRoot = path.resolve('data');
+  if (existsSync(dataRoot)) {
+    mounts.push({ root: dataRoot, prefix: '/data/' });
+  }
+  return mounts;
+}
+
+/**
+ * Build the service without listening, so tests can inject requests.
+ * @param config service configuration
+ * @returns the Fastify instance
+ */
+export function buildServer(config: RelayConfig = {}): FastifyInstance {
+  const app = Fastify({
+    // Request logging stays off: PRD section 10.4 forbids bodies, keys and
+    // search queries in logs, and no handler needs per-request logging.
+    disableRequestLogging: true,
+    logger: {
+      level: process.env['LOG_LEVEL'] ?? 'info',
+      redact: ['req.headers.authorization', 'req.headers["x-api-key"]'],
+    },
+  });
+
+  const version = config.version ?? '0.0.0';
+
+  app.get('/healthz', () => ({
+    status: 'ok',
+    version,
+    uptime: Math.round(process.uptime()),
+  }));
+
+  const mounts = config.staticMounts ?? defaultMounts();
+  mounts.forEach((mount, index) => {
+    if (!existsSync(mount.root)) {
+      return;
+    }
+    app.register(fastifyStatic, {
+      root: mount.root,
+      prefix: mount.prefix,
+      // send honours Range requests by default, which PMTiles depends on.
+      acceptRanges: true,
+      decorateReply: index === 0,
+    });
+  });
+
+  return app;
+}
+
+/**
+ * Start the service when this file is the entry point.
+ * @returns nothing
+ */
+async function main(): Promise<void> {
+  const port = Number(process.env['PORT'] ?? 8080);
+  const host = process.env['HOST'] ?? '0.0.0.0';
+  const app = buildServer();
+  const close = async (): Promise<void> => {
+    await app.close();
+    process.exit(0);
+  };
+  process.on('SIGTERM', close);
+  process.on('SIGINT', close);
+
+  try {
+    await app.listen({ port, host });
+  } catch (error) {
+    app.log.error(error);
+    process.exit(1);
+  }
+}
+
+const entry = process.argv[1];
+if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
+  await main();
+}
