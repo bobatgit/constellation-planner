@@ -91,6 +91,27 @@ describe('coverage run', () => {
     expect(coverage?.minInView).toBeGreaterThanOrEqual(1);
   });
 
+  it('agrees with brute force on the same inputs', () => {
+    const satellites = buildWalker({ totalSatellites: 24, planes: 4, phasing: 1, altitudeKm: 1200, inclinationDeg: 60 });
+    const points = [
+      point(8, 47),
+      point(-70, -30),
+      point(150, 70),
+      point(0, 0),
+    ];
+    const shared = {
+      satellites,
+      points,
+      epochUnixSeconds: 1_797_000_000,
+      spanS: 3_600,
+      stepS: 120,
+      minElevationDeg: 10,
+    };
+    const banded = runCoverage({ ...shared, strategy: 'band' });
+    const brute = runCoverage({ ...shared, strategy: 'brute' });
+    expect(JSON.stringify(banded)).toBe(JSON.stringify(brute));
+  });
+
   it('is deterministic', () => {
     const run = (): string =>
       JSON.stringify(

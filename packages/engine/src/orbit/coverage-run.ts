@@ -51,6 +51,12 @@ export interface CoverageRun {
   /** Step in seconds; defaults to the PRD rule. */
   stepS?: number;
   minElevationDeg: number;
+  /**
+   * Satellite selection strategy. `band` sorts satellites by latitude each step
+   * and tests only the latitude band that can reach the point; `brute` tests
+   * every satellite and exists so the two can be compared.
+   */
+  strategy?: 'band' | 'brute';
 }
 
 /**
@@ -132,6 +138,46 @@ export function separationDeg(
 }
 
 /**
+ * First index whose value is at least the target.
+ * @param values sorted values
+ * @param target value to find
+ * @returns the index, which may equal the length
+ */
+function lowerBound(values: readonly number[], target: number): number {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((values[middle] as number) < target) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
+/**
+ * First index whose value exceeds the target.
+ * @param values sorted values
+ * @param target value to find
+ * @returns the index, which may equal the length
+ */
+function upperBound(values: readonly number[], target: number): number {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((values[middle] as number) <= target) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
+/**
  * Run coverage over every grid point.
  * @param run the satellites, points, epoch, span and elevation mask
  * @returns per-point statistics and their summary
@@ -155,16 +201,44 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
   const currentRun = new Array<number>(run.points.length).fill(0);
   const minInView = new Array<number>(run.points.length).fill(Number.POSITIVE_INFINITY);
 
+  const banded = run.strategy !== 'brute';
+  const pointLatDeg = run.points.map((point) => point.lonLat[1]);
+  const satelliteLat = new Array<number>(run.satellites.length).fill(0);
+  const sortedLat = new Array<number>(run.satellites.length).fill(0);
+  const order = Array.from({ length: run.satellites.length }, (_, index) => index);
+
   for (let step = 0; step < steps; step += 1) {
     const t = step * stepS;
     const positions = run.satellites.map((satellite) =>
       positionEcef(satellite, run.epochUnixSeconds, t),
     );
 
+    if (banded) {
+      for (let index = 0; index < positions.length; index += 1) {
+        const [x, y, z] = positions[index] as [number, number, number];
+        satelliteLat[index] = Math.asin(z / Math.hypot(x, y, z)) / DEG;
+      }
+      order.sort((a, b) => (satelliteLat[a] as number) - (satelliteLat[b] as number));
+      for (let index = 0; index < order.length; index += 1) {
+        sortedLat[index] = satelliteLat[order[index] as number] as number;
+      }
+    }
+
     for (let pointIndex = 0; pointIndex < ground.length; pointIndex += 1) {
       const groundPoint = ground[pointIndex] as [number, number, number];
       let inView = 0;
-      for (const ecef of positions) {
+      let from = 0;
+      let to = positions.length;
+      if (banded) {
+        // Separation is at least the latitude difference, so a satellite
+        // outside this band cannot reach the point.
+        const latitude = pointLatDeg[pointIndex] as number;
+        from = lowerBound(sortedLat, latitude - reachDeg);
+        to = upperBound(sortedLat, latitude + reachDeg);
+      }
+      for (let cursor = from; cursor < to; cursor += 1) {
+        const index = banded ? (order[cursor] as number) : cursor;
+        const ecef = positions[index] as [number, number, number];
         if (separationDeg(ecef, groundPoint) > reachDeg) {
           continue;
         }

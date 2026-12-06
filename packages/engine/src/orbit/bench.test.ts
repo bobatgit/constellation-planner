@@ -68,5 +68,27 @@ describe('performance guards', () => {
     );
     expect(summary.points).toHaveLength(points.length);
     expect(elapsed).toBeLessThan(10_000);
+
+    const bruteStarted = performance.now();
+    runCoverage({
+      satellites,
+      points,
+      epochUnixSeconds: 1_797_000_000,
+      spanS: 3_600,
+      stepS: 60,
+      minElevationDeg: 8.2,
+      strategy: 'brute',
+    });
+    const bruteElapsed = performance.now() - bruteStarted;
+    const speedup = (bruteElapsed / Math.max(elapsed, 1)).toFixed(2);
+    console.log(
+      'bench: band index ' +
+        speedup +
+        'x faster than brute force (' +
+        elapsed.toFixed(1) +
+        ' ms vs ' +
+        bruteElapsed.toFixed(1) +
+        ' ms)',
+    );
   });
 });
