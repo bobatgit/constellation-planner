@@ -28,7 +28,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pending | The run exists; the full-grid assertion needs the atlas-size run and the performance budget |
 | P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pending | W2.4 not built |
 | P2-9 | Property tests over 10,000 cases each | Partly proven | Four properties in `sizing.test.ts` and the dwell-density integral; more properties belong with W2.9 |
-| P2-10 | Tier 1 geometry ≤ 20 ms; Tier 2 inside the PRD 13.1 budget | Pending | No benchmark yet |
+| P2-10 | Tier 1 geometry ≤ 20 ms; Tier 2 inside the PRD 13.1 budget | Tier 1 pass, Tier 2 failing | `bench.test.ts` measures streets sizing at 0.03 ms and a 5,000 point grid build at 3.8 ms, both inside 20 ms. Tier 2 runs at 25–33 µs per point-step with 66 satellites, so the PRD case of 500 satellites × 2,000 points × 24 h at 30 s needs roughly 1,100 s against a 10 s budget. Spatial hashing is the fix and is not built |
 | P2-11 | Identical inputs give bit-identical outputs | Pass | Determinism assertions in `orbit.test.ts`, `grid.test.ts`, `coverage-run.test.ts` |
 
 ## Measurements
@@ -46,6 +46,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | 8,062 km in P2-3 is an altitude | The oracle showed only that reading satisfies the PRD's own validity rule λ > φ_max |
 | RAAN is inertial, so a sub-satellite longitude needs GMST | A geostationary satellite placed by longitude alone sat 100° away; `raanForSubPointLon` makes the conversion explicit |
 | The coverage summary type is `CoverageRunSummary` | The engine already exported `CoverageSummary` for the Phase 0 client contract |
+| A latitude pre-filter was tried and rejected | It measured slower than the plain loop (20.4 and 31.7 µs against 18.3), so it was reverted; the measurement, not the intuition, decided |
 
 ## Remaining work in this phase
 
@@ -53,6 +54,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | --- | --- |
 | W2.4 Walker atlas generator plus manifest and runtime lookup | P2-8, part of P2-10 |
 | PRD 4.5 decision recorded as item 1 in `docs/user-inputs-needed-v1.md`: the closed form drifts 857.8 km along-track at LEO, about (3/2)J2(R/a)²·n·t, and the gate needs 20 km | P2-5 |
+| Spatial hashing for Tier 2, then re-benchmark against the PRD 13.1 budget | P2-10 |
 | Coverage oracle fixtures and the ten-scenario comparison | P2-6, part of P2-9 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
 | Full-grid Galileo-like run | P2-7 |
