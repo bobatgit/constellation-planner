@@ -60,3 +60,15 @@ export {
   timeStepS,
 } from './orbit/propagate';
 export type { J2Rates, Orbit } from './orbit/propagate';
+export {
+  MAX_GRID_POINTS,
+  boundsOf,
+  boxLattice,
+  buildGrid,
+  distanceToSegmentKm,
+  fibonacciLattice,
+  gridSpacingKm,
+  ringContains,
+  targetContains,
+} from './orbit/grid';
+export type { Bounds, EvaluationGrid, GridPoint } from './orbit/grid';
