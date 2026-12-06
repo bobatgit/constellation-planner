@@ -35,6 +35,6 @@
 }
 
 .draw-toolbar__button:disabled {
-  color: #9a9a9a;
+  color: #767676;
   cursor: default;
 }

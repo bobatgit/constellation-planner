@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useState } from 'react';
 import type { Map } from 'maplibre-gl';
 import { DrawToolbar } from '../draw/DrawToolbar';
 import { useDrawing, type DrawTool } from '../draw/useDrawing';
-import { MapView } from '../map/MapView';
+/** The map carries its own tile library, so it loads after the shell paints. */
+const MapView = lazy(() => import('../map/MapView').then((module) => ({ default: module.MapView })));
 import { applyTargetDiff, useProject, useProjectApi } from '../state/provider';
 
 /**
@@ -33,7 +34,9 @@ export function CentrePane() {
 
   return (
     <main className="panel panel--centre" aria-label="Map" data-testid="centre">
-      <MapView onReady={setMap} />
+      <Suspense fallback={<div className="map" data-testid="map-loading" />}>
+        <MapView onReady={setMap} />
+      </Suspense>
       <DrawToolbar
         tool={drawing.tool}
         onTool={(tool: DrawTool) => drawing.setTool(tool)}

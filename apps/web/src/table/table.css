@@ -8,14 +8,14 @@
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #555;
+  color: #4a4a4a;
 }
 
 .target-table__empty,
 .target-table__caption {
   margin: 0;
   font-size: 0.8rem;
-  color: #666;
+  color: #595959;
 }
 
 .target-table__grid {
@@ -57,11 +57,11 @@
 
 .target-table__kind,
 .target-table__anchor {
-  color: #444;
+  color: #333333;
 }
 
 .target-table__muted {
-  color: #999;
+  color: #6b6b6b;
 }
 
 .target-table__actions {
@@ -98,14 +98,14 @@
 .target-table__add legend {
   padding: 0 0.25rem;
   font-size: 0.75rem;
-  color: #666;
+  color: #595959;
 }
 
 .target-table__add label {
   display: grid;
   gap: 0.1rem;
   font-size: 0.75rem;
-  color: #555;
+  color: #4a4a4a;
 }
 
 .target-table__add input {

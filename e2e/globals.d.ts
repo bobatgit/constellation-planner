@@ -10,9 +10,11 @@ declare global {
       getZoom: () => number;
       once: (event: string, listener: () => void) => void;
     };
+    __cpFields?: readonly string[];
     __cpStore?: {
       getState: () => {
         project: {
+          assumed: string[];
           inputs: {
             targets: Array<{ id: string; kind: string; name: string; position?: [number, number] }>;
           };
