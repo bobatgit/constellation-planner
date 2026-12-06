@@ -71,6 +71,58 @@ describe('performance guards', () => {
     console.log(
       `bench: Tier 2 66 sats x ${points.length} points x 1 h at 60 s: ${elapsed.toFixed(1)} ms, ${(perPointStep * 1000).toFixed(1)} µs per point-step, mean covered ${summary.meanCoveredFraction.toFixed(3)}`,
     );
+    // The PRD Tier 2 case is 500 satellites, where an index finally has work to
+    // save; 66 satellites is too small for the bookkeeping to pay off.
+    const bigSatellites = buildWalker({
+      totalSatellites: 500,
+      planes: 25,
+      phasing: 1,
+      altitudeKm: 550,
+      inclinationDeg: 86,
+    });
+    const bigPoints = Array.from({ length: 100 }, (_, index) => ({
+      lonLat: [((index * 47) % 360) - 180, ((index * 17) % 140) - 70] as [number, number],
+      exact: false,
+    }));
+    const measureBig = (strategy: 'cell' | 'band' | 'brute'): number => {
+      const batches: number[] = [];
+      for (let batch = 0; batch < 3; batch += 1) {
+        const started = performance.now();
+        runCoverage({
+          satellites: bigSatellites,
+          points: bigPoints,
+          epochUnixSeconds: 1_797_000_000,
+          spanS: 600,
+          stepS: 120,
+          minElevationDeg: 10,
+          strategy,
+        });
+        batches.push(performance.now() - started);
+      }
+      batches.sort((a, b) => a - b);
+      return batches[Math.floor(batches.length / 2)] as number;
+    };
+    measureBig('cell');
+    measureBig('band');
+    measureBig('brute');
+    const bigCell = measureBig('cell');
+    const bigBand = measureBig('band');
+    const bigBrute = measureBig('brute');
+    const bigSteps = bigPoints.length * (Math.floor(600 / 120) + 1);
+    console.log(
+      'bench: 500 satellites x ' +
+        bigPoints.length +
+        ' points x 10 min at 120 s -> cell ' +
+        bigCell.toFixed(1) +
+        ' ms, band ' +
+        bigBand.toFixed(1) +
+        ' ms, brute ' +
+        bigBrute.toFixed(1) +
+        ' ms; ' +
+        (bigCell / bigSteps * 1000).toFixed(2) +
+        ' us per point-step for cell',
+    );
+
     expect(summary.points).toHaveLength(points.length);
     expect(elapsed).toBeLessThan(10_000);
 
