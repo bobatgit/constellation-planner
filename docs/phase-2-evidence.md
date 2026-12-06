@@ -24,7 +24,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | P2-3 | Equatorial ring at 8,062 km, ε = 10°, ±45° gives 6 | Pass | Same file; the oracle resolved the PRD's ambiguity — 8,062 km is an altitude, λ = 54.233° |
 | P2-4 | Three GEO slots cover to ±50.4° ± 0.2° | Pass | Same file; λ_GEO = 71.4409°, latitude limit 50.4638° |
 | P2-5 | Propagator within 20 km of numerical J2 over 24 h | Failing, recorded | `oracle-j2.test.ts` compares against a numerical J2 integrator (`tools/generators/geometry/make_oracle_j2.py`): LEO 857.8 km, MEO 27.1 km, GEO inside 5 km. LEO and MEO are marked as expected failures, so the defect stays visible instead of hiding |
-| P2-6 | Coverage statistics within tolerance of a reference over 10 scenarios | Pending | `coverage-run.test.ts` proves counting, gaps and determinism; the reference comparison needs W2.9 |
+| P2-6 | Coverage statistics within tolerance of a reference over 10 scenarios | Pass | `coverage-oracle.test.ts` against `fixtures/geometry/coverage-oracle.json`, produced by `make_coverage_oracle.py`, an independent Python implementation of the same closed-form model. Ten scenarios, max gap within max(30 s, 2%) and covered fraction within 0.5 pp, all equal |
 | P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pass | `packages/engine/src/orbit/galileo.test.ts`: Walker 24/3/1 at 23,222 km and 56°, 4,484 global grid points, 6 h at 300 s, worst in-view count 4, mean covered fraction 1.0000, 1.4 s |
 | P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pass, with a stated limit | `atlas-spotcheck.test.ts` builds 50 rows through `atlas-build.ts`, encodes them to CBT1, decodes, and for each entry proves the stored half-angle meets the requirement and one quantum (0.01°) lower does not. The build and the check share the coverage engine, so this proves internal consistency, not agreement with an independent model; the independent comparison needs the full generator run, which is a data job |
 | P2-9 | Property tests over 10,000 cases each | Partly proven | Four properties in `sizing.test.ts` and the dwell-density integral; more properties belong with W2.9 |
@@ -46,6 +46,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | 8,062 km in P2-3 is an altitude | The oracle showed only that reading satisfies the PRD's own validity rule λ > φ_max |
 | RAAN is inertial, so a sub-satellite longitude needs GMST | A geostationary satellite placed by longitude alone sat 100° away; `raanForSubPointLon` makes the conversion explicit |
 | The coverage summary type is `CoverageRunSummary` | The engine already exported `CoverageSummary` for the Phase 0 client contract |
+| Ground points sit on WGS-84, satellites on the mean sphere | The first oracle comparison disagreed by 0.87 pp on two scenarios because the oracle placed ground points on a sphere; PRD 4.5 gives ground points WGS-84 positions, so the oracle was corrected, not the engine |
 | A latitude pre-filter was tried and rejected | It measured slower than the plain loop (20.4 and 31.7 µs against 18.3), so it was reverted; the measurement, not the intuition, decided |
 
 ## Remaining work in this phase
@@ -54,5 +55,4 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | --- | --- |
 | PRD 4.5 decision recorded as item 1 in `docs/user-inputs-needed-v1.md`: the closed form drifts 857.8 km along-track at LEO, about (3/2)J2(R/a)²·n·t, and the gate needs 20 km | P2-5 |
 | Spatial hashing for Tier 2, then re-benchmark against the PRD 13.1 budget | P2-10 |
-| Coverage oracle fixtures and the ten-scenario comparison | P2-6, part of P2-9 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |

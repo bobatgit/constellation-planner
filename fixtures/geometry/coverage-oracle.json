@@ -1,0 +1,459 @@
+{
+  "generator": "tools/generators/geometry/make_coverage_oracle.py",
+  "note": "Independent implementation of the same closed-form model.",
+  "stepS": 30,
+  "spanS": 86400,
+  "epochUnixSeconds": 1797000000,
+  "cases": [
+    {
+      "name": "polar-780",
+      "altitudeKm": 780.0,
+      "inclinationDeg": 86.4,
+      "planes": 6,
+      "perPlane": 11,
+      "phasing": 1,
+      "minElevationDeg": 8.2,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 80
+        },
+        {
+          "lon": 90,
+          "lat": 60
+        },
+        {
+          "lon": 180,
+          "lat": 0
+        },
+        {
+          "lon": 270,
+          "lat": -60
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 80,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 90,
+          "lat": 60,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 180,
+          "lat": 0,
+          "coveredFraction": 0.5803540437348143,
+          "maxGapS": 5190
+        },
+        {
+          "lon": 270,
+          "lat": -60,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        }
+      ]
+    },
+    {
+      "name": "polar-550",
+      "altitudeKm": 550.0,
+      "inclinationDeg": 86.4,
+      "planes": 6,
+      "perPlane": 8,
+      "phasing": 1,
+      "minElevationDeg": 10.0,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 75
+        },
+        {
+          "lon": 120,
+          "lat": 45
+        },
+        {
+          "lon": 240,
+          "lat": -45
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 75,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 120,
+          "lat": 45,
+          "coveredFraction": 0.6553280111072545,
+          "maxGapS": 2880
+        },
+        {
+          "lon": 240,
+          "lat": -45,
+          "coveredFraction": 0.6567164179104478,
+          "maxGapS": 2850
+        }
+      ]
+    },
+    {
+      "name": "mid-1200",
+      "altitudeKm": 1200.0,
+      "inclinationDeg": 53.0,
+      "planes": 8,
+      "perPlane": 6,
+      "phasing": 2,
+      "minElevationDeg": 10.0,
+      "points": [
+        {
+          "lon": 8,
+          "lat": 47
+        },
+        {
+          "lon": -70,
+          "lat": -30
+        },
+        {
+          "lon": 150,
+          "lat": 20
+        }
+      ],
+      "results": [
+        {
+          "lon": 8,
+          "lat": 47,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": -70,
+          "lat": -30,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 150,
+          "lat": 20,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        }
+      ]
+    },
+    {
+      "name": "mid-2000",
+      "altitudeKm": 2000.0,
+      "inclinationDeg": 55.0,
+      "planes": 6,
+      "perPlane": 6,
+      "phasing": 1,
+      "minElevationDeg": 15.0,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 50
+        },
+        {
+          "lon": 100,
+          "lat": -50
+        },
+        {
+          "lon": 200,
+          "lat": 10
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 50,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 100,
+          "lat": -50,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 200,
+          "lat": 10,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        }
+      ]
+    },
+    {
+      "name": "geo-ring",
+      "altitudeKm": 35786.0,
+      "inclinationDeg": 0.0,
+      "planes": 1,
+      "perPlane": 6,
+      "phasing": 0,
+      "minElevationDeg": 10.0,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 0
+        },
+        {
+          "lon": 60,
+          "lat": 20
+        },
+        {
+          "lon": 240,
+          "lat": -20
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 0,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 60,
+          "lat": 20,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 240,
+          "lat": -20,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        }
+      ]
+    },
+    {
+      "name": "leo-500",
+      "altitudeKm": 500.0,
+      "inclinationDeg": 60.0,
+      "planes": 4,
+      "perPlane": 4,
+      "phasing": 1,
+      "minElevationDeg": 10.0,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 60
+        },
+        {
+          "lon": 180,
+          "lat": -60
+        },
+        {
+          "lon": 90,
+          "lat": 0
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 60,
+          "coveredFraction": 0.396043040610899,
+          "maxGapS": 1020
+        },
+        {
+          "lon": 180,
+          "lat": -60,
+          "coveredFraction": 0.396043040610899,
+          "maxGapS": 1020
+        },
+        {
+          "lon": 90,
+          "lat": 0,
+          "coveredFraction": 0.17216244359597363,
+          "maxGapS": 14160
+        }
+      ]
+    },
+    {
+      "name": "sun-sync",
+      "altitudeKm": 700.0,
+      "inclinationDeg": 98.0,
+      "planes": 4,
+      "perPlane": 5,
+      "phasing": 1,
+      "minElevationDeg": 5.0,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 70
+        },
+        {
+          "lon": 90,
+          "lat": 0
+        },
+        {
+          "lon": 180,
+          "lat": -70
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 70,
+          "coveredFraction": 0.6646997570288095,
+          "maxGapS": 480
+        },
+        {
+          "lon": 90,
+          "lat": 0,
+          "coveredFraction": 0.21763276640055537,
+          "maxGapS": 12510
+        },
+        {
+          "lon": 180,
+          "lat": -70,
+          "coveredFraction": 0.6650468587296078,
+          "maxGapS": 480
+        }
+      ]
+    },
+    {
+      "name": "high-20200",
+      "altitudeKm": 20200.0,
+      "inclinationDeg": 56.0,
+      "planes": 3,
+      "perPlane": 4,
+      "phasing": 1,
+      "minElevationDeg": 10.0,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 56
+        },
+        {
+          "lon": 90,
+          "lat": 0
+        },
+        {
+          "lon": 180,
+          "lat": -56
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 56,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 90,
+          "lat": 0,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 180,
+          "lat": -56,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        }
+      ]
+    },
+    {
+      "name": "equatorial-low",
+      "altitudeKm": 1000.0,
+      "inclinationDeg": 0.0,
+      "planes": 1,
+      "perPlane": 8,
+      "phasing": 0,
+      "minElevationDeg": 10.0,
+      "points": [
+        {
+          "lon": 0,
+          "lat": 0
+        },
+        {
+          "lon": 120,
+          "lat": 0
+        },
+        {
+          "lon": 240,
+          "lat": 0
+        }
+      ],
+      "results": [
+        {
+          "lon": 0,
+          "lat": 0,
+          "coveredFraction": 0.9583477959041999,
+          "maxGapS": 60
+        },
+        {
+          "lon": 120,
+          "lat": 0,
+          "coveredFraction": 0.9576535925026033,
+          "maxGapS": 60
+        },
+        {
+          "lon": 240,
+          "lat": 0,
+          "coveredFraction": 0.9580006942034016,
+          "maxGapS": 60
+        }
+      ]
+    },
+    {
+      "name": "mixed-polar",
+      "altitudeKm": 900.0,
+      "inclinationDeg": 88.0,
+      "planes": 3,
+      "perPlane": 9,
+      "phasing": 1,
+      "minElevationDeg": 8.0,
+      "points": [
+        {
+          "lon": 45,
+          "lat": 85
+        },
+        {
+          "lon": 135,
+          "lat": 40
+        },
+        {
+          "lon": 225,
+          "lat": -40
+        },
+        {
+          "lon": 315,
+          "lat": -85
+        }
+      ],
+      "results": [
+        {
+          "lon": 45,
+          "lat": 85,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        },
+        {
+          "lon": 135,
+          "lat": 40,
+          "coveredFraction": 0.8070114543561263,
+          "maxGapS": 1860
+        },
+        {
+          "lon": 225,
+          "lat": -40,
+          "coveredFraction": 0.8059701492537313,
+          "maxGapS": 1860
+        },
+        {
+          "lon": 315,
+          "lat": -85,
+          "coveredFraction": 1.0,
+          "maxGapS": 0
+        }
+      ]
+    }
+  ]
+}
