@@ -39,7 +39,7 @@ describe('coverage geometry', () => {
   it.each(golden.cases.map((item) => [item.altitudeKm, item.elevationDeg, item]))(
     'matches the oracle at %s km and %s° elevation',
     (_altitude, _elevation, item) => {
-      const one = item as GoldenCase;
+      const one: GoldenCase = item;
       expect(relative(centralHalfAngleDeg(one.altitudeKm, one.elevationDeg), one.centralHalfAngleDeg)).toBeLessThan(1e-6);
       expect(relative(nadirAngleDeg(one.altitudeKm, one.elevationDeg), one.nadirAngleDeg)).toBeLessThan(1e-6);
       expect(relative(slantRangeKm(one.altitudeKm, one.elevationDeg), one.slantRangeKm)).toBeLessThan(1e-6);
