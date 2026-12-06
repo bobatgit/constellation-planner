@@ -9,20 +9,31 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# This repository uses the SHA-256 object format (decision D9). The runner's
+# actions/checkout resolves the commit by object id, which fails here, so each
+# job fetches the branch by name with the git binary on the runner instead.
+
 jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+      - name: fetch branch by name
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch -q --depth=1 origin "${{ github.ref_name }}"
+            git checkout -q FETCH_HEAD
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
       - run: corepack enable
-      - uses: actions/cache@v4
-        with:
-          path: ~/.pnpm-store
-          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
 
@@ -31,14 +42,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+      - name: fetch branch by name
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch -q --depth=1 origin "${{ github.ref_name }}"
+            git checkout -q FETCH_HEAD
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
       - run: corepack enable
-      - uses: actions/cache@v4
-        with:
-          path: ~/.pnpm-store
-          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
 
@@ -47,6 +65,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+      - name: fetch branch by name
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch -q --depth=1 origin "${{ github.ref_name }}"
+            git checkout -q FETCH_HEAD
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -59,6 +88,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+      - name: fetch branch by name
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch -q --depth=1 origin "${{ github.ref_name }}"
+            git checkout -q FETCH_HEAD
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -78,6 +118,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+      - name: fetch branch by name
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch -q --depth=1 origin "${{ github.ref_name }}"
+            git checkout -q FETCH_HEAD
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -91,6 +142,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+      - name: fetch branch by name
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch -q --depth=1 origin "${{ github.ref_name }}"
+            git checkout -q FETCH_HEAD
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -103,11 +165,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+      - name: fetch branch by name
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch -q --depth=1 origin "${{ github.ref_name }}"
+            git checkout -q FETCH_HEAD
+          fi
       - run: docker build -t constellation-planner:ci .
       - run: docker run -d --name cp -p 8080:8080 constellation-planner:ci
       - name: health endpoint
         run: |
-          for attempt in $(seq 1 30); do
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
             if curl -fsS http://127.0.0.1:8080/healthz; then exit 0; fi
             sleep 2
           done
