@@ -23,7 +23,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | P2-2 | Iridium-like case: 6 planes × 11 = 66 | Pass | `packages/engine/src/orbit/sizing.test.ts`; λ = 19.9378°, margin over π recorded as 0.54°, so the test states why precision matters |
 | P2-3 | Equatorial ring at 8,062 km, ε = 10°, ±45° gives 6 | Pass | Same file; the oracle resolved the PRD's ambiguity — 8,062 km is an altitude, λ = 54.233° |
 | P2-4 | Three GEO slots cover to ±50.4° ± 0.2° | Pass | Same file; λ_GEO = 71.4409°, latitude limit 50.4638° |
-| P2-5 | Propagator within 20 km of numerical J2 over 24 h | Open, diagnosis under revision | `oracle-j2.test.ts` measures LEO 857.8 km, MEO 27.1 km, GEO inside 5 km. A reviewer showed the cause is likely the oracle starting from a circular **osculating** state while the engine works in **mean** elements: that offset grows along-track at about 1.4e-3·n·t, which matches the measurement, and the PRD 4.5 formula matches standard secular theory. The PRD is therefore probably not at fault and no PRD decision is requested |
+| P2-5 | Propagator within 20 km of numerical J2 over 24 h | Open, PRD exonerated | `oracle-rates.test.ts` compares the closed-form rates with rates fitted from a numerical integration, which do not depend on the mean-osculating offset: the in-plane rate agrees within **0.13%** and the node rate within **1.3%**, so PRD 4.5 is correct and the earlier 857.8 km was my oracle starting in a circular osculating state while the engine works in mean elements. The position limit itself still needs a comparison made in mean elements |
 | P2-6 | Coverage statistics within tolerance of a reference over 10 scenarios | Pass | `coverage-oracle.test.ts` against `fixtures/geometry/coverage-oracle.json`, produced by `make_coverage_oracle.py`, an independent Python implementation of the same closed-form model. Ten scenarios, max gap within max(30 s, 2%) and covered fraction within 0.5 pp, all equal |
 | P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pass | `packages/engine/src/orbit/galileo.test.ts`: Walker 24/3/1 at 23,222 km and 56°, 4,484 global grid points, 6 h at 300 s, worst in-view count 4, mean covered fraction 1.0000, 1.4 s |
 | P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Open | `atlas-spotcheck.test.ts` builds 50 rows and re-checks each with the same sampler that built it, so it proves internal consistency only. There is no committed atlas table, no manifest and no generator under `tools/generators/walker/`, and the check against an independent brute force has not been done |
@@ -53,6 +53,6 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 
 | Work | Gate it closes |
 | --- | --- |
-| Re-run P2-5 against an oracle that starts from mean elements, or compares mean elements, instead of a circular osculating state | P2-5 |
+| Compare positions in mean elements, so P2-5's 20 km limit is measured rather than the initial-offset artefact | P2-5 |
 | A different Tier 2 strategy, such as pass-based evaluation instead of point-by-step scanning, then a stable benchmark against the PRD 13.1 budget | P2-10 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |

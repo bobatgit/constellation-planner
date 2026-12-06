@@ -146,5 +146,98 @@ def main() -> None:
     print(f"wrote {out} with {len(cases)} orbits")
 
 
+
+
+def measure_rates(altitude_km: float, inclination_deg: float, hours: float = 24.0):
+    """Fit the node and in-plane rates from a numerical integration.
+
+    The fitted rates do not depend on the initial offset between mean and
+    osculating elements, so they compare directly with the closed-form rates in
+    PRD 4.5. That is the comparison the position table cannot make.
+    """
+    position, velocity = initial_state(altitude_km, inclination_deg)
+    samples = []
+    steps = int(hours * 3600 / STEP_S)
+    sample_every = int(60 / STEP_S)
+    for step in range(steps + 1):
+        if step % sample_every == 0:
+            h = [
+                position[1] * velocity[2] - position[2] * velocity[1],
+                position[2] * velocity[0] - position[0] * velocity[2],
+                position[0] * velocity[1] - position[1] * velocity[0],
+            ]
+            h_norm = math.sqrt(sum(component * component for component in h))
+            node = [-h[1], h[0], 0.0]
+            node_norm = math.sqrt(node[0] ** 2 + node[1] ** 2)
+            # An equatorial orbit has no node: the node vector vanishes and RAAN
+            # is undefined, so it is reported as None rather than divided by zero.
+            raan = None if node_norm < 1e-9 else math.atan2(node[1], node[0])
+            # In-plane basis: node direction and its perpendicular.
+            if node_norm < 1e-9:
+                # Equatorial: take the inertial x axis as the reference direction.
+                n_hat = [1.0, 0.0, 0.0]
+            else:
+                n_hat = [node[0] / node_norm, node[1] / node_norm, 0.0]
+            m_hat = [
+                (h[1] * n_hat[2] - h[2] * n_hat[1]) / h_norm,
+                (h[2] * n_hat[0] - h[0] * n_hat[2]) / h_norm,
+                (h[0] * n_hat[1] - h[1] * n_hat[0]) / h_norm,
+            ]
+            along_node = sum(position[i] * n_hat[i] for i in range(3))
+            along_perp = sum(position[i] * m_hat[i] for i in range(3))
+            u = math.atan2(along_perp, along_node)
+            samples.append((step * STEP_S, raan, u))
+        position, velocity = propagate(position, velocity, 1, STEP_S)
+
+    def fit(values):
+        """Least-squares slope with unwrapping, in radians per second."""
+        unwrapped = [values[0][1]]
+        for index in range(1, len(values)):
+            delta = values[index][1] - values[index - 1][1]
+            while delta > math.pi:
+                delta -= 2 * math.pi
+            while delta < -math.pi:
+                delta += 2 * math.pi
+            unwrapped.append(unwrapped[-1] + delta)
+        times = [item[0] for item in values]
+        mean_t = sum(times) / len(times)
+        mean_v = sum(unwrapped) / len(unwrapped)
+        numerator = sum((times[i] - mean_t) * (unwrapped[i] - mean_v) for i in range(len(times)))
+        denominator = sum((t - mean_t) ** 2 for t in times)
+        return numerator / denominator
+
+    raan_samples = [(t, raan) for t, raan, _ in samples if raan is not None]
+    return {
+        "raanRateRadS": fit(raan_samples) if len(raan_samples) > 2 else None,
+        "argLatRateRadS": fit([(t, u) for t, _, u in samples]),
+    }
+
+
+def main_rates() -> None:
+    """Write the fitted-rate fixture."""
+    cases = []
+    for name, altitude, inclination in ORBITS:
+        rates = measure_rates(altitude, inclination)
+        cases.append(
+            {
+                "name": name,
+                "altitudeKm": altitude,
+                "inclinationDeg": inclination,
+                "raanDeg": 30.0,
+                "argLatDeg": 0.0,
+                **rates,
+            }
+        )
+    out = Path(__file__).resolve().parents[3] / "fixtures/geometry/oracle-rates.json"
+    payload = {
+        "generator": "tools/generators/geometry/make_oracle_j2.py",
+        "note": "Rates fitted from a numerical integration, independent of the initial mean-osculating offset.",
+        "stepS": STEP_S,
+        "cases": cases,
+    }
+    out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"wrote {out} with {len(cases)} orbits")
+
+
 if __name__ == "__main__":
-    main()
+    main_rates()

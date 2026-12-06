@@ -1,0 +1,34 @@
+{
+  "generator": "tools/generators/geometry/make_oracle_j2.py",
+  "note": "Rates fitted from a numerical integration, independent of the initial mean-osculating offset.",
+  "stepS": 10.0,
+  "cases": [
+    {
+      "name": "LEO",
+      "altitudeKm": 550.0,
+      "inclinationDeg": 53.0,
+      "raanDeg": 30.0,
+      "argLatDeg": 0.0,
+      "raanRateRadS": -9.120579345805592e-07,
+      "argLatRateRadS": 0.0010986425240170556
+    },
+    {
+      "name": "MEO",
+      "altitudeKm": 23222.0,
+      "inclinationDeg": 56.0,
+      "raanDeg": 30.0,
+      "argLatDeg": 0.0,
+      "raanRateRadS": -5.227778597971669e-09,
+      "argLatRateRadS": 0.00012403058338434402
+    },
+    {
+      "name": "GEO",
+      "altitudeKm": 35786.0,
+      "inclinationDeg": 0.0,
+      "raanDeg": 30.0,
+      "argLatDeg": 0.0,
+      "raanRateRadS": null,
+      "argLatRateRadS": 7.29467762919786e-05
+    }
+  ]
+}
