@@ -1,0 +1,89 @@
+.top-bar__readiness {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.readiness {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readiness__step {
+  padding: 0.1rem 0.35rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: #4a4a4a;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.readiness__step--reached {
+  color: #fff;
+  background: #1f4f8b;
+  border-color: #1f4f8b;
+}
+
+.top-bar__next {
+  margin: 0;
+  font-size: 0.7rem;
+  color: #4a4a4a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 34ch;
+}
+
+.top-bar__file {
+  display: none;
+}
+
+.top-bar__problem {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.72rem;
+  color: #b3261e;
+}
+
+.top-bar__project-name {
+  min-width: 12rem;
+  padding: 0.15rem 0.3rem;
+  font: inherit;
+  font-size: 0.8rem;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+}
+
+.top-bar__actions button {
+  padding: 0.2rem 0.5rem;
+  font: inherit;
+  font-size: 0.78rem;
+  background: #fff;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.top-bar__actions button:disabled {
+  color: #767676;
+  cursor: default;
+}
+
+.top-bar__field {
+  display: grid;
+  gap: 0.05rem;
+  font-size: 0.7rem;
+  color: #4a4a4a;
+}
+
+.top-bar__field select {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.15rem 0.25rem;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+}
