@@ -37,12 +37,14 @@ function run(file, args) {
  */
 async function generate(outPath) {
   try {
-    return await run('python', ['-m', 'uv', 'run', '--project', PROJECT, 'python', GENERATOR, '--out', outPath]);
+    return await run('uv', ['run', '--project', PROJECT, 'python', GENERATOR, '--out', outPath]);
   } catch (error) {
     if (error.code !== 'ENOENT') {
       throw error;
     }
-    console.warn('check-fixtures: uv not importable, falling back to the system python');
+    console.warn('check-fixtures: uv not found, trying python -m uv');
+    const moduleRun = await run('python', ['-m', 'uv', 'run', '--project', PROJECT, 'python', GENERATOR, '--out', outPath]).catch(() => undefined);
+    if (moduleRun !== undefined && moduleRun.code === 0) return moduleRun;
     return run('python', [GENERATOR, '--out', outPath]);
   }
 }
