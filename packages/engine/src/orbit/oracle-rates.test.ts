@@ -32,7 +32,7 @@ describe('P2-5: closed-form rates against fitted rates', () => {
   it.each(fixture.cases.map((item) => [item.name, item]))(
     'matches the fitted rates for %s within one percent',
     (_name, item) => {
-      const rateCase = item as RateCase;
+      const rateCase: RateCase = item;
       const rates = j2Rates({
         altitudeKm: rateCase.altitudeKm,
         inclinationDeg: rateCase.inclinationDeg,
