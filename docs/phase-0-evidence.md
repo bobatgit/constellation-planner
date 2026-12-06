@@ -50,4 +50,4 @@ Required status checks: the seven job names above, strict. Force pushes and dele
 ## Known gaps, not blocking Phase 0
 
 - The container files are proven by the CI `container` job, not locally: Docker is not installed on this host (D20).
-- Dependabot reports 2 high and 10 moderate findings. PRD section 13.3 blocks release, not Phase 0; to be cleared before P9.
+- Dependency audit on 6 December 2026: 1 high and 7 moderate findings, none critical. An earlier version of this file said 2 high and 10 moderate; that was wrong. PRD section 13.3 blocks release, not Phase 0; findings are cleared or waived in Phase 9 under D59.
