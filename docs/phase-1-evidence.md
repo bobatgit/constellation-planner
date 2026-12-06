@@ -23,7 +23,7 @@ Recorded 6 December 2026, updated after the Phase 1 review. Companion to `docs/p
 | Gate | Criterion from PRD 14 | Result | Evidence |
 | --- | --- | --- | --- |
 | P1-1 | Area maths within 0.5% | Pass | `packages/engine/src/geodesy/geodesy.test.ts` against `fixtures/geometry/areas.json`; worst difference 0.07% |
-| P1-2 | Every target type editable, four browsers | Proved in Chromium, four-browser pending | `e2e/types.e2e.spec.ts` draws a point, a circle, a polygon and a corridor, adds a region, edits a radius and deletes a mark; `e2e/draw.e2e.spec.ts` covers undo and redo. WebKit and Edge are green in the nightly workflow. Firefox failed with the map never loading, which was no WebGL context in headless Linux Firefox; software WebGL is now forced for that project and the run is confirming it |
+| P1-2 | Every target type editable, four browsers | Pass | `e2e/types.e2e.spec.ts` draws a point, circle, polygon and corridor, adds a region, edits a radius and deletes a mark; `e2e/draw.e2e.spec.ts` covers undo and redo. Chromium runs on every push and WebKit, Edge and Firefox are green in nightly run 47712350103. Firefox needed a headed run under Xvfb, because headless Linux Firefox has no WebGL |
 | P1-3 | Imports safe and honest | Pass | `apps/web/src/import/parse.test.ts` (17 tests), `e2e/import.e2e.spec.ts`; XXE refused, KMZ expansion capped, GeoJSON altitude not read as a radius |
 | P1-4 | Every field validates | Pass | `apps/web/src/inputs/fields.test.ts` walks all catalogue entries; `e2e/inputs.e2e.spec.ts` checks a control per field and the conditional groups |
 | P1-5 | State survives, inputs hash equal | Pass | `apps/web/src/state/cplan.test.ts` compares `hashInputs` across a round trip; `e2e/state.e2e.spec.ts` reload and save/open |
@@ -41,7 +41,8 @@ Recorded 6 December 2026, updated after the Phase 1 review. Companion to `docs/p
 
 | Measure | Value | Source |
 | --- | --- | --- |
-| Unit tests | 238 passing | `pnpm test` |
+| Unit tests | 238 passing at phase close | `pnpm test` |
+| Nightly browsers | 47712350103: Edge, Firefox and WebKit green | `.github/workflows/nightly.yml` |
 | End-to-end tests | 31 passing in Chromium | `pnpm e2e` |
 | Initial JavaScript | 186.5 kB gzip of the 1.5 MB budget, entry chunk only | `pnpm bundle` |
 | Map extract | 3.3 MB, zooms 0–12, committed (D21) | `apps/web/public/maps/zurich.pmtiles` |
@@ -71,7 +72,6 @@ A `reviewer` pass ran over the Phase 1 code and returned two blocking findings a
 
 | Gap | Why it is acceptable now | When it closes |
 | --- | --- | --- |
-| Firefox in CI is the last four-browser leg | Headless Linux Firefox ships without WebGL, so MapLibre could not start; the Firefox project now forces software rendering and the nightly run confirms it | The next green nightly firefox job |
 | Region geometry is not loaded | D62: the picker needs names and codes, coverage needs polygons | Phase 2 boundary table |
 | No CJK glyph PBFs for map labels | The eight-script gate moved to the specimen page, which passes | Phase 2, if labels need it |
 | Tier 1 sensitivities do not choose the next input | The readiness meter uses the PRD section 2 level order | Phase 3 |
