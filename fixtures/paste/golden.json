@@ -1,0 +1,427 @@
+{
+  "generator": "tools/generators/paste/make_golden.mjs",
+  "toleranceDeg": 0.000001,
+  "note": "Expected values are the coordinates that produced each string.",
+  "cases": [
+    {
+      "text": "47.3769, 8.5417",
+      "lat": 47.3769,
+      "lon": 8.5417,
+      "source": "coordinates",
+      "place": "Zurich"
+    },
+    {
+      "text": "https://www.google.com/maps/@47.3769,8.5417,14z",
+      "lat": 47.3769,
+      "lon": 8.5417,
+      "source": "google",
+      "place": "Zurich"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=47.3769,8.5417&q=Zurich",
+      "lat": 47.3769,
+      "lon": 8.5417,
+      "source": "apple",
+      "place": "Zurich"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/47.3769/8.5417",
+      "lat": 47.3769,
+      "lon": 8.5417,
+      "source": "osm",
+      "place": "Zurich"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=47.3769~8.5417&lvl=14",
+      "lat": 47.3769,
+      "lon": 8.5417,
+      "source": "bing",
+      "place": "Zurich"
+    },
+    {
+      "text": "48.1372, 11.5756",
+      "lat": 48.1372,
+      "lon": 11.5756,
+      "source": "coordinates",
+      "place": "Munich"
+    },
+    {
+      "text": "https://www.google.com/maps/@48.1372,11.5756,14z",
+      "lat": 48.1372,
+      "lon": 11.5756,
+      "source": "google",
+      "place": "Munich"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=48.1372,11.5756&q=Munich",
+      "lat": 48.1372,
+      "lon": 11.5756,
+      "source": "apple",
+      "place": "Munich"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/48.1372/11.5756",
+      "lat": 48.1372,
+      "lon": 11.5756,
+      "source": "osm",
+      "place": "Munich"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=48.1372~11.5756&lvl=14",
+      "lat": 48.1372,
+      "lon": 11.5756,
+      "source": "bing",
+      "place": "Munich"
+    },
+    {
+      "text": "46.2044, 6.1432",
+      "lat": 46.2044,
+      "lon": 6.1432,
+      "source": "coordinates",
+      "place": "Geneva"
+    },
+    {
+      "text": "https://www.google.com/maps/@46.2044,6.1432,14z",
+      "lat": 46.2044,
+      "lon": 6.1432,
+      "source": "google",
+      "place": "Geneva"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=46.2044,6.1432&q=Geneva",
+      "lat": 46.2044,
+      "lon": 6.1432,
+      "source": "apple",
+      "place": "Geneva"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/46.2044/6.1432",
+      "lat": 46.2044,
+      "lon": 6.1432,
+      "source": "osm",
+      "place": "Geneva"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=46.2044~6.1432&lvl=14",
+      "lat": 46.2044,
+      "lon": 6.1432,
+      "source": "bing",
+      "place": "Geneva"
+    },
+    {
+      "text": "46.0037, 8.9511",
+      "lat": 46.0037,
+      "lon": 8.9511,
+      "source": "coordinates",
+      "place": "Lugano"
+    },
+    {
+      "text": "https://www.google.com/maps/@46.0037,8.9511,14z",
+      "lat": 46.0037,
+      "lon": 8.9511,
+      "source": "google",
+      "place": "Lugano"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=46.0037,8.9511&q=Lugano",
+      "lat": 46.0037,
+      "lon": 8.9511,
+      "source": "apple",
+      "place": "Lugano"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/46.0037/8.9511",
+      "lat": 46.0037,
+      "lon": 8.9511,
+      "source": "osm",
+      "place": "Lugano"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=46.0037~8.9511&lvl=14",
+      "lat": 46.0037,
+      "lon": 8.9511,
+      "source": "bing",
+      "place": "Lugano"
+    },
+    {
+      "text": "64.1466, -21.9426",
+      "lat": 64.1466,
+      "lon": -21.9426,
+      "source": "coordinates",
+      "place": "Reykjavik"
+    },
+    {
+      "text": "https://www.google.com/maps/@64.1466,-21.9426,14z",
+      "lat": 64.1466,
+      "lon": -21.9426,
+      "source": "google",
+      "place": "Reykjavik"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=64.1466,-21.9426&q=Reykjavik",
+      "lat": 64.1466,
+      "lon": -21.9426,
+      "source": "apple",
+      "place": "Reykjavik"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/64.1466/-21.9426",
+      "lat": 64.1466,
+      "lon": -21.9426,
+      "source": "osm",
+      "place": "Reykjavik"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=64.1466~-21.9426&lvl=14",
+      "lat": 64.1466,
+      "lon": -21.9426,
+      "source": "bing",
+      "place": "Reykjavik"
+    },
+    {
+      "text": "-1.2921, 36.8219",
+      "lat": -1.2921,
+      "lon": 36.8219,
+      "source": "coordinates",
+      "place": "Nairobi"
+    },
+    {
+      "text": "https://www.google.com/maps/@-1.2921,36.8219,14z",
+      "lat": -1.2921,
+      "lon": 36.8219,
+      "source": "google",
+      "place": "Nairobi"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=-1.2921,36.8219&q=Nairobi",
+      "lat": -1.2921,
+      "lon": 36.8219,
+      "source": "apple",
+      "place": "Nairobi"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/-1.2921/36.8219",
+      "lat": -1.2921,
+      "lon": 36.8219,
+      "source": "osm",
+      "place": "Nairobi"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=-1.2921~36.8219&lvl=14",
+      "lat": -1.2921,
+      "lon": 36.8219,
+      "source": "bing",
+      "place": "Nairobi"
+    },
+    {
+      "text": "-33.8688, 151.2093",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "source": "coordinates",
+      "place": "Sydney"
+    },
+    {
+      "text": "https://www.google.com/maps/@-33.8688,151.2093,14z",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "source": "google",
+      "place": "Sydney"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=-33.8688,151.2093&q=Sydney",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "source": "apple",
+      "place": "Sydney"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/-33.8688/151.2093",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "source": "osm",
+      "place": "Sydney"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=-33.8688~151.2093&lvl=14",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "source": "bing",
+      "place": "Sydney"
+    },
+    {
+      "text": "-23.5505, -46.6333",
+      "lat": -23.5505,
+      "lon": -46.6333,
+      "source": "coordinates",
+      "place": "Sao Paulo"
+    },
+    {
+      "text": "https://www.google.com/maps/@-23.5505,-46.6333,14z",
+      "lat": -23.5505,
+      "lon": -46.6333,
+      "source": "google",
+      "place": "Sao Paulo"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=-23.5505,-46.6333&q=Sao%20Paulo",
+      "lat": -23.5505,
+      "lon": -46.6333,
+      "source": "apple",
+      "place": "Sao Paulo"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/-23.5505/-46.6333",
+      "lat": -23.5505,
+      "lon": -46.6333,
+      "source": "osm",
+      "place": "Sao Paulo"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=-23.5505~-46.6333&lvl=14",
+      "lat": -23.5505,
+      "lon": -46.6333,
+      "source": "bing",
+      "place": "Sao Paulo"
+    },
+    {
+      "text": "-33.0472, -71.6127",
+      "lat": -33.0472,
+      "lon": -71.6127,
+      "source": "coordinates",
+      "place": "Valparaiso"
+    },
+    {
+      "text": "https://www.google.com/maps/@-33.0472,-71.6127,14z",
+      "lat": -33.0472,
+      "lon": -71.6127,
+      "source": "google",
+      "place": "Valparaiso"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=-33.0472,-71.6127&q=Valparaiso",
+      "lat": -33.0472,
+      "lon": -71.6127,
+      "source": "apple",
+      "place": "Valparaiso"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/-33.0472/-71.6127",
+      "lat": -33.0472,
+      "lon": -71.6127,
+      "source": "osm",
+      "place": "Valparaiso"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=-33.0472~-71.6127&lvl=14",
+      "lat": -33.0472,
+      "lon": -71.6127,
+      "source": "bing",
+      "place": "Valparaiso"
+    },
+    {
+      "text": "1.3521, 103.8198",
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "source": "coordinates",
+      "place": "Singapore"
+    },
+    {
+      "text": "https://www.google.com/maps/@1.3521,103.8198,14z",
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "source": "google",
+      "place": "Singapore"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=1.3521,103.8198&q=Singapore",
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "source": "apple",
+      "place": "Singapore"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/1.3521/103.8198",
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "source": "osm",
+      "place": "Singapore"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=1.3521~103.8198&lvl=14",
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "source": "bing",
+      "place": "Singapore"
+    },
+    {
+      "text": "61.2181, -149.9003",
+      "lat": 61.2181,
+      "lon": -149.9003,
+      "source": "coordinates",
+      "place": "Anchorage"
+    },
+    {
+      "text": "https://www.google.com/maps/@61.2181,-149.9003,14z",
+      "lat": 61.2181,
+      "lon": -149.9003,
+      "source": "google",
+      "place": "Anchorage"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=61.2181,-149.9003&q=Anchorage",
+      "lat": 61.2181,
+      "lon": -149.9003,
+      "source": "apple",
+      "place": "Anchorage"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/61.2181/-149.9003",
+      "lat": 61.2181,
+      "lon": -149.9003,
+      "source": "osm",
+      "place": "Anchorage"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=61.2181~-149.9003&lvl=14",
+      "lat": 61.2181,
+      "lon": -149.9003,
+      "source": "bing",
+      "place": "Anchorage"
+    },
+    {
+      "text": "21.3069, -157.8583",
+      "lat": 21.3069,
+      "lon": -157.8583,
+      "source": "coordinates",
+      "place": "Honolulu"
+    },
+    {
+      "text": "https://www.google.com/maps/@21.3069,-157.8583,14z",
+      "lat": 21.3069,
+      "lon": -157.8583,
+      "source": "google",
+      "place": "Honolulu"
+    },
+    {
+      "text": "https://maps.apple.com/?ll=21.3069,-157.8583&q=Honolulu",
+      "lat": 21.3069,
+      "lon": -157.8583,
+      "source": "apple",
+      "place": "Honolulu"
+    },
+    {
+      "text": "https://www.openstreetmap.org/#map=14/21.3069/-157.8583",
+      "lat": 21.3069,
+      "lon": -157.8583,
+      "source": "osm",
+      "place": "Honolulu"
+    },
+    {
+      "text": "https://www.bing.com/maps?cp=21.3069~-157.8583&lvl=14",
+      "lat": 21.3069,
+      "lon": -157.8583,
+      "source": "bing",
+      "place": "Honolulu"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+.paste {
+  display: grid;
+  gap: 0.35rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #eaeaea;
+}
+
+.paste__heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #333333;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.paste__label {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  color: #4a4a4a;
+}
+
+.paste__input {
+  width: 100%;
+  padding: 0.25rem 0.3rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-family: ui-monospace, monospace;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+  resize: vertical;
+}
+
+.paste__problem {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #b3261e;
+}
+
+.paste__preview {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  background: #f7f7f7;
+  border: 1px solid #e2e2e2;
+  border-radius: 4px;
+}
+
+.paste__list {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.72rem;
+  color: #4a4a4a;
+}
+
+.paste__source {
+  margin-left: 0.35rem;
+  padding: 0 0.2rem;
+  font-size: 0.65rem;
+  color: #333333;
+  background: #e9eef5;
+  border-radius: 3px;
+}
+
+.paste__add {
+  justify-self: start;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-size: 0.78rem;
+  background: #1f4f8b;
+  color: #fff;
+  border: 1px solid #1f4f8b;
+  border-radius: 3px;
+  cursor: pointer;
+}

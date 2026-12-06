@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { openPlaceIndex } from './places.ts';
+import { expandShortLink } from './shortlink.ts';
 
 /**
  * Stateless Node service, PRD sections 10.1 and 10.4.
@@ -103,6 +104,20 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
       return { places: index.search(query.q ?? '', limit) };
     });
   }
+
+  // Short-link expansion, PRD sections 9.2 and 13.3: two Google forms only,
+  // three hops, five seconds, private addresses refused, nothing logged.
+  app.get('/api/expand', async (request, reply) => {
+    const query = request.query as { url?: string };
+    if (query.url === undefined || query.url.trim() === '') {
+      return reply.code(400).send({ problem: 'missing-url' });
+    }
+    const result = await expandShortLink(query.url);
+    if (result.url === undefined) {
+      return reply.code(400).send({ problem: result.problem, hops: result.hops });
+    }
+    return { url: result.url, hops: result.hops };
+  });
 
   return app;
 }

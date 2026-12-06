@@ -1,4 +1,5 @@
 import { ImportPanel } from '../import/ImportPanel';
+import { PastePanel } from '../paste/PastePanel';
 import { PlaceSearch } from '../search/PlaceSearch';
 import { InputPanels } from '../inputs/InputPanels';
 import { TargetTable } from '../table/TargetTable';
@@ -14,6 +15,7 @@ export function LeftPanel() {
       <h2 className="panel__title">Inputs</h2>
       <PlaceSearch />
       <TargetTable />
+      <PastePanel />
       <ImportPanel />
       <InputPanels />
     </nav>
