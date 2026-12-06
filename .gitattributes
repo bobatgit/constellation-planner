@@ -1,0 +1,30 @@
+# Store text as UTF-8 with LF in the repository; check out with the platform
+# convention. Core autocrlf is on for this Windows host, so Markdown and text
+# files appear with CRLF in the working tree and LF in history.
+* text=auto
+
+*.md text
+*.txt text
+*.json text
+*.ts text
+*.tsx text
+*.js text
+*.mjs text
+*.py text
+*.yml text
+*.yaml text
+
+# Binary assets
+*.pmtiles binary
+*.bin binary
+*.gz binary
+*.zip binary
+*.kmz binary
+*.png binary
+*.jpg binary
+*.f32 binary
+*.f64 binary
+
+# Keep the lockfile stable
+pnpm-lock.yaml text eol=lf
+uv.lock text eol=lf

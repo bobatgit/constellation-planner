@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.vitest/
+
+# Generated data: rebuilt by tools/generators, never committed
+data/
+*.pmtiles
+tools/generators/.venv/
+tools/generators/out/
+__pycache__/
+*.py[cod]
+.uv/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Agent runtime
+.pi/
+
+# Editor and OS
+.DS_Store
+Thumbs.db

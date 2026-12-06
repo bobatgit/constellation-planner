@@ -1,0 +1,47 @@
+Constellation Planner
+Copyright (C) 2026 the Constellation Planner authors
+
+The source code of this project is licensed under the GNU General Public
+License, version 3 or later. See LICENSE.
+
+Bundled data keeps its own licence. The entries below are added as each data
+set is introduced; a set is listed here before it is committed.
+
+Data sets
+
+  OpenStreetMap data
+    Licence: Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright
+    Use: base map vector tiles (OpenMapTiles layout, served as PMTiles)
+    Attribution appears on the map in the app.
+
+  OpenMapTiles
+    Licence: see https://github.com/openmaptiles/openmaptiles
+    Use: vector tile schema and style.
+
+  GeoNames
+    Licence: Creative Commons Attribution 4.0 (CC BY 4.0), https://www.geonames.org/export/
+    Use: place names for the built-in place search.
+
+  Natural Earth
+    Licence: public domain, https://www.naturalearthdata.com/about/terms-of-use/
+    Use: country and admin-1 boundaries, land mask.
+
+  ITU-R digital maps and coefficients (P.453, P.676, P.836, P.837, P.838, P.839, P.840, P.1510)
+    Licence: redistribution permitted; cleared for inclusion in this public repository.
+    Use: atmospheric attenuation, rain rate, rain height, cloud liquid water,
+    water vapour, refractivity and surface temperature tables.
+
+  CesiumJS
+    Licence: Apache-2.0, https://github.com/CesiumGS/cesium/blob/main/LICENSE.md
+    Use: 3D globe in the browser.
+
+  OpenFreeMap
+    Licence: see https://github.com/hyperknot/openfreemap
+    Use: source of the weekly planet download from which the local map file is cut.
+
+  SMAD, Space Mission Engineering
+    Use: mass and power parametric values, transcribed as numeric tables with
+    the source table cited in the generated table header.
+
+Software dependencies are listed in the lockfiles. Every dependency must be
+compatible with GPL-3.0; the check runs in CI.
