@@ -52,7 +52,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | Work | Gate it closes |
 | --- | --- |
 | W2.4 Walker atlas generator plus manifest and runtime lookup | P2-8, part of P2-10 |
-| Reconcile the closed-form drift with the numerical oracle: the 408 km along-track magnitude points at a mean-motion convention difference, which is an open question for the oracle | P2-5 |
+| PRD 4.5 decision recorded as item 1 in `docs/user-inputs-needed-v1.md`: the closed form drifts 857.8 km along-track at LEO, about (3/2)J2(R/a)²·n·t, and the gate needs 20 km | P2-5 |
 | Coverage oracle fixtures and the ten-scenario comparison | P2-6, part of P2-9 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
 | Full-grid Galileo-like run | P2-7 |
