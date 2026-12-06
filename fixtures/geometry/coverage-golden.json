@@ -1,0 +1,112 @@
+{
+  "generator": "tools/generators/geometry/make_golden_geometry.py",
+  "radiusKm": 6371.0088,
+  "muKm3S2": 398600.4418,
+  "anchors": {
+    "centralHalfAngleDeg": 8.45852333230479,
+    "slantRangeKm": 1123.2771751955684,
+    "periodS": 5730.138018059013
+  },
+  "cases": [
+    {
+      "altitudeKm": 550.0,
+      "elevationDeg": 25.0,
+      "centralHalfAngleDeg": 8.45852333230479,
+      "nadirAngleDeg": 56.541476667695214,
+      "slantRangeKm": 1123.2771751955684,
+      "footprintRadiusKm": 940.5461805928412,
+      "footprintAreaKm2": 2774094.261980844,
+      "periodS": 5730.138018059013
+    },
+    {
+      "altitudeKm": 550.0,
+      "elevationDeg": 10.0,
+      "centralHalfAngleDeg": 14.967567112092398,
+      "nadirAngleDeg": 65.03243288790762,
+      "slantRangeKm": 1815.0795201668182,
+      "footprintRadiusKm": 1664.3198259299027,
+      "footprintAreaKm2": 8652712.001707515,
+      "periodS": 5730.138018059013
+    },
+    {
+      "altitudeKm": 780.0,
+      "elevationDeg": 8.2,
+      "centralHalfAngleDeg": 19.93780692435086,
+      "nadirAngleDeg": 61.86219307564915,
+      "slantRangeKm": 2463.6816134446954,
+      "footprintRadiusKm": 2216.9860406338817,
+      "footprintAreaKm2": 15285827.470983766,
+      "periodS": 6018.135325980924
+    },
+    {
+      "altitudeKm": 1200.0,
+      "elevationDeg": 15.0,
+      "centralHalfAngleDeg": 20.62691585002466,
+      "nadirAngleDeg": 54.37308414997535,
+      "slantRangeKm": 2761.211131469991,
+      "footprintRadiusKm": 2293.6115629138235,
+      "footprintAreaKm2": 16349104.005419897,
+      "periodS": 6556.040185942789
+    },
+    {
+      "altitudeKm": 20200.0,
+      "elevationDeg": 10.0,
+      "centralHalfAngleDeg": 66.34174369789845,
+      "nadirAngleDeg": 13.658256302101547,
+      "slantRangeKm": 24713.304177358845,
+      "footprintRadiusKm": 7376.875513320295,
+      "footprintAreaKm2": 152693181.77154115,
+      "periodS": 43104.54303313617
+    },
+    {
+      "altitudeKm": 23222.0,
+      "elevationDeg": 10.0,
+      "centralHalfAngleDeg": 67.75942429148564,
+      "nadirAngleDeg": 12.240575708514356,
+      "slantRangeKm": 27813.927070744736,
+      "footprintRadiusKm": 7534.5146206697445,
+      "footprintAreaKm2": 158503897.06315452,
+      "periodS": 50663.43892373507
+    },
+    {
+      "altitudeKm": 35786.0,
+      "elevationDeg": 10.0,
+      "centralHalfAngleDeg": 71.44088259748197,
+      "nadirAngleDeg": 8.559117402518028,
+      "slantRangeKm": 40581.184881313726,
+      "footprintRadiusKm": 7943.874672381413,
+      "footprintAreaKm2": 173860300.94853306,
+      "periodS": 86142.14130584276
+    },
+    {
+      "altitudeKm": 500.0,
+      "elevationDeg": 0.0,
+      "centralHalfAngleDeg": 21.99286730469755,
+      "nadirAngleDeg": 68.00713269530245,
+      "slantRangeKm": 2573.1320992129413,
+      "footprintRadiusKm": 2445.498644511287,
+      "footprintAreaKm2": 18558624.207149614,
+      "periodS": 5668.155258237359
+    },
+    {
+      "altitudeKm": 1000.0,
+      "elevationDeg": 40.0,
+      "centralHalfAngleDeg": 8.538413558954051,
+      "nadirAngleDeg": 41.46158644104595,
+      "slantRangeKm": 1428.6270134136425,
+      "footprintRadiusKm": 949.429580754981,
+      "footprintAreaKm2": 2826646.554481146,
+      "periodS": 6297.981419436408
+    },
+    {
+      "altitudeKm": 2000.0,
+      "elevationDeg": 5.0,
+      "centralHalfAngleDeg": 35.69563351562639,
+      "nadirAngleDeg": 49.30436648437361,
+      "slantRangeKm": 4902.967804779183,
+      "footprintRadiusKm": 3969.1788327568624,
+      "footprintAreaKm2": 47913549.63192479,
+      "periodS": 7622.153282000603
+    }
+  ]
+}

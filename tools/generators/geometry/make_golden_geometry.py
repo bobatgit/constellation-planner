@@ -84,7 +84,7 @@ def main() -> None:
     assert abs(anchors["slantRangeKm"] - 1123.4) < 2.0, anchors
     assert abs(anchors["periodS"] / 60 - 95.6) < 0.3, anchors
 
-    out = Path(__file__).resolve().parents[3] / "fixtures/geometry/golden-geometry.json"
+    out = Path(__file__).resolve().parents[3] / "fixtures/geometry/coverage-golden.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "generator": "tools/generators/geometry/make_golden_geometry.py",

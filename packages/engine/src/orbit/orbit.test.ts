@@ -30,7 +30,7 @@ interface GoldenCase {
 }
 
 const golden = JSON.parse(
-  readFileSync(path.resolve('fixtures/geometry/golden-geometry.json'), 'utf8'),
+  readFileSync(path.resolve('fixtures/geometry/coverage-golden.json'), 'utf8'),
 ) as { cases: GoldenCase[]; anchors: { centralHalfAngleDeg: number; slantRangeKm: number; periodS: number } };
 
 const relative = (actual: number, expected: number): number => Math.abs(actual - expected) / Math.abs(expected);
