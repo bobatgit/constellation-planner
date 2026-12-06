@@ -192,6 +192,11 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
   // A satellite can only serve points within this angle of its sub-point.
   const reachDeg =
     Math.acos((EARTH_RADIUS_KM / radius) * Math.cos(Math.max(0, run.minElevationDeg) * DEG)) / DEG + 1;
+  // Both tests below are dot products against these thresholds, so the hot loop
+  // never calls acos or asin.
+  const cosReach = Math.cos(reachDeg * DEG);
+  const sinMask = Math.sin(run.minElevationDeg * DEG);
+  const groundRadius = ground.map((point) => Math.hypot(point[0], point[1], point[2]));
 
   const results: PointCoverage[] = run.points.map(() => ({
     maxGapS: run.spanS,
@@ -230,12 +235,21 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
       let inView = 0;
 
       if (strategy === 'brute') {
+        const gx = groundPoint[0];
+        const gy = groundPoint[1];
+        const gz = groundPoint[2];
+        const gRadius = groundRadius[pointIndex] as number;
         for (let index = 0; index < positions.length; index += 1) {
           const ecef = positions[index] as [number, number, number];
-          if (separationDeg(ecef, groundPoint) > reachDeg) {
+          const cosine = (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz) / (radius * gRadius);
+          if (cosine < cosReach) {
             continue;
           }
-          if (elevationDeg(ecef, groundPoint) >= run.minElevationDeg) {
+          const dx = ecef[0] - gx;
+          const dy = ecef[1] - gy;
+          const dz = ecef[2] - gz;
+          const range = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if ((dx * gx + dy * gy + dz * gz) / (range * gRadius) >= sinMask) {
             inView += 1;
           }
         }
@@ -245,12 +259,21 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
         const latitude = pointLatDeg[pointIndex] as number;
         const from = lowerBound(sortedLat, latitude - reachDeg);
         const to = upperBound(sortedLat, latitude + reachDeg);
+        const gx = groundPoint[0];
+        const gy = groundPoint[1];
+        const gz = groundPoint[2];
+        const gRadius = groundRadius[pointIndex] as number;
         for (let cursor = from; cursor < to; cursor += 1) {
           const ecef = positions[order[cursor] as number] as [number, number, number];
-          if (separationDeg(ecef, groundPoint) > reachDeg) {
+          const cosine = (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz) / (radius * gRadius);
+          if (cosine < cosReach) {
             continue;
           }
-          if (elevationDeg(ecef, groundPoint) >= run.minElevationDeg) {
+          const dx = ecef[0] - gx;
+          const dy = ecef[1] - gy;
+          const dz = ecef[2] - gz;
+          const range = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if ((dx * gx + dy * gy + dz * gz) / (range * gRadius) >= sinMask) {
             inView += 1;
           }
         }

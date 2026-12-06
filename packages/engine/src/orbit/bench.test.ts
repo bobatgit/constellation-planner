@@ -12,14 +12,19 @@ import { streetsSizing } from './sizing';
  */
 
 const time = (label: string, runs: number, work: () => void): number => {
-  const started = performance.now();
-  for (let index = 0; index < runs; index += 1) {
-    work();
+  // Median of several batches: single measurements on a busy host swing widely.
+  const batches: number[] = [];
+  for (let batch = 0; batch < 5; batch += 1) {
+    const started = performance.now();
+    for (let index = 0; index < runs; index += 1) {
+      work();
+    }
+    batches.push((performance.now() - started) / runs);
   }
-  const elapsed = performance.now() - started;
-  const perRun = elapsed / runs;
-  console.log(`bench: ${label}: ${perRun.toFixed(3)} ms per run over ${runs} runs`);
-  return perRun;
+  batches.sort((a, b) => a - b);
+  const median = batches[Math.floor(batches.length / 2)] as number;
+  console.log(`bench: ${label}: ${median.toFixed(3)} ms per run (median of ${batches.length} batches of ${runs})`);
+  return median;
 };
 
 describe('performance guards', () => {

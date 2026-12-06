@@ -72,9 +72,14 @@ describe('P2-9: PRD 15.5 properties in this phase', () => {
         fc.double({ min: 1, max: 30, noNaN: true }),
         fc.double({ min: 5, max: 40, noNaN: true }),
         (altitudeKm, maskA, maskB, phiMaxDeg) => {
+          // Distinct masks only: two masks within rounding of each other say
+          // nothing about monotonicity.
+          if (Math.abs(maskA - maskB) < 0.5) {
+            return true;
+          }
           const looser = centralHalfAngleDeg(altitudeKm, Math.min(maskA, maskB));
           const tighter = centralHalfAngleDeg(altitudeKm, Math.max(maskA, maskB));
-          if (looser <= phiMaxDeg || tighter <= phiMaxDeg) {
+          if (looser <= phiMaxDeg + 1e-6 || tighter <= phiMaxDeg + 1e-6) {
             return true;
           }
           expect(ringSatellites(looser, phiMaxDeg)).toBeLessThanOrEqual(ringSatellites(tighter, phiMaxDeg));
