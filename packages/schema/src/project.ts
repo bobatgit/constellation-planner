@@ -286,6 +286,7 @@ export const ProjectSchema = z.object({
   ai: AiSchema.optional(),
 });
 
+export type Override = z.infer<typeof OverrideSchema>;
 export type Project = z.infer<typeof ProjectSchema>;
 export type ProjectInputs = z.infer<typeof InputsSchema>;
 export type Candidate = z.infer<typeof CandidateSchema>;

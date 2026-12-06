@@ -13,6 +13,7 @@
     "lint": "node tools/scripts/run.mjs lint",
     "lint:eslint": "eslint .",
     "lint:zones": "depcruise apps/web/src packages services --config .dependency-cruiser.cjs",
+    "lint:purity": "node tools/scripts/check-purity.mjs",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",

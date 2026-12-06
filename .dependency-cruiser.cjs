@@ -46,6 +46,11 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default'],
+      extensions: ['.ts', '.tsx', '.js', '.mjs', '.json'],
+    },
     exclude: { path: '(\\.test\\.ts$|\\.spec\\.ts$|\\.css$|^.+/dist/)' },
     reporterOptions: {
       text: { highlightFocused: true },

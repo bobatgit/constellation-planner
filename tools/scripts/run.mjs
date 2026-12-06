@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 
 /** @type {Record<string, string[]>} */
 const TASKS = {
-  lint: ['lint:eslint', 'lint:zones'],
+  lint: ['lint:eslint', 'lint:zones', 'lint:purity'],
   verify: ['lint', 'typecheck', 'test', 'build', 'bundle'],
   gate: ['verify', 'e2e'],
 };
