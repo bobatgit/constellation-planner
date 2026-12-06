@@ -1,6 +1,7 @@
 import { EARTH_RADIUS_KM } from './constants';
 import { ecefToGeodetic, geodeticToEcef } from './frames';
 import type { GridPoint } from './grid';
+import { buildCellIndex, candidatesFor } from './cells';
 import { positionEcef, timeStepS, type Orbit } from './propagate';
 
 /**
@@ -56,7 +57,7 @@ export interface CoverageRun {
    * and tests only the band that can reach the point; `brute` tests every
    * satellite and exists so the two can be compared.
    */
-  strategy?: 'band' | 'brute';
+  strategy?: 'cell' | 'band' | 'brute';
 }
 
 /**
@@ -218,6 +219,7 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
     const positions = run.satellites.map((satellite) =>
       positionEcef(satellite, run.epochUnixSeconds, t),
     );
+    const cellIndex = strategy === 'cell' ? buildCellIndex(positions, reachDeg) : undefined;
 
     if (strategy === 'band') {
       for (let index = 0; index < positions.length; index += 1) {
@@ -241,6 +243,26 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
         const gRadius = groundRadius[pointIndex] as number;
         for (let index = 0; index < positions.length; index += 1) {
           const ecef = positions[index] as [number, number, number];
+          const cosine = (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz) / (radius * gRadius);
+          if (cosine < cosReach) {
+            continue;
+          }
+          const dx = ecef[0] - gx;
+          const dy = ecef[1] - gy;
+          const dz = ecef[2] - gz;
+          const range = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if ((dx * gx + dy * gy + dz * gz) / (range * gRadius) >= sinMask) {
+            inView += 1;
+          }
+        }
+      } else if (strategy === 'cell' && cellIndex !== undefined) {
+        const gx = groundPoint[0];
+        const gy = groundPoint[1];
+        const gz = groundPoint[2];
+        const gRadius = groundRadius[pointIndex] as number;
+        const candidates = candidatesFor(cellIndex, groundPoint, reachDeg);
+        for (let cursor = 0; cursor < candidates.length; cursor += 1) {
+          const ecef = positions[candidates[cursor] as number] as [number, number, number];
           const cosine = (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz) / (radius * gRadius);
           if (cosine < cosReach) {
             continue;

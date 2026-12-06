@@ -91,7 +91,7 @@ describe('coverage run', () => {
     expect(coverage?.minInView).toBeGreaterThanOrEqual(1);
   });
 
-  it('agrees with brute force for both configurations', () => {
+  it.each(['band', 'cell'] as const)('agrees with brute force using the %s strategy', (strategy) => {
     const configurations = [
       {
         satellites: buildWalker({ totalSatellites: 24, planes: 4, phasing: 1, altitudeKm: 1200, inclinationDeg: 60 }),
@@ -114,9 +114,9 @@ describe('coverage run', () => {
         stepS: 120,
         minElevationDeg: 10,
       };
-      const indexed = runCoverage({ ...shared, strategy: 'band' });
+      const indexed = runCoverage({ ...shared, strategy });
       const brute = runCoverage({ ...shared, strategy: 'brute' });
-      expect(JSON.stringify(indexed)).toBe(JSON.stringify(brute));
+      expect(JSON.stringify(indexed), strategy).toBe(JSON.stringify(brute));
     }
   });
 

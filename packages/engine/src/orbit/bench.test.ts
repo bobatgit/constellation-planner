@@ -74,26 +74,48 @@ describe('performance guards', () => {
     expect(summary.points).toHaveLength(points.length);
     expect(elapsed).toBeLessThan(10_000);
 
-    const bruteStarted = performance.now();
-    runCoverage({
-      satellites,
-      points,
-      epochUnixSeconds: 1_797_000_000,
-      spanS: 3_600,
-      stepS: 60,
-      minElevationDeg: 8.2,
-      strategy: 'brute',
-    });
-    const bruteElapsed = performance.now() - bruteStarted;
-    const speedup = (bruteElapsed / Math.max(elapsed, 1)).toFixed(2);
+    // Compare all three selection strategies on the same workload, taking the
+    // median of five batches so a busy host cannot decide the answer.
+    const measure = (strategy: 'cell' | 'band' | 'brute'): number => {
+      const batches: number[] = [];
+      for (let batch = 0; batch < 5; batch += 1) {
+        const started = performance.now();
+        runCoverage({
+          satellites,
+          points,
+          epochUnixSeconds: 1_797_000_000,
+          spanS: 3_600,
+          stepS: 60,
+          minElevationDeg: 8.2,
+          strategy,
+        });
+        batches.push(performance.now() - started);
+      }
+      batches.sort((a, b) => a - b);
+      return batches[Math.floor(batches.length / 2)] as number;
+    };
+
+    // Warm the code paths first: timing strategies in sequence otherwise gives
+    // the later ones a JIT advantage that has nothing to do with the algorithm.
+    measure('cell');
+    measure('band');
+    measure('brute');
+
+    const cellMs = measure('cell');
+    const bandMs = measure('band');
+    const bruteMs = measure('brute');
     console.log(
-      'bench: band index ' +
-        speedup +
-        'x faster than brute force (' +
-        elapsed.toFixed(1) +
-        ' ms vs ' +
-        bruteElapsed.toFixed(1) +
-        ' ms)',
+      'bench: median over 5 batches -> cell ' +
+        cellMs.toFixed(1) +
+        ' ms, band ' +
+        bandMs.toFixed(1) +
+        ' ms, brute ' +
+        bruteMs.toFixed(1) +
+        ' ms (cell ' +
+        (bruteMs / Math.max(cellMs, 1)).toFixed(2) +
+        'x vs brute, band ' +
+        (bruteMs / Math.max(bandMs, 1)).toFixed(2) +
+        'x vs brute)',
     );
   });
 });
