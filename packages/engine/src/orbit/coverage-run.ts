@@ -32,7 +32,7 @@ export interface PointCoverage {
 }
 
 /** The statistics a candidate is judged on. */
-export interface CoverageSummary {
+export interface CoverageRunSummary {
   points: PointCoverage[];
   /** Worst max gap over all points, in seconds. */
   worstGapS: number;
@@ -136,7 +136,7 @@ export function separationDeg(
  * @param run the satellites, points, epoch, span and elevation mask
  * @returns per-point statistics and their summary
  */
-export function runCoverage(run: CoverageRun): CoverageSummary {
+export function runCoverage(run: CoverageRun): CoverageRunSummary {
   const stepS = run.stepS ?? timeStepS();
   const steps = Math.max(1, Math.floor(run.spanS / stepS) + 1);
   const ground = run.points.map((point) => geodeticToEcef(point.lonLat[1], point.lonLat[0], 0));

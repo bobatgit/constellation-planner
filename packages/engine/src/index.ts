@@ -79,5 +79,5 @@ export {
   satelliteSubPoint,
   separationDeg,
 } from './orbit/coverage-run';
-export type { CoverageRun, CoverageSummary, PointCoverage, WalkerSatellite } from './orbit/coverage-run';
+export type { CoverageRun, CoverageRunSummary, PointCoverage, WalkerSatellite } from './orbit/coverage-run';
 export { raanForSubPointLon } from './orbit/propagate';
