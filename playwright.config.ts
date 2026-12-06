@@ -19,6 +19,8 @@ const PROJECTS = requested.map((name) => {
       name: 'firefox',
       use: {
         ...devices['Desktop Firefox'],
+        // Headless Linux Firefox has no reliable GL; PW_HEADED runs it under Xvfb.
+        headless: process.env['PW_HEADED'] !== '1',
         launchOptions: {
           firefoxUserPrefs: {
             'webgl.force-enabled': true,

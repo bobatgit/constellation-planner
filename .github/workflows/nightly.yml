@@ -51,7 +51,10 @@ jobs:
         env:
           PW_BROWSERS: ${{ matrix.browser }}
           CI: 'true'
-        run: pnpm e2e
+          # Firefox is run headed under a virtual display, because headless
+          # Linux Firefox has no reliable WebGL and the map never loads.
+          PW_HEADED: ${{ matrix.browser == 'firefox' && '1' || '0' }}
+        run: ${{ matrix.browser == 'firefox' && 'xvfb-run -a pnpm e2e' || 'pnpm e2e' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
