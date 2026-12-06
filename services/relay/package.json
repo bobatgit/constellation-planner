@@ -8,8 +8,8 @@
     "start": "node --experimental-strip-types src/server.ts"
   },
   "dependencies": {
-    "@fastify/static": "^8.0.0",
     "@cp/schema": "workspace:*",
+    "@fastify/static": "^10.1.12",
     "fastify": "^5.0.0"
   }
 }

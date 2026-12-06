@@ -2,6 +2,28 @@ import { defineConfig, devices } from '@playwright/test';
 
 const BASE_URL = 'http://127.0.0.1:4173';
 
+/**
+ * Browsers to run. Chromium runs on every push; the nightly workflow sets
+ * PW_BROWSERS to firefox, webkit and edge (D25).
+ */
+const requested = (process.env['PW_BROWSERS'] ?? 'chromium')
+  .split(',')
+  .map((name) => name.trim().toLowerCase())
+  .filter((name) => name !== '');
+
+const PROJECTS = requested.map((name) => {
+  if (name === 'firefox') {
+    return { name: 'firefox', use: { ...devices['Desktop Firefox'] } };
+  }
+  if (name === 'webkit') {
+    return { name: 'webkit', use: { ...devices['Desktop Safari'] } };
+  }
+  if (name === 'edge') {
+    return { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } };
+  }
+  return { name: 'chromium', use: { ...devices['Desktop Chrome'] } };
+});
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -15,7 +37,7 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: PROJECTS,
   // The relay serves the built app, so range requests behave as in production.
   webServer: {
     command: 'node tools/scripts/serve-e2e.mjs',

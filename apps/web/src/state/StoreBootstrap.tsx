@@ -32,8 +32,15 @@ export function StoreBootstrap({ children }: { children: React.ReactNode }) {
       .catch((error: unknown) => {
         console.error('Autosave restore failed', error);
       });
+    // A reload must not lose the last edit, so a pending save is flushed when
+    // the page goes away.
+    const flush = (): void => {
+      void store.getState().flush();
+    };
+    globalThis.addEventListener('pagehide', flush);
     return () => {
       cancelled = true;
+      globalThis.removeEventListener('pagehide', flush);
     };
   }, [store]);
 

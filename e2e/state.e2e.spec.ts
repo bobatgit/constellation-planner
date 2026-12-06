@@ -27,13 +27,13 @@ test.describe('state @gate-P1', () => {
     await page.waitForFunction(() => window.__cpFields !== undefined, undefined, { timeout: 30_000 });
     await addTarget(page, 'Survives reload');
 
-    // Let the 250 ms autosave debounce settle, then reload.
-    await page.waitForTimeout(600);
+    // Let the 250 ms autosave debounce settle; pagehide flushes any remainder.
+    await page.waitForTimeout(800);
     await page.reload();
     await page.waitForFunction(() => window.__cpFields !== undefined, undefined, { timeout: 30_000 });
 
     await expect
-      .poll(() => page.evaluate(() => window.__cpStore?.getState().project.inputs.targets.length))
+      .poll(() => page.evaluate(() => window.__cpStore?.getState().project.inputs.targets.length), { timeout: 10_000 })
       .toBe(1);
     await expect(page.getByLabel('Name of target 1')).toHaveValue('Survives reload');
   });

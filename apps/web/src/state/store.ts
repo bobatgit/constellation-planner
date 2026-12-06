@@ -34,6 +34,8 @@ export interface ProjectState {
   undo: () => void;
   redo: () => void;
   replace: (project: Project) => void;
+  /** Write any pending autosave now, used when the page is going away. */
+  flush: () => Promise<void>;
 }
 
 /** Options for {@link createProjectStore}. */
@@ -57,6 +59,7 @@ export function createProjectStore(options: StoreOptions = {}): StoreApi<Project
   let past: HistoryEntry[] = [];
   let future: HistoryEntry[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: Project | undefined;
 
   /** Autosave on a short debounce; a failed save is reported, never swallowed. */
   const scheduleAutosave = (project: Project): void => {
@@ -66,7 +69,9 @@ export function createProjectStore(options: StoreOptions = {}): StoreApi<Project
     if (timer !== undefined) {
       clearTimeout(timer);
     }
+    pending = project;
     timer = setTimeout(() => {
+      pending = undefined;
       persist.save(project).catch((error: unknown) => {
         console.error('Autosave failed', error);
       });
@@ -144,6 +149,17 @@ export function createProjectStore(options: StoreOptions = {}): StoreApi<Project
           canRedo: future.length > 0,
         });
         scheduleAutosave(next);
+      },
+      flush: async () => {
+        if (persist === undefined || pending === undefined) {
+          return;
+        }
+        if (timer !== undefined) {
+          clearTimeout(timer);
+        }
+        const document = pending;
+        pending = undefined;
+        await persist.save(document);
       },
       replace: (project) => {
         past = [];

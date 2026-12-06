@@ -1,0 +1,58 @@
+name: nightly
+
+# Gate P1-2 needs four browsers, and running all four on every push would break
+# the ten-minute budget, so Firefox, WebKit and Edge run here (D25).
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  browsers:
+    name: browsers (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: firefox
+            os: ubuntu-latest
+          - browser: webkit
+            os: ubuntu-latest
+          - browser: edge
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: checkout
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref_name || 'main' }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: install browser
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser == 'edge' && 'msedge' || matrix.browser }}
+      - name: run the suite in ${{ matrix.browser }}
+        env:
+          PW_BROWSERS: ${{ matrix.browser }}
+          CI: 'true'
+        run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 7
