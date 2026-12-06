@@ -80,6 +80,53 @@ test.describe('type coverage @gate-P1', () => {
     expect(stored?.kind === 'circle' ? stored.radiusKm : undefined).toBe(300);
   });
 
+  test('P1-2 draws a polygon', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+
+    const canvas = page.locator('.maplibregl-canvas');
+    const box = await canvas.boundingBox();
+    if (box === null) {
+      throw new Error('map canvas has no box');
+    }
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.getByTestId('tool-polygon').click();
+    await page.mouse.click(x - 60, y - 40);
+    await page.mouse.click(x + 60, y - 40);
+    await page.mouse.click(x, y + 60);
+    // A double click closes the ring in terra-draw.
+    await page.mouse.dblclick(x, y + 60);
+
+    await expect.poll(() => kinds(page), { timeout: 10_000 }).toContain('polygon');
+    const polygon = await page.evaluate(() => {
+      const target = window.__cpStore?.getState().project.inputs.targets[0];
+      return target?.kind === 'polygon' ? target.position ?? null : null;
+    });
+    expect(polygon).toBeNull();
+  });
+
+  test('P1-2 draws a corridor', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+
+    const canvas = page.locator('.maplibregl-canvas');
+    const box = await canvas.boundingBox();
+    if (box === null) {
+      throw new Error('map canvas has no box');
+    }
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.getByTestId('tool-corridor').click();
+    await page.mouse.click(x - 80, y);
+    await page.mouse.click(x + 80, y);
+    await page.mouse.dblclick(x + 80, y);
+
+    await expect.poll(() => kinds(page), { timeout: 10_000 }).toContain('corridor');
+  });
+
   test('P1-2 deletes a drawn target and the region stays', async ({ page }) => {
     await page.goto('/');
     await ready(page);
