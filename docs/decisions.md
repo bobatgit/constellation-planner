@@ -101,3 +101,40 @@ offset 12+N bytes    flat little-endian payload
 PRD section 1 states the repository is public and the licence is GPL-3.0. The feedback button in PRD sections 1 and 9.4 needs public issues to work without a login.
 
 **Consequence:** branch protection, secret scanning and dependency alerts are set up before the first push of real code. No credentials, keys or generated data may ever enter history.
+
+
+---
+
+## D9 — The repository uses the SHA-256 object format
+
+**Decided:** 6 December 2026. **By:** lead developer, when creating the repository on GitHub.
+
+The remote `bobatgit/constellation-planner` was created with SHA-256 object ids. `git ls-remote` returns 64-hex ids, and a fetch from a SHA-1 repository fails with `mismatched algorithms: client sha1; server sha256`. The local repository is therefore initialised with `git init --object-format=sha256`.
+
+**Why:** it is the format the remote uses. Git cannot convert a repository between object formats in place, and a SHA-1 repository cannot push to a SHA-256 one.
+
+**Consequences:**
+
+| Area | Effect |
+| --- | --- |
+| Git version | Every clone needs Git 2.29 or later with SHA-256 support. This host has 2.55 |
+| Scripts | Any script that assumes a 40-hex SHA, such as changelog badges or release notes, needs a check before adoption |
+| GitHub Actions | Unaffected: `actions/checkout` runs a git binary that handles SHA-256 |
+| Future tools | Confirm SHA-256 support before adding a tool that reads objects directly, for example a changelog generator or a mirror to another host |
+| Reversing it | Switching to SHA-1 later means creating a new repository and pushing a fresh history |
+
+---
+
+## D10 — Baseline repository settings
+
+**Decided:** 6 December 2026. **By:** lead developer (public repository), settings applied by AI assistant.
+
+| Setting | State |
+| --- | --- |
+| Visibility | Public, per PRD section 1 |
+| Issues | Enabled, so the in-app feedback button has a target |
+| Secret scanning | Enabled, including push protection |
+| Dependabot alerts | Enabled |
+| Dependabot security updates | Not enabled. Automatic pull requests are left off until the workspace exists |
+| Actions | Enabled, all actions allowed, default workflow token permissions are read-only |
+| Branch protection on main | Deferred to W0.2, so required status checks can be added with the workflows that produce them |
