@@ -45,7 +45,7 @@ describe('P2-6: coverage statistics against the oracle', () => {
     'matches the oracle for %s',
     { timeout: 600_000 },
     (_name, item) => {
-      const scenario = item as OracleCase;
+      const scenario: OracleCase = item;
       const satellites = buildWalker({
         totalSatellites: scenario.planes * scenario.perPlane,
         planes: scenario.planes,
