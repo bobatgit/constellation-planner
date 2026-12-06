@@ -47,9 +47,9 @@ test.describe('script coverage @gate-P1', () => {
     }
 
     expect(external).toEqual([]);
-    // Pixel baselines are per platform. Only the Windows baseline is committed,
-    // so the comparison runs there; the font and text assertions above run everywhere.
-    if (process.platform === 'win32') {
+    // Pixel baselines are per project and platform, and only the Chromium one is
+    // committed, so the comparison runs there; the assertions above run everywhere.
+    if (test.info().project.name === 'chromium' && process.platform === 'win32') {
       await expect(page.getByTestId('specimen')).toHaveScreenshot('specimen.png');
     }
   });
