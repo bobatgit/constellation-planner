@@ -122,6 +122,8 @@ The remote `bobatgit/constellation-planner` was created with SHA-256 object ids.
 | GitHub Actions | Unaffected: `actions/checkout` runs a git binary that handles SHA-256 |
 | Future tools | Confirm SHA-256 support before adding a tool that reads objects directly, for example a changelog generator or a mirror to another host |
 | Reversing it | Switching to SHA-1 later means creating a new repository and pushing a fresh history |
+| CI clones | Every job runs `git init --object-format=sha256` before fetching. `actions/checkout` cannot be used: it initialises a SHA-1 repository and fails with "mismatched algorithms" |
+| Runner effect | The same error appeared three times before the cause was found, each time explained away as a platform limit rather than a local `git init` default |
 
 ---
 
@@ -210,3 +212,26 @@ NaN
 ## D18 — Generator extras are pinned, not installed, in Phase 0
 
 `tools/generators/pyproject.toml` declares an `oracles` group with `orekit-jpype`, `itur` and `sgp4`, and `uv.lock` pins 14 packages. Phase 0 runs the base group only, because every PRD section 15.3 value is closed form. The first oracle run is gate P2-5.
+
+---
+
+## D19 — Reference machines for the performance budgets
+
+**Decided:** 6 December 2026. **By:** lead developer, per PRD section 17.2 proposal.
+
+| Machine | Use |
+| --- | --- |
+| Apple M1, 16 GB | Primary reference for section 13.1 budgets |
+| Intel Core i5-1240P, 16 GB | Windows reference for the same budgets |
+
+Gate P2-10 and P9-2 measure on these. Development happens on a 12-core Windows host, which is faster than the Windows reference and must not be used as the benchmark.
+
+---
+
+## D20 — Docker is not installed on the development host
+
+**Decided:** 6 December 2026. **By:** AI assistant, per the lead developer decision not to install Docker Desktop.
+
+The container files are proven only by the CI `container` job, which builds the image, starts it, checks `/healthz` and asserts a 206 to a range request. Locally the relay is run with `pnpm --filter @cp/relay start` in Node.
+
+**Consequence:** a broken Dockerfile is visible only from CI, about two minutes after a push. Exit checklist item 1 therefore reads "clean clone runs install and verify" locally, with the container covered in CI.
