@@ -23,7 +23,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | P2-2 | Iridium-like case: 6 planes × 11 = 66 | Pass | `packages/engine/src/orbit/sizing.test.ts`; λ = 19.9378°, margin over π recorded as 0.54°, so the test states why precision matters |
 | P2-3 | Equatorial ring at 8,062 km, ε = 10°, ±45° gives 6 | Pass | Same file; the oracle resolved the PRD's ambiguity — 8,062 km is an altitude, λ = 54.233° |
 | P2-4 | Three GEO slots cover to ±50.4° ± 0.2° | Pass | Same file; λ_GEO = 71.4409°, latitude limit 50.4638° |
-| P2-5 | Propagator within 20 km of numerical J2 over 24 h | Pending | Properties pass in `propagate.test.ts`; the numeric comparison needs the oracle harness (W2.9) |
+| P2-5 | Propagator within 20 km of numerical J2 over 24 h | Failing, recorded | `oracle-j2.test.ts` compares against a numerical J2 integrator (`tools/generators/geometry/make_oracle_j2.py`): LEO 857.8 km, MEO 27.1 km, GEO inside 5 km. LEO and MEO are marked as expected failures, so the defect stays visible instead of hiding |
 | P2-6 | Coverage statistics within tolerance of a reference over 10 scenarios | Pending | `coverage-run.test.ts` proves counting, gaps and determinism; the reference comparison needs W2.9 |
 | P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pending | The run exists; the full-grid assertion needs the atlas-size run and the performance budget |
 | P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pending | W2.4 not built |
@@ -52,6 +52,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | Work | Gate it closes |
 | --- | --- |
 | W2.4 Walker atlas generator plus manifest and runtime lookup | P2-8, part of P2-10 |
-| W2.9 numerical-J2 and coverage oracle fixtures, then the comparison tests | P2-5, P2-6, part of P2-9 |
+| Reconcile the closed-form drift with the numerical oracle: the 408 km along-track magnitude points at a mean-motion convention difference, which is an open question for the oracle | P2-5 |
+| Coverage oracle fixtures and the ten-scenario comparison | P2-6, part of P2-9 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
 | Full-grid Galileo-like run | P2-7 |
