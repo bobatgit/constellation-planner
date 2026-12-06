@@ -45,6 +45,8 @@ const relay = spawn(process.execPath, ['--experimental-strip-types', 'services/r
     PORT,
     HOST: '127.0.0.1',
     WEB_ROOT: path.join(REPO_ROOT, 'apps/web/dist'),
+    // The committed fixture index, so place search works without the data job.
+    PLACES_INDEX: path.join(REPO_ROOT, 'fixtures/places/test.sqlite'),
   },
 });
 

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { openPlaceIndex } from './places.ts';
 
 /**
  * Stateless Node service, PRD sections 10.1 and 10.4.
@@ -22,6 +23,8 @@ export interface StaticMount {
 export interface RelayConfig {
   staticMounts?: StaticMount[];
   version?: string;
+  /** SQLite place index; defaults to PLACES_INDEX or data/places.sqlite. */
+  placesFile?: string;
 }
 
 /** Repository root resolved from this file, not from the working directory. */
@@ -78,6 +81,28 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
       decorateReply: index === 0,
     });
   });
+
+  // Place search, PRD sections 9.2 and 10.3. The index never leaves the
+  // server and a query is never logged, because PRD section 10.4 forbids it.
+  const placesFile = config.placesFile ?? process.env['PLACES_INDEX'] ?? path.join(REPO_ROOT, 'data/places.sqlite');
+  if (!existsSync(placesFile)) {
+    app.get('/api/places', async (_request, reply) =>
+      reply.code(503).send({
+        error: 'place index not configured',
+        detail: `No index at ${path.resolve(placesFile)}. Run the place data job in docs/runbook-data-jobs.md.`,
+      }),
+    );
+  } else {
+    const index = openPlaceIndex(path.resolve(placesFile));
+    app.addHook('onClose', () => {
+      index.close();
+    });
+    app.get('/api/places', (request) => {
+      const query = request.query as { q?: string; limit?: string };
+      const limit = Math.min(20, Math.max(1, Number(query.limit ?? '10') || 10));
+      return { places: index.search(query.q ?? '', limit) };
+    });
+  }
 
   return app;
 }

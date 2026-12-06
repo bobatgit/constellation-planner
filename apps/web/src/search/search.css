@@ -1,0 +1,64 @@
+.search {
+  display: grid;
+  gap: 0.35rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #eaeaea;
+}
+
+.search__heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #333333;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.search__input {
+  width: 100%;
+  padding: 0.25rem 0.3rem;
+  font: inherit;
+  font-size: 0.8rem;
+  border: 1px solid #cfcfcf;
+  border-radius: 3px;
+}
+
+.search__problem {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #b3261e;
+}
+
+.search__results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.search__result {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.2rem 0.3rem;
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.search__result:hover,
+.search__result:focus-visible {
+  background: #f2f6fb;
+  border-color: #1f4f8b;
+}
+
+.search__country {
+  color: #4a4a4a;
+  font-size: 0.72rem;
+}
