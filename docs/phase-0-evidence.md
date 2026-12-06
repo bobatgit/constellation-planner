@@ -1,12 +1,12 @@
 # Phase 0 gate evidence
 
-Recorded on 6 December 2026 against commit `70b5337`.
+Recorded on 6 December 2026 against commit `5480617`.
 
 ## Gate results
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| P0-1 CI on a clean clone | Pass | GitHub Actions run 47677940537, seven jobs green |
+| P0-1 CI on a clean clone | Pass | GitHub Actions run 47678342750, seven jobs green |
 | P0-2 Schema round trip | Pass | 10,000 fast-check cases, deep-equal, 4.6 s |
 | P0-3 Migration harness | Pass | `fixtures/projects/legacy-0.9.0-sample.cplan` migrates, unknown fields kept |
 | P0-4 Fixture reproducibility | Pass | Two runs, SHA-256 `f0e4ff52377dcbdb4e273226340cb3d1b1a6f93a7507b8794a439870e58e0a69` |
@@ -22,7 +22,7 @@ Recorded on 6 December 2026 against commit `70b5337`.
 
 | Step | Result |
 | --- | --- |
-| `git clone` | commit `70b5337` |
+| `git clone` | commit `5480617` |
 | `pnpm install --frozen-lockfile` | 11.9 s |
 | `pnpm verify` | lint, typecheck, unit, build, bundle all pass |
 | Total | 47 s, no manual steps |
@@ -40,7 +40,7 @@ Required status checks: the seven job names above, strict. Force pushes and dele
 | Item | State | Reference |
 | --- | --- | --- |
 | 1. Clean clone runs install, verify and compose | Pass, compose not run locally (no Docker) | this file, container job |
-| 2. CI green under 10 minutes, seven jobs | Pass | run 47677940537 |
+| 2. CI green under 10 minutes, seven jobs | Pass | run 47678342750 |
 | 3. P0-1 to P0-7 tagged and passing | Pass | table above |
 | 4. Decisions recorded, reference machines set | Pass | `docs/decisions.md` D1–D19 |
 | 5. Data jobs reproducible with checksums | Pass | `docs/runbook-data-jobs.md` |
