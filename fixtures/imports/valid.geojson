@@ -1,0 +1,8 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "properties": { "name": "Zugspitze" }, "geometry": { "type": "Point", "coordinates": [10.986, 47.421] } },
+    { "type": "Feature", "properties": { "name": "Chur" }, "geometry": { "type": "Point", "coordinates": [9.532, 46.853] } },
+    { "type": "Feature", "properties": { "name": "Test area" }, "geometry": { "type": "Polygon", "coordinates": [[[8.0, 47.0], [8.5, 47.0], [8.5, 47.4], [8.0, 47.4], [8.0, 47.0]]] } }
+  ]
+}

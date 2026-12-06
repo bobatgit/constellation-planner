@@ -1,3 +1,4 @@
+import { ImportPanel } from '../import/ImportPanel';
 import { InputPanels } from '../inputs/InputPanels';
 import { TargetTable } from '../table/TargetTable';
 
@@ -11,6 +12,7 @@ export function LeftPanel() {
     <nav className="panel panel--left" aria-label="Inputs" data-testid="left-panel">
       <h2 className="panel__title">Inputs</h2>
       <TargetTable />
+      <ImportPanel />
       <InputPanels />
     </nav>
   );

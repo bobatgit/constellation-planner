@@ -1,0 +1,71 @@
+.import {
+  display: grid;
+  gap: 0.35rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #eaeaea;
+}
+
+.import__heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #444;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.import__label {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  color: #4a4a4a;
+}
+
+.import__label input {
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.import__problem {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #b3261e;
+}
+
+.import__preview {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  background: #f7f7f7;
+  border: 1px solid #e2e2e2;
+  border-radius: 4px;
+}
+
+.import__summary {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.import__list,
+.import__warnings {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.72rem;
+  color: #4a4a4a;
+}
+
+.import__warnings {
+  color: #7a4b00;
+}
+
+.import__add {
+  justify-self: start;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-size: 0.78rem;
+  background: #1f4f8b;
+  color: #fff;
+  border: 1px solid #1f4f8b;
+  border-radius: 3px;
+  cursor: pointer;
+}
