@@ -256,3 +256,109 @@ No V2 work of any kind — crate, Tauri shell, installer, offline maps or data b
 - Only the architectural obligations of PRD section 16.2 apply during V1: pure engine, one `EngineClient` boundary, language-agnostic JSON fixtures, flat binary tables.
 - V1 remains the product for the whole of that period, so every Phase 9 gate is also a V2 prerequisite.
 - A request to start V2 before both conditions is a change to this decision, not a schedule change.
+
+---
+
+## D21 — One small public map extract is committed
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+The repository commits one public PMTiles extract at `apps/web/public/maps/zurich.pmtiles`, 3.3 MB, covering a 0.3° × 0.2° area at zooms 0–12 and taken from the Protomaps daily build for 6 December 2026. The full planet cut stays a runbook job and is never committed. An earlier synthetic-archive proposal was dropped as disproportionate work.
+
+**Why:** gate P1-13 needs a map that works with the network blocked, in CI and on a developer machine, without a download. ODbL data may be redistributed with attribution, which the map already shows. The extract is one download and one commit, and it exercises the same PMTiles code path the real map uses.
+
+**Consequences:**
+
+- `.gitignore` blocks `*.pmtiles` except under `apps/web/public/maps/`.
+- The eight-script test moved to a font specimen page (P1-14), so the committed extract does not have to carry every script.
+- Regenerating the extract is a documented command in `docs/runbook-data-jobs.md`; the style does not depend on which area it covers.
+
+---
+
+## D22 — Geodesic maths lives in the engine, turf is only a test oracle
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+Spherical area, distance, corridor and clipping helpers live in `packages/engine/src/geodesy` with no dependencies. Turf is a development dependency used to preview drawings in the UI and, where useful, as a second opinion in tests.
+
+**Why:** PRD section 10.1 keeps the engine free of heavy maths dependencies, and Phase 2 needs the same helpers inside the worker. A dependency in the engine would also cross the purity gate.
+
+**Consequences:**
+
+- P1-1 compares closed-form results against independent numerical integration in `fixtures/geometry/areas.json`, not against turf.
+- The fixture generator is `tools/generators/geometry/make_area_fixtures.py`, so the comparison can be reproduced without JavaScript.
+
+---
+
+## D23 — Natural Earth 1:50m boundaries, as a CBT1 table
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+The region picker reads Natural Earth 1:50m country and admin-1 polygons, converted to a CBT1 table by a generator and loaded on demand. 1:10m detail is deferred to Phase 3, where coverage cells are finer.
+
+**Why:** 5–10 MB of lazy-loaded boundaries match PRD section 7, and the picker only needs to name an area, not to measure it.
+
+**Consequences:**
+
+- The boundary table uses the existing CBT1 reader and manifest; no second binary format appears.
+- The table is generated data and stays out of the repository, with a checksum in the runbook.
+
+---
+
+## D24 — Place search is `node:sqlite` FTS5 inside the relay
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+The GeoNames index is a SQLite database built by the runbook script and queried through `node:sqlite` FTS5 inside the relay. There is no native module and no separate search service.
+
+**Why:** No native build step inside the container, which keeps the image simple and the build reproducible on Windows, where Docker is absent (D20).
+
+**Consequences:**
+
+- The Node minor is pinned in CI; an API change in `node:sqlite` shows up as a failing route test rather than a surprise in production.
+- The index never ships to the browser (PRD section 10.3).
+
+---
+
+## D25 — Chromium on every push, four browsers nightly
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+P1-2 runs in Chromium on every push. Firefox, WebKit and Edge-flagged Chromium run in a nightly matrix job that uses the same test tags.
+
+**Why:** Four browsers per push would break the 10-minute workflow budget in PRD section 13.1.
+
+**Consequences:**
+
+- A browser-specific break can survive one working day; the nightly job is the safety net and its result is recorded in the evidence file.
+- The four-browser claim in P1-2 is evidenced by the nightly run, never by the per-push run.
+
+---
+
+## D26 — One strict XML parser for KML, in a worker
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+KML parsing uses `fast-xml-parser` in a worker, configured with entity processing off, and proved by XXE fixtures. `DOMParser` is not used anywhere.
+
+**Why:** Browsers make `DOMParser` XXE-safe, but the relay also reads KML in later phases; one parser everywhere means one behaviour to test (PRD section 13.3).
+
+**Consequences:**
+
+- XXE and external-entity fixtures live in `fixtures/imports/` and are part of P1-3.
+- A malformed file names the file and the field, never a silent skip.
+
+---
+
+## D27 — Undo is Zustand plus Immer patches
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+The project document lives in a Zustand store; every change is an Immer patch pushed onto one undo stack per session, replayed with `invertPatches`.
+
+**Why:** PRD section 10.1 names this stack, and patches give the autosave diff for free.
+
+**Consequences:**
+
+- The document is the single source of truth; UI state is derived, so undo and autosave cannot disagree after a reload.
+- `.cplan` export and import go through `@cp/schema`, and round trips are compared by inputs hash (P1-5).

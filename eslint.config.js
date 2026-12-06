@@ -41,4 +41,5 @@ export default tseslint.config(
       'no-console': 'off',
     },
   },
+  { ignores: ['apps/web/public/maplibre/**'] },
 );

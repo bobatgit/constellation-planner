@@ -1,16 +1,13 @@
+import { MapView } from '../map/MapView';
+
 /**
- * Centre area: the 2D map and 3D globe arrive in Phases 1 and 6. The time
- * scrubber is present but inert so the layout is settled now.
+ * Centre area: the 2D map, plus the inert time scrubber that Phase 6 fills in.
+ * @returns the centre region
  */
 export function CentrePane() {
   return (
     <main className="panel panel--centre" aria-label="Map" data-testid="centre">
-      <div className="map-placeholder">
-        <p className="map-placeholder__title">No targets yet</p>
-        <p className="map-placeholder__hint">
-          The map arrives in Phase 1. Add a target to start a design.
-        </p>
-      </div>
+      <MapView />
 
       <div className="scrubber">
         <label className="scrubber__label" htmlFor="scrubber-time">

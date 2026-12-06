@@ -1,9 +1,13 @@
+import { Specimen } from './fonts/Specimen';
 import { Shell } from './shell/Shell';
+import './fonts/specimen.css';
 
 /**
- * Application root. Phase 0 renders the empty shell; inputs and results are
- * added from Phase 1 onward.
+ * Application root. The font specimen page is reached with `?specimen=1` so
+ * gate P1-14 needs no map data and no separate build.
+ * @returns the page for the current URL
  */
 export function App() {
-  return <Shell />;
+  const params = new URLSearchParams(globalThis.location.search);
+  return params.has('specimen') ? <Specimen /> : <Shell />;
 }

@@ -1,0 +1,123 @@
+{
+  "generator": "tools/generators/geometry/make_area_fixtures.py",
+  "stepDeg": 0.02,
+  "cases": [
+    {
+      "kind": "cap",
+      "radiusKm": 100.0,
+      "numericKm2": 31416.9,
+      "analyticKm2": 31415.3,
+      "relDiff": 5e-05
+    },
+    {
+      "kind": "cap",
+      "radiusKm": 500.0,
+      "numericKm2": 784992.7,
+      "analyticKm2": 784995.1,
+      "relDiff": 0.0
+    },
+    {
+      "kind": "cap",
+      "radiusKm": 1000.0,
+      "numericKm2": 3135085.4,
+      "analyticKm2": 3135148.1,
+      "relDiff": 2e-05
+    },
+    {
+      "kind": "corridor",
+      "name": "equator-east-west",
+      "path": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ],
+      "widthKm": 100.0,
+      "numericKm2": 253983.2,
+      "analyticKm2": 253806.1,
+      "relDiff": 0.0007
+    },
+    {
+      "kind": "corridor",
+      "name": "mid-latitude-diagonal",
+      "path": [
+        [
+          6.0,
+          45.0
+        ],
+        [
+          8.0,
+          47.0
+        ]
+      ],
+      "widthKm": 50.0,
+      "numericKm2": 34920.4,
+      "analyticKm2": 34930.1,
+      "relDiff": 0.00028
+    },
+    {
+      "kind": "corridor",
+      "name": "meridian",
+      "path": [
+        [
+          8.6,
+          46.0
+        ],
+        [
+          8.6,
+          48.0
+        ]
+      ],
+      "widthKm": 150.0,
+      "numericKm2": 137393.2,
+      "analyticKm2": 137402.9,
+      "relDiff": 7e-05
+    },
+    {
+      "kind": "polygon",
+      "name": "one-degree-square",
+      "ring": [
+        [
+          8.0,
+          47.0
+        ],
+        [
+          9.0,
+          47.0
+        ],
+        [
+          9.0,
+          48.0
+        ],
+        [
+          8.0,
+          48.0
+        ]
+      ],
+      "numericKm2": 8353.1
+    },
+    {
+      "kind": "polygon",
+      "name": "small-triangle",
+      "ring": [
+        [
+          8.0,
+          47.0
+        ],
+        [
+          9.0,
+          47.0
+        ],
+        [
+          8.5,
+          47.8
+        ]
+      ],
+      "numericKm2": 3356.1
+    }
+  ]
+}

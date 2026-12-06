@@ -8,15 +8,19 @@ export default defineConfig({
   forbidOnly: process.env['CI'] !== undefined,
   retries: process.env['CI'] !== undefined ? 2 : 0,
   reporter: process.env['CI'] !== undefined ? [['github'], ['html', { open: 'never' }]] : [['list']],
+  expect: {
+    toHaveScreenshot: { maxDiffPixelRatio: 0.01 },
+  },
   use: {
     baseURL: BASE_URL,
     trace: 'on-first-retry',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The relay serves the built app, so range requests behave as in production.
   webServer: {
-    command: 'pnpm --filter @cp/web exec vite --host 127.0.0.1 --port 4173 --strictPort',
-    url: BASE_URL,
-    reuseExistingServer: process.env['CI'] === undefined,
-    timeout: 120_000,
+    command: 'node tools/scripts/serve-e2e.mjs',
+    url: `${BASE_URL}/healthz`,
+    reuseExistingServer: false,
+    timeout: 240_000,
   },
 });

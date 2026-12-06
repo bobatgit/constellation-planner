@@ -36,3 +36,8 @@ __pycache__/
 # Editor and OS
 .DS_Store
 Thumbs.db
+# Committed test extracts (D21): the only map data allowed in the repository
+!apps/web/public/maps/*.pmtiles
+
+# Copied from node_modules by the Vite config, never committed
+apps/web/public/maplibre/

@@ -1,0 +1,46 @@
+.map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+}
+
+.map__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.map__error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: rgb(255 255 255 / 92%);
+}
+
+.map__error-title {
+  font-weight: 600;
+}
+
+.map__error-detail {
+  max-width: 46ch;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.map__attribution {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.7rem;
+  color: #333;
+  background: rgb(255 255 255 / 78%);
+  border-radius: 3px;
+  pointer-events: none;
+}
