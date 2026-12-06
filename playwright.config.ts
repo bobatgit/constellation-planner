@@ -38,6 +38,9 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: PROJECTS,
+  // Firefox opens many parallel connections to the relay and starves under the
+  // default worker count, so its suite runs serially; the others stay parallel.
+  ...(requested.includes('firefox') ? { workers: 1 } : {}),
   // The relay serves the built app, so range requests behave as in production.
   webServer: {
     command: 'node tools/scripts/serve-e2e.mjs',
