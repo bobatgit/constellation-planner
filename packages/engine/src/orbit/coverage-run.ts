@@ -1,0 +1,225 @@
+import { ecefToGeodetic } from './frames';
+import { geodeticToEcef } from './frames';
+import type { GridPoint } from './grid';
+import { positionEcef, timeStepS, type Orbit } from './propagate';
+import { EARTH_RADIUS_KM } from './constants';
+
+/**
+ * Tier 2 coverage evaluation, PRD sections 4.5 and 4.6.
+ *
+ * Satellites are propagated in closed form; each grid point is tested only
+ * against satellites whose sub-point is within the footprint half-angle plus a
+ * margin, which is what keeps a run inside the latency budget.
+ */
+
+const DEG = Math.PI / 180;
+
+/** A satellite in a Walker constellation. */
+export interface WalkerSatellite extends Orbit {
+  id: string;
+  plane: number;
+  indexInPlane: number;
+}
+
+/** One coverage result per grid point. */
+export interface PointCoverage {
+  /** Longest time without coverage, in seconds. The full span means never covered. */
+  maxGapS: number;
+  /** Fraction of the span with at least one satellite in view. */
+  coveredFraction: number;
+  /** Smallest number of satellites in view at any covered moment. */
+  minInView: number;
+}
+
+/** The statistics a candidate is judged on. */
+export interface CoverageSummary {
+  points: PointCoverage[];
+  /** Worst max gap over all points, in seconds. */
+  worstGapS: number;
+  /** Mean covered fraction over all points. */
+  meanCoveredFraction: number;
+  /** Smallest in-view count over all points, at the worst moment. */
+  worstInView: number;
+}
+
+/** Input to a coverage run. */
+export interface CoverageRun {
+  satellites: readonly WalkerSatellite[];
+  points: readonly GridPoint[];
+  epochUnixSeconds: number;
+  spanS: number;
+  /** Step in seconds; defaults to the PRD rule. */
+  stepS?: number;
+  minElevationDeg: number;
+}
+
+/**
+ * Build a Walker constellation.
+ * @param options total satellites, planes, phasing factor and orbit
+ * @returns satellites with their plane and slot
+ */
+export function buildWalker(options: {
+  totalSatellites: number;
+  planes: number;
+  phasing: number;
+  altitudeKm: number;
+  inclinationDeg: number;
+  raan0Deg?: number;
+}): WalkerSatellite[] {
+  const { totalSatellites, planes, phasing, altitudeKm, inclinationDeg } = options;
+  const perPlane = totalSatellites / planes;
+  if (!Number.isInteger(perPlane) || perPlane < 1) {
+    throw new Error(`${totalSatellites} satellites cannot be split into ${planes} planes`);
+  }
+  const satellites: WalkerSatellite[] = [];
+  for (let plane = 0; plane < planes; plane += 1) {
+    for (let slot = 0; slot < perPlane; slot += 1) {
+      satellites.push({
+        id: `S${plane + 1}${String(slot + 1).padStart(2, '0')}`,
+        plane,
+        indexInPlane: slot,
+        altitudeKm,
+        inclinationDeg,
+        raanDeg: (options.raan0Deg ?? 0) + (360 / planes) * plane,
+        argLatDeg: (360 / perPlane) * slot + (360 / totalSatellites) * phasing * plane,
+      });
+    }
+  }
+  return satellites;
+}
+
+/**
+ * Elevation of a satellite above a ground point.
+ * @param satelliteEcef satellite position in kilometres
+ * @param groundEcef ground position in kilometres
+ * @returns the elevation in degrees
+ */
+export function elevationDeg(
+  satelliteEcef: readonly [number, number, number],
+  groundEcef: readonly [number, number, number],
+): number {
+  const dx = satelliteEcef[0] - groundEcef[0];
+  const dy = satelliteEcef[1] - groundEcef[1];
+  const dz = satelliteEcef[2] - groundEcef[2];
+  const range = Math.hypot(dx, dy, dz);
+  if (range === 0) {
+    return 90;
+  }
+  const upX = groundEcef[0];
+  const upY = groundEcef[1];
+  const upZ = groundEcef[2];
+  const upLength = Math.hypot(upX, upY, upZ);
+  const sinElevation = (dx * upX + dy * upY + dz * upZ) / (range * upLength);
+  return Math.asin(Math.max(-1, Math.min(1, sinElevation))) / DEG;
+}
+
+/**
+ * Angular separation between two Earth-fixed directions, in degrees.
+ * @param a first direction
+ * @param b second direction
+ * @returns the angle in degrees
+ */
+export function separationDeg(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+): number {
+  const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const lengths = Math.hypot(a[0], a[1], a[2]) * Math.hypot(b[0], b[1], b[2]);
+  if (lengths === 0) {
+    return 0;
+  }
+  return Math.acos(Math.max(-1, Math.min(1, dot / lengths))) / DEG;
+}
+
+/**
+ * Run coverage over every grid point.
+ * @param run the satellites, points, epoch, span and elevation mask
+ * @returns per-point statistics and their summary
+ */
+export function runCoverage(run: CoverageRun): CoverageSummary {
+  const stepS = run.stepS ?? timeStepS();
+  const steps = Math.max(1, Math.floor(run.spanS / stepS) + 1);
+  const ground = run.points.map((point) => geodeticToEcef(point.lonLat[1], point.lonLat[0], 0));
+  const radius = EARTH_RADIUS_KM + (run.satellites[0]?.altitudeKm ?? 0);
+  // A satellite can only serve points within this angle of its sub-point.
+  const reachDeg = Math.acos((EARTH_RADIUS_KM / radius) * Math.cos(Math.max(0, run.minElevationDeg) * DEG)) / DEG + 1;
+
+  const results: PointCoverage[] = run.points.map(() => ({
+    maxGapS: run.spanS,
+    coveredFraction: 0,
+    minInView: 0,
+  }));
+
+  const coveredSteps = new Array<number>(run.points.length).fill(0);
+  const longestRun = new Array<number>(run.points.length).fill(0);
+  const currentRun = new Array<number>(run.points.length).fill(0);
+  const minInView = new Array<number>(run.points.length).fill(Number.POSITIVE_INFINITY);
+
+  for (let step = 0; step < steps; step += 1) {
+    const t = step * stepS;
+    const positions = run.satellites.map((satellite) =>
+      positionEcef(satellite, run.epochUnixSeconds, t),
+    );
+
+    for (let pointIndex = 0; pointIndex < ground.length; pointIndex += 1) {
+      const groundPoint = ground[pointIndex] as [number, number, number];
+      let inView = 0;
+      for (const ecef of positions) {
+        if (separationDeg(ecef, groundPoint) > reachDeg) {
+          continue;
+        }
+        if (elevationDeg(ecef, groundPoint) >= run.minElevationDeg) {
+          inView += 1;
+        }
+      }
+      if (inView > 0) {
+        coveredSteps[pointIndex] = (coveredSteps[pointIndex] ?? 0) + 1;
+        currentRun[pointIndex] = 0;
+        minInView[pointIndex] = Math.min(minInView[pointIndex] ?? Number.POSITIVE_INFINITY, inView);
+      } else {
+        const run = (currentRun[pointIndex] ?? 0) + 1;
+        currentRun[pointIndex] = run;
+        longestRun[pointIndex] = Math.max(longestRun[pointIndex] ?? 0, run);
+      }
+    }
+  }
+
+  let worstGapS = 0;
+  let coveredSum = 0;
+  let worstInView = Number.POSITIVE_INFINITY;
+  results.forEach((result, index) => {
+    const covered = coveredSteps[index] ?? 0;
+    result.coveredFraction = steps === 0 ? 0 : covered / steps;
+    // A point never covered has a gap equal to the whole span; otherwise the
+    // gap is the longest uncovered run, including one that ends the span.
+    result.maxGapS = covered === 0 ? run.spanS : (longestRun[index] ?? 0) * stepS;
+    result.minInView = covered === 0 ? 0 : (minInView[index] ?? 0);
+    worstGapS = Math.max(worstGapS, result.maxGapS);
+    coveredSum += result.coveredFraction;
+    worstInView = Math.min(worstInView, result.minInView);
+  });
+
+  return {
+    points: results,
+    worstGapS,
+    meanCoveredFraction: results.length === 0 ? 0 : coveredSum / results.length,
+    worstInView: Number.isFinite(worstInView) ? worstInView : 0,
+  };
+}
+
+/**
+ * Sub-satellite latitude and longitude, for the map and for tests.
+ * @param satellite the satellite
+ * @param epochUnixSeconds epoch
+ * @param secondsSinceEpoch offset
+ * @returns latitude and longitude in degrees
+ */
+export function satelliteSubPoint(
+  satellite: Orbit,
+  epochUnixSeconds: number,
+  secondsSinceEpoch: number,
+): { latDeg: number; lonDeg: number } {
+  const earthFixed = positionEcef(satellite, epochUnixSeconds, secondsSinceEpoch);
+  const geodetic = ecefToGeodetic(earthFixed);
+  return { latDeg: geodetic.latDeg, lonDeg: geodetic.lonDeg };
+}

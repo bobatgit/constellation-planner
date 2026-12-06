@@ -69,6 +69,18 @@ export function driftedPeriodS(orbit: Orbit): number {
 }
 
 /**
+ * Right ascension that places a satellite over a given Earth-fixed longitude at
+ * the epoch. RAAN is inertial, so the Earth-fixed longitude alone cannot fix it.
+ * @param lonDeg wanted sub-satellite longitude in degrees
+ * @param epochUnixSeconds epoch as Unix seconds
+ * @returns the right ascension in degrees, in the range 0 to 360
+ */
+export function raanForSubPointLon(lonDeg: number, epochUnixSeconds: number): number {
+  const gmstDeg = (gmstRadians(epochUnixSeconds) * 180) / Math.PI;
+  return ((lonDeg + gmstDeg) % 360 + 360) % 360;
+}
+
+/**
  * Position in the inertial frame at a time offset from the epoch.
  * @param orbit the orbit
  * @param secondsSinceEpoch offset from the epoch
