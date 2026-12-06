@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "./node_modules/.cache/node-types",
+    "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo-node"
+  },
+  "include": ["vitest.config.ts", "playwright.config.ts", "e2e/**/*.ts"]
+}

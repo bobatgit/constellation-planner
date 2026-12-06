@@ -1,0 +1,15 @@
+{
+  "name": "@cp/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure calculation engine. No DOM, no React, deterministic.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@cp/schema": "workspace:*",
+    "@cp/tables": "workspace:*"
+  }
+}

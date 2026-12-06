@@ -1,0 +1,37 @@
+{
+  "name": "constellation-planner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Size a satellite constellation from a coverage map in under a second.",
+  "license": "GPL-3.0-or-later",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "lint": "node tools/scripts/run.mjs lint",
+    "lint:eslint": "eslint .",
+    "lint:zones": "depcruise apps/web/src packages services --config .dependency-cruiser.cjs",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "pnpm --filter @cp/web run build",
+    "bundle": "node tools/scripts/check-bundle.mjs",
+    "e2e": "playwright test",
+    "verify": "node tools/scripts/run.mjs verify",
+    "clean": "node tools/scripts/run.mjs clean"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.16.0",
+    "fast-check": "^4.11.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -138,3 +138,51 @@ The remote `bobatgit/constellation-planner` was created with SHA-256 object ids.
 | Dependabot security updates | Not enabled. Automatic pull requests are left off until the workspace exists |
 | Actions | Enabled, all actions allowed, default workflow token permissions are read-only |
 | Branch protection on main | Deferred to W0.2, so required status checks can be added with the workflows that produce them |
+
+---
+
+## D11 — pnpm 12.26.0, activated by corepack
+
+**Decided:** 6 December 2026. **By:** AI assistant, for review.
+
+Plan section 2 named pnpm 10. Corepack activated pnpm 12.26.0, the current stable release, so `packageManager` pins 12.26.0 and the lockfile is v12.
+
+**Why:** the plan fixed the mechanism (corepack plus a pinned `packageManager`), not the major version. Staying on whatever corepack resolves keeps one toolchain rather than two.
+
+**Consequence:** `pnpm-workspace.yaml` carries `onlyBuiltDependencies: [esbuild]`, because pnpm 12 blocks dependency build scripts by default and esbuild needs its postinstall.
+
+---
+
+## D12 — TypeScript project references with declaration-only emit
+
+**Decided:** 6 December 2026. **By:** AI assistant, for review.
+
+Every package is a composite TypeScript project. `tsc -b` at the root typechecks the whole workspace in one command and emits only `.d.ts` files, which are gitignored.
+
+**Why:** plan section 5 requires strict TypeScript with project references per package. One command gives CI a single typecheck job with incremental rebuilds, instead of a per-package loop.
+
+**Consequence:** each package exposes `exports: "./src/index.ts"`, so Vite and Vitest read the TypeScript sources directly and no library build step is needed in Phase 0. The emitted `dist` folders exist only for incremental typecheck state. If a later phase needs a published or bundled library, that is a new decision.
+
+---
+
+## D13 — One command per package script, chained by a Node runner
+
+**Decided:** 6 December 2026. **By:** AI assistant, for review.
+
+No package script contains `&&`, `;` or a pipe. Multi-step tasks are listed in `tools/scripts/run.mjs` and run in order by spawning `pnpm run <script>`.
+
+**Why:** plan section 5 requires cross-platform scripts with no shell operators, because the development host is Windows. `pnpm run` resolves `.bin` shims on every platform, so the runner needs no per-OS binary paths.
+
+**Consequence:** adding a step to `verify` or `lint` means editing the task map in one file.
+
+---
+
+## D14 — TypeScript pinned to 6.x, not 7.x
+
+**Decided:** 6 December 2026. **By:** AI assistant, for review.
+
+The registry latest is TypeScript 7 (the native compiler), but typescript-eslint 8.74 refuses it: "typescript-eslint does not support TS 7.0". The workspace pins `typescript@^6` at the root, currently 6.0.3.
+
+**Why:** type-aware linting is a Phase 0 requirement, and a lint stack that cannot load is worse than a slower compiler. Project references and every compiler option in `tsconfig.base.json` behave the same on 6.x.
+
+**Revisit when:** typescript-eslint announces TypeScript 7 support. The change is one line in the root manifest plus a typecheck run.

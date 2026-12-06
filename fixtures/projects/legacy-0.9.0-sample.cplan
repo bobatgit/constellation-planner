@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "0.9.0",
+  "meta": {
+    "id": "legacy-sample",
+    "name": "North Sea legacy study",
+    "created": "2026-01-04T09:00:00Z",
+    "modified": "2026-01-04T09:30:00Z",
+    "owner": "hand-authored before 1.0.0"
+  },
+  "inputs": {
+    "targets": [
+      {
+        "id": "rig-a",
+        "name": "Rig A",
+        "kind": "circle",
+        "position": [2.5, 58.1],
+        "radiusKm": 40
+      },
+      {
+        "id": "rig-b",
+        "name": "Rig B",
+        "kind": "point",
+        "position": [1.9, 59.4]
+      }
+    ],
+    "coverage": {
+      "mode": "windows",
+      "maxGapMinutes": 30,
+      "minContactMinutes": 4
+    },
+    "orbit": {
+      "class": "LEO"
+    },
+    "notes": "Legacy file with no decision block and no appVersion."
+  },
+  "assumed": ["inputs.minElevationDeg", "inputs.orbit.altitudeKm"]
+}

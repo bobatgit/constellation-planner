@@ -1,0 +1,14 @@
+{
+  "name": "@cp/exporters",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PDF, CSV, TLE, OEM and KMZ writers. Pure functions of project and results.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@cp/schema": "workspace:*"
+  }
+}
