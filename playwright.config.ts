@@ -13,7 +13,23 @@ const requested = (process.env['PW_BROWSERS'] ?? 'chromium')
 
 const PROJECTS = requested.map((name) => {
   if (name === 'firefox') {
-    return { name: 'firefox', use: { ...devices['Desktop Firefox'] } };
+    // Headless Linux Firefox ships with WebGL off, so MapLibre cannot create a
+    // context and the map never loads. Software rendering turns it on.
+    return {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: {
+            'webgl.force-enabled': true,
+            'webgl.disabled': false,
+            'webgl.disable-fail-if-major-performance-caveat': true,
+            'gfx.webrender.software': true,
+            'layers.acceleration.disabled': true,
+          },
+        },
+      },
+    };
   }
   if (name === 'webkit') {
     return { name: 'webkit', use: { ...devices['Desktop Safari'] } };

@@ -9,7 +9,23 @@ import { expect, test } from '@playwright/test';
 test.describe('target table @gate-P1', () => {
   test('P1-7 creates a target from the keyboard only', async ({ page }) => {
     await page.goto('/');
-    await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
+    // A blind timeout hides why the map never loaded, so the page is asked.
+  await page
+    .waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 })
+    .catch(async (error: unknown) => {
+      const diagnosis = await page.evaluate(() => ({
+        fields: typeof (globalThis as unknown as { __cpFields?: unknown }).__cpFields,
+        map: typeof (globalThis as unknown as { __cpMap?: unknown }).__cpMap,
+        canvas: document.querySelectorAll('canvas').length,
+        text: document.body.innerText.slice(0, 200),
+      }));
+      throw new Error(
+        'The map never reported loaded. ' +
+          JSON.stringify(diagnosis) +
+          ' underlying: ' +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    });
 
     const name = page.getByTestId('add-name');
     await name.click();
@@ -34,7 +50,23 @@ test.describe('target table @gate-P1', () => {
 
   test('P1-4 rejects an out-of-range radius and keeps the old value', async ({ page }) => {
     await page.goto('/');
-    await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
+    // A blind timeout hides why the map never loaded, so the page is asked.
+  await page
+    .waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 })
+    .catch(async (error: unknown) => {
+      const diagnosis = await page.evaluate(() => ({
+        fields: typeof (globalThis as unknown as { __cpFields?: unknown }).__cpFields,
+        map: typeof (globalThis as unknown as { __cpMap?: unknown }).__cpMap,
+        canvas: document.querySelectorAll('canvas').length,
+        text: document.body.innerText.slice(0, 200),
+      }));
+      throw new Error(
+        'The map never reported loaded. ' +
+          JSON.stringify(diagnosis) +
+          ' underlying: ' +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    });
 
     // A circle drawn on the map gives the table a radius cell to edit.
     const canvas = page.locator('.maplibregl-canvas');
@@ -62,7 +94,23 @@ test.describe('target table @gate-P1', () => {
 
   test('P1-4 reorders targets and one undo restores the order', async ({ page }) => {
     await page.goto('/');
-    await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
+    // A blind timeout hides why the map never loaded, so the page is asked.
+  await page
+    .waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 })
+    .catch(async (error: unknown) => {
+      const diagnosis = await page.evaluate(() => ({
+        fields: typeof (globalThis as unknown as { __cpFields?: unknown }).__cpFields,
+        map: typeof (globalThis as unknown as { __cpMap?: unknown }).__cpMap,
+        canvas: document.querySelectorAll('canvas').length,
+        text: document.body.innerText.slice(0, 200),
+      }));
+      throw new Error(
+        'The map never reported loaded. ' +
+          JSON.stringify(diagnosis) +
+          ' underlying: ' +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    });
 
     for (const [label, value] of [
       ['add-name', 'First'],
@@ -98,7 +146,23 @@ test.describe('target table @gate-P1', () => {
 
   test('P1-7 the input panel has no serious accessibility fault', async ({ page }) => {
     await page.goto('/');
-    await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
+    // A blind timeout hides why the map never loaded, so the page is asked.
+  await page
+    .waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 })
+    .catch(async (error: unknown) => {
+      const diagnosis = await page.evaluate(() => ({
+        fields: typeof (globalThis as unknown as { __cpFields?: unknown }).__cpFields,
+        map: typeof (globalThis as unknown as { __cpMap?: unknown }).__cpMap,
+        canvas: document.querySelectorAll('canvas').length,
+        text: document.body.innerText.slice(0, 200),
+      }));
+      throw new Error(
+        'The map never reported loaded. ' +
+          JSON.stringify(diagnosis) +
+          ' underlying: ' +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    });
 
     // Every panel is scanned, not just the input panel.
     const results = await new AxeBuilder({ page }).analyze();

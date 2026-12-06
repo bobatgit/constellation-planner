@@ -6,7 +6,23 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 async function ready(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
+  // A blind timeout hides why the map never loaded, so the page is asked.
+  await page
+    .waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 })
+    .catch(async (error: unknown) => {
+      const diagnosis = await page.evaluate(() => ({
+        fields: typeof (globalThis as unknown as { __cpFields?: unknown }).__cpFields,
+        map: typeof (globalThis as unknown as { __cpMap?: unknown }).__cpMap,
+        canvas: document.querySelectorAll('canvas').length,
+        text: document.body.innerText.slice(0, 200),
+      }));
+      throw new Error(
+        'The map never reported loaded. ' +
+          JSON.stringify(diagnosis) +
+          ' underlying: ' +
+          (error instanceof Error ? error.message : String(error)),
+      );
+    });
 }
 
 const count = (page: Page): Promise<number> =>
