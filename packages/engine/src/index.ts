@@ -38,3 +38,14 @@ export {
 export { C_KM_S, EARTH_ROTATION_RAD_S, J2, MU_KM3_S2, SECONDS_PER_DAY, WGS84_A_KM, WGS84_E2, WGS84_F, WGS84_INV_F } from './orbit/constants';
 export { ecefToEci, ecefToGeodetic, eciToEcef, geodeticToEcef, gmstRadians } from './orbit/frames';
 export type { Vector3 } from './orbit/frames';
+export {
+  dwellDensity,
+  geoCoverageLatitudeDeg,
+  geoLambdaDeg,
+  geoSlotCovers,
+  ringSatellites,
+  streetHalfWidthDeg,
+  streetsPlanes,
+  streetsSizing,
+} from './orbit/sizing';
+export type { Sizing } from './orbit/sizing';
