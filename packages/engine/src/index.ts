@@ -83,3 +83,13 @@ export type { CoverageRun, CoverageRunSummary, PointCoverage, WalkerSatellite } 
 export { raanForSubPointLon } from './orbit/propagate';
 export { requiredCoveredFraction, searchWindows } from './orbit/windows';
 export type { WindowsCandidate, WindowsResult } from './orbit/windows';
+export {
+  ATLAS_LAYOUT,
+  HALF_ANGLE_QUANTUM_DEG,
+  LATITUDE_BIN_QUANTUM_DEG,
+  decodeAtlas,
+  encodeAtlas,
+  latitudeBin,
+  quantiseHalfAngle,
+} from './orbit/atlas';
+export type { AtlasIdentity, AtlasKey, AtlasRow, AtlasTable } from './orbit/atlas';
