@@ -175,6 +175,39 @@ fixtures/solver/    1,000 generated scenarios for P3-3
 | Business | Plain-language summary first, fewer numbers, decision cards prominent (PRD 6.3) |
 | Hobbyist | Amateur band presets and small-satellite mass classes noted (PRD 6.3) |
 
+### W3.10 Rule catalogue reference
+
+Every rule id from the PRD, with its trigger and its resolution, so nothing is left to memory. Conflict rules come from PRD 5.4; advisor rules from PRD 6.2.
+
+| Rule | Trigger | Resolution |
+| --- | --- | --- |
+| C01 | GEO chosen, some targets beyond GEO visibility at ε_min | Orbit preference gives way to LEO polar or MEO |
+| C02 | GEO chosen with windows coverage | No change; note that GEO is always continuous |
+| C03 | Throughput above the Shannon limit at the best achievable SNR | Channel width grows to the minimum that fits |
+| C04 | Channel width larger than the band allocation | Channel clamps to the allocation, with a warning |
+| C05 | Direct-to-device on GEO or MEO with a handheld that does not close | Orbit gives way to LEO |
+| C06 | Bent-pipe target with no gateway inside any footprint | That target becomes store-and-forward |
+| C07 | Ka or V band, low ε_min, high availability in heavy rain, rain margin above 15 dB | Lower-ranked of ε_min or availability gives way |
+| C08 | Minimum contact time longer than the longest pass at the chosen altitude | Altitude rises |
+| C09 | Sun-synchronous toggle conflicts with a typed inclination | Inclination set by the sun-synchronous condition |
+| C10 | Altitude outside the chosen orbit class range | Orbit class follows the altitude |
+| C11 | Throughput basis per point, but no per-point demand given | Total split evenly, marked Assumed |
+| C12 | Altitude in the inner radiation belt, about 1,000 to 6,000 km | Warning only |
+| C13 | Design exceeds 10,000 satellites | Warning, capacity drivers shown |
+
+| Rule | Trigger | Apply action |
+| --- | --- | --- |
+| G01 | Target latitude above inclination plus half-angle | Raise inclination to at least φ_max minus half-angle |
+| G02 | Ka band at 99.9% or better where the 0.01% rain rate exceeds 50 mm/h | Compare 99.5% availability or Ku band |
+| G03 | Altitude in a high-debris band | Show disposal ΔV and alternative altitudes |
+| G04 | Bent-pipe needs many gateways because targets are over ocean | Compare store-and-forward for ocean targets |
+| G05 | Windows mode met with fewer planes at a higher altitude | Show the smaller design |
+| G06 | Direct-to-device uplink is the binding link | Larger satellite receive antenna, or lower uplink rate |
+| G07 | Design is capacity-limited | Compare more spectrum against more satellites |
+| G08 | LEO or MEO terminal needs tracking | Explain tracking cost and complexity in Business mode |
+| G09 | Walker Delta beats Walker Star for the latitude band | Show the Delta alternative |
+| G10 | Throughput basis is total, but users are given | Offer the per-user view of the same demand |
+
 ## 7. Gate matrix
 
 | Gate | PRD pass criterion (PRD 14, Phase 3) | Implementation | Source |
