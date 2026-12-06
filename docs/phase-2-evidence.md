@@ -25,7 +25,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | P2-4 | Three GEO slots cover to ±50.4° ± 0.2° | Pass | Same file; λ_GEO = 71.4409°, latitude limit 50.4638° |
 | P2-5 | Propagator within 20 km of numerical J2 over 24 h | Failing, recorded | `oracle-j2.test.ts` compares against a numerical J2 integrator (`tools/generators/geometry/make_oracle_j2.py`): LEO 857.8 km, MEO 27.1 km, GEO inside 5 km. LEO and MEO are marked as expected failures, so the defect stays visible instead of hiding |
 | P2-6 | Coverage statistics within tolerance of a reference over 10 scenarios | Pending | `coverage-run.test.ts` proves counting, gaps and determinism; the reference comparison needs W2.9 |
-| P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pending | The run exists; the full-grid assertion needs the atlas-size run and the performance budget |
+| P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pass | `packages/engine/src/orbit/galileo.test.ts`: Walker 24/3/1 at 23,222 km and 56°, 4,484 global grid points, 6 h at 300 s, worst in-view count 4, mean covered fraction 1.0000, 1.4 s |
 | P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pending | W2.4 not built |
 | P2-9 | Property tests over 10,000 cases each | Partly proven | Four properties in `sizing.test.ts` and the dwell-density integral; more properties belong with W2.9 |
 | P2-10 | Tier 1 geometry ≤ 20 ms; Tier 2 inside the PRD 13.1 budget | Tier 1 pass, Tier 2 failing | `bench.test.ts` measures streets sizing at 0.03 ms and a 5,000 point grid build at 3.8 ms, both inside 20 ms. Tier 2 runs at 11.6 µs per point-step with 66 satellites after a latitude band index, 1.36× faster than brute force and proven identical to it by an equivalence test. A two-dimensional cell index was built, failed that equivalence test and measured slower than brute force, so it was removed rather than kept|
@@ -57,4 +57,3 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | Spatial hashing for Tier 2, then re-benchmark against the PRD 13.1 budget | P2-10 |
 | Coverage oracle fixtures and the ten-scenario comparison | P2-6, part of P2-9 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
-| Full-grid Galileo-like run | P2-7 |
