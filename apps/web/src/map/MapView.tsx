@@ -25,11 +25,17 @@ declare global {
   }
 }
 
+/** Props for the map view. */
+export interface MapViewProps {
+  /** Called once the map exists, so drawing tools can attach. */
+  onReady?: (map: Map) => void;
+}
+
 /**
  * The 2D map: local tiles, local glyphs, attribution at every zoom.
  * @returns the map region
  */
-export function MapView() {
+export function MapView({ onReady }: MapViewProps = {}) {
   const container = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<string>();
 
@@ -58,7 +64,7 @@ export function MapView() {
       // Vite cannot resolve the worker bundled next to maplibre-gl, so it is
       // copied into the public folder before dev and build.
       setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
-      map = new Map({
+      const created = new Map({
         container: element,
         style: buildMapStyle(url),
         center: [8.6, 47.37],
@@ -66,10 +72,17 @@ export function MapView() {
         maxZoom: VIEW_MAX_ZOOM,
         attributionControl: false,
       });
-      map.addControl(new AttributionControl({ compact: false }), 'bottom-right');
-      map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-      map.getCanvas().setAttribute('aria-label', 'Coverage map');
-      window.__cpMap = map;
+      map = created;
+      created.addControl(new AttributionControl({ compact: false }), 'bottom-right');
+      created.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+      created.getCanvas().setAttribute('aria-label', 'Coverage map');
+      window.__cpMap = created;
+      // Drawing tools add sources and layers, so they must wait for the style.
+      created.once('load', () => {
+        if (!cancelled) {
+          onReady?.(created);
+        }
+      });
     };
 
     void start();
@@ -79,7 +92,7 @@ export function MapView() {
       map?.remove();
       delete window.__cpMap;
     };
-  }, []);
+  }, [onReady]);
 
   return (
     <div className="map" data-testid="map">

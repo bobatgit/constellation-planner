@@ -1,5 +1,6 @@
 import { Specimen } from './fonts/Specimen';
 import { Shell } from './shell/Shell';
+import { StoreBootstrap } from './state/StoreBootstrap';
 import './fonts/specimen.css';
 
 /**
@@ -9,5 +10,12 @@ import './fonts/specimen.css';
  */
 export function App() {
   const params = new URLSearchParams(globalThis.location.search);
-  return params.has('specimen') ? <Specimen /> : <Shell />;
+  if (params.has('specimen')) {
+    return <Specimen />;
+  }
+  return (
+    <StoreBootstrap>
+      <Shell />
+    </StoreBootstrap>
+  );
 }

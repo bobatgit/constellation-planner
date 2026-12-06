@@ -5,17 +5,6 @@ import { expect, test, type Page } from '@playwright/test';
  * works with the network blocked, serving tiles by range request.
  */
 
-declare global {
-  interface Window {
-    __cpMap?: {
-      loaded: () => boolean;
-      setZoom: (zoom: number) => void;
-      getZoom: () => number;
-      once: (event: string, listener: () => void) => void;
-    };
-  }
-}
-
 async function waitForMap(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
 }

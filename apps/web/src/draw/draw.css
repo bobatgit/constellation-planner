@@ -1,0 +1,40 @@
+.draw-toolbar {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid #d5d5d5;
+  border-radius: 4px;
+}
+
+.draw-toolbar__button {
+  padding: 0.3rem 0.55rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: #222;
+  background: #fff;
+  border: 1px solid #c8c8c8;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.draw-toolbar__button[aria-pressed='true'] {
+  background: #1f4f8b;
+  border-color: #1f4f8b;
+  color: #fff;
+}
+
+.draw-toolbar__button:focus-visible {
+  outline: 2px solid #1f4f8b;
+  outline-offset: 1px;
+}
+
+.draw-toolbar__button:disabled {
+  color: #9a9a9a;
+  cursor: default;
+}
