@@ -1,0 +1,57 @@
+# Phase 2 evidence — Geometry and coverage engine
+
+Recorded 6 December 2026, part way through the phase. Companion to `docs/phase-2-plan.md`. Rows marked pending are work not yet done; they are listed so the gap is visible rather than implied away.
+
+## Commits
+
+| Work package | Commit | Contents |
+| --- | --- | --- |
+| W2.1, W2.2 | `c72d517` | Constants, WGS-84 frames, GMST, closed-form coverage geometry, golden fixtures |
+| W2.3 | `c72d517` | Streets of coverage, equatorial ring, GEO slots, dwell density, sizing properties |
+| W2.5 | `15a5ce8` | J2 secular propagation, ECI and ECEF positions, ground tracks, time step |
+| W2.6 | `4c298fe` | Evaluation grid clipped to targets, 5,000 point cap, coarsening |
+| W2.7 | `9bee6cd` | Walker construction, Tier 2 coverage run with pruning |
+| W2.8 | `afe7dbc` | Windows-mode lower bound and search ladder |
+
+Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the duplicate `CoverageSummary` name (`9bee6cd`), and an eclipse formula that was wrong at high beta.
+
+## Gate results
+
+| Gate | Criterion from PRD 14 | Result | Evidence |
+| --- | --- | --- | --- |
+| P2-1 | Golden geometry within 10⁻⁶ relative | Pass | `packages/engine/src/orbit/orbit.test.ts` against `fixtures/geometry/coverage-golden.json`, ten cases; the generator asserts the PRD's three published values before writing |
+| P2-2 | Iridium-like case: 6 planes × 11 = 66 | Pass | `packages/engine/src/orbit/sizing.test.ts`; λ = 19.9378°, margin over π recorded as 0.54°, so the test states why precision matters |
+| P2-3 | Equatorial ring at 8,062 km, ε = 10°, ±45° gives 6 | Pass | Same file; the oracle resolved the PRD's ambiguity — 8,062 km is an altitude, λ = 54.233° |
+| P2-4 | Three GEO slots cover to ±50.4° ± 0.2° | Pass | Same file; λ_GEO = 71.4409°, latitude limit 50.4638° |
+| P2-5 | Propagator within 20 km of numerical J2 over 24 h | Pending | Properties pass in `propagate.test.ts`; the numeric comparison needs the oracle harness (W2.9) |
+| P2-6 | Coverage statistics within tolerance of a reference over 10 scenarios | Pending | `coverage-run.test.ts` proves counting, gaps and determinism; the reference comparison needs W2.9 |
+| P2-7 | Galileo-like Walker shows ≥ 4 in view everywhere at ε = 10° | Pending | The run exists; the full-grid assertion needs the atlas-size run and the performance budget |
+| P2-8 | Atlas spot check: 50 entries within 0.1° of brute force | Pending | W2.4 not built |
+| P2-9 | Property tests over 10,000 cases each | Partly proven | Four properties in `sizing.test.ts` and the dwell-density integral; more properties belong with W2.9 |
+| P2-10 | Tier 1 geometry ≤ 20 ms; Tier 2 inside the PRD 13.1 budget | Pending | No benchmark yet |
+| P2-11 | Identical inputs give bit-identical outputs | Pass | Determinism assertions in `orbit.test.ts`, `grid.test.ts`, `coverage-run.test.ts` |
+
+## Measurements
+
+| Measure | Value | Source |
+| --- | --- | --- |
+| Unit tests | 304 passing | `pnpm test` |
+| Coverage golden cases | 10, agreement to 10⁻⁶ relative | `fixtures/geometry/coverage-golden.json` |
+| Sizing properties | 40,000 generated cases across four properties | `sizing.test.ts` |
+
+## Decisions taken during implementation
+
+| Decision | Why |
+| --- | --- |
+| 8,062 km in P2-3 is an altitude | The oracle showed only that reading satisfies the PRD's own validity rule λ > φ_max |
+| RAAN is inertial, so a sub-satellite longitude needs GMST | A geostationary satellite placed by longitude alone sat 100° away; `raanForSubPointLon` makes the conversion explicit |
+| The coverage summary type is `CoverageRunSummary` | The engine already exported `CoverageSummary` for the Phase 0 client contract |
+
+## Remaining work in this phase
+
+| Work | Gate it closes |
+| --- | --- |
+| W2.4 Walker atlas generator plus manifest and runtime lookup | P2-8, part of P2-10 |
+| W2.9 numerical-J2 and coverage oracle fixtures, then the comparison tests | P2-5, P2-6, part of P2-9 |
+| Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
+| Full-grid Galileo-like run | P2-7 |
