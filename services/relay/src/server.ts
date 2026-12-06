@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 
@@ -24,14 +24,17 @@ export interface RelayConfig {
   version?: string;
 }
 
+/** Repository root resolved from this file, not from the working directory. */
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
 /** Default mounts: the built app at the root and generated data under /data. */
 function defaultMounts(): StaticMount[] {
   const mounts: StaticMount[] = [];
-  const webRoot = path.resolve('apps/web/dist');
+  const webRoot = path.resolve(process.env['WEB_ROOT'] ?? path.join(REPO_ROOT, 'apps/web/dist'));
   if (existsSync(webRoot)) {
     mounts.push({ root: webRoot, prefix: '/' });
   }
-  const dataRoot = path.resolve('data');
+  const dataRoot = path.resolve(process.env['DATA_ROOT'] ?? path.join(REPO_ROOT, 'data'));
   if (existsSync(dataRoot)) {
     mounts.push({ root: dataRoot, prefix: '/data/' });
   }
