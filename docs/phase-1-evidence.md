@@ -23,7 +23,7 @@ Recorded 6 December 2026, updated after the Phase 1 review. Companion to `docs/p
 | Gate | Criterion from PRD 14 | Result | Evidence |
 | --- | --- | --- | --- |
 | P1-1 | Area maths within 0.5% | Pass | `packages/engine/src/geodesy/geodesy.test.ts` against `fixtures/geometry/areas.json`; worst difference 0.07% |
-| P1-2 | Every target type editable, four browsers | Partly proven | Chromium: point, circle, region and delete in `e2e/draw.e2e.spec.ts` and `e2e/types.e2e.spec.ts`. Polygon and corridor drawing are editable through the table but not yet drawn in a browser test. Four-browser evidence comes from the nightly workflow, whose result is recorded below |
+| P1-2 | Every target type editable, four browsers | Proved in Chromium, four-browser pending | `e2e/types.e2e.spec.ts` draws a point, a circle, a polygon and a corridor, adds a region, edits a radius and deletes a mark; `e2e/draw.e2e.spec.ts` covers undo and redo. WebKit and Edge are green in the nightly workflow. Firefox failed with the map never loading, which was no WebGL context in headless Linux Firefox; software WebGL is now forced for that project and the run is confirming it |
 | P1-3 | Imports safe and honest | Pass | `apps/web/src/import/parse.test.ts` (17 tests), `e2e/import.e2e.spec.ts`; XXE refused, KMZ expansion capped, GeoJSON altitude not read as a radius |
 | P1-4 | Every field validates | Pass | `apps/web/src/inputs/fields.test.ts` walks all catalogue entries; `e2e/inputs.e2e.spec.ts` checks a control per field and the conditional groups |
 | P1-5 | State survives, inputs hash equal | Pass | `apps/web/src/state/cplan.test.ts` compares `hashInputs` across a round trip; `e2e/state.e2e.spec.ts` reload and save/open |
@@ -71,7 +71,7 @@ A `reviewer` pass ran over the Phase 1 code and returned two blocking findings a
 
 | Gap | Why it is acceptable now | When it closes |
 | --- | --- | --- |
-| Polygon and corridor are not drawn in a browser test | Both are editable through the table and validated in unit tests; the drawing gestures are the same terra-draw modes as the circle | Phase 2, with the coverage tests that use them |
+| Firefox in CI is the last four-browser leg | Headless Linux Firefox ships without WebGL, so MapLibre could not start; the Firefox project now forces software rendering and the nightly run confirms it | The next green nightly firefox job |
 | Region geometry is not loaded | D62: the picker needs names and codes, coverage needs polygons | Phase 2 boundary table |
 | No CJK glyph PBFs for map labels | The eight-script gate moved to the specimen page, which passes | Phase 2, if labels need it |
 | Tier 1 sensitivities do not choose the next input | The readiness meter uses the PRD section 2 level order | Phase 3 |
