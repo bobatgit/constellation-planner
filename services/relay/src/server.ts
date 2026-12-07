@@ -83,7 +83,11 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
   app.addHook('onRequest', async (request, reply) => {
     const origin = request.headers.origin;
     if (origin !== undefined) {
-      if (!isOriginAllowed(origin, allowedOrigins)) {
+      // A browser sends Origin on same-origin POSTs too, and the relay serves the app itself. That
+      // request is not cross-origin and must never need configuring; only a genuinely foreign origin
+      // is checked against the allow-list.
+      const sameOrigin = originHost(origin) === request.headers.host;
+      if (!sameOrigin && !isOriginAllowed(origin, allowedOrigins)) {
         await reply.code(403).send({ error: 'origin not allowed' });
         return;
       }
@@ -230,4 +234,18 @@ function providersFromEnvironment(): Record<string, ProviderEndpoint> {
     providers['anthropic'] = { baseUrl: anthropic, auth: 'x-api-key', headers: { 'anthropic-version': '2023-06-01' } };
   }
   return providers;
+}
+
+
+/**
+ * The host part of an origin header.
+ * @param origin the Origin header
+ * @returns its host and port, or an empty string when it is not a URL
+ */
+function originHost(origin: string): string {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return '';
+  }
 }

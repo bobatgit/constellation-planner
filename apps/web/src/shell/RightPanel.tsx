@@ -1,3 +1,4 @@
+import { AiPanel } from '../ai/AiPanel';
 import { ResultsPanel } from '../results/ResultsPanel';
 
 const RESULT_TABS = [
@@ -20,6 +21,7 @@ export function RightPanel() {
   return (
     <aside className="panel panel--right" aria-label="Results" data-testid="right-panel">
       <ResultsPanel />
+      <AiPanel />
 
       <nav className="result-tabs" aria-label="Result sections">
         <ul className="result-tabs__list">

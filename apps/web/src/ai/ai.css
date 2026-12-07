@@ -1,0 +1,66 @@
+.ai {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid #e2e2e2;
+}
+
+.ai__title {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #555;
+}
+
+.ai__status {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ai__status--off {
+  color: #8a4b00;
+}
+
+.ai__status--ready {
+  color: #1f6f43;
+}
+
+.ai__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ai__label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ai__input {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.ai__button {
+  padding: 3px 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ai__hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: #666;
+  font-size: 11px;
+}
