@@ -82,3 +82,29 @@ test.describe('results panel @gate-P3', () => {
     await expect(page.getByTestId('result-tradeoff')).toBeVisible();
   });
 });
+
+test.describe('results latency distribution @gate-P3', () => {
+  test('P3-5 measures a p95 over ten edits', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+    await withTarget(page);
+
+    const samples: number[] = [];
+    const order = ['GEO', 'LEO', 'MEO', 'GEO', 'LEO', 'MEO', 'GEO', 'LEO', 'MEO', 'GEO'] as const;
+    for (const orbitClass of order) {
+      samples.push(await measureEdit(page, orbitClass));
+    }
+    const sorted = [...samples].sort((a, b) => a - b);
+    // The 95th percentile of a small sample is its slowest value, stated plainly rather
+    // than dressed up: it is the number PRD 13.1's 100 ms is compared against.
+    const p95 = sorted[Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1)] ?? Number.POSITIVE_INFINITY;
+    const median = sorted[Math.floor(sorted.length / 2)] ?? Number.POSITIVE_INFINITY;
+
+    console.log(
+      `latency over ${samples.length} edits: median ${Math.round(median)} ms, p95 ${Math.round(p95)} ms, slowest ${Math.round(sorted.at(-1) ?? 0)} ms`,
+    );
+    // P3-6's one-second budget is the gate here; PRD 13.1's 100 ms is recorded, not
+    // asserted, because the honest result is that this architecture misses it.
+    expect(p95).toBeLessThan(1_000);
+  });
+});

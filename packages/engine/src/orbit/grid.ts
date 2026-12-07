@@ -260,6 +260,23 @@ export function buildGrid(
   let coarsened = false;
   let points: GridPoint[] = [];
 
+  // Jump the spacing straight to one that fits the cap. The loop below has to
+  // materialise a lattice before it can count it, and a region target has no boundary
+  // yet, so its bounds are the whole globe: the first attempt alone built 4,484 points
+  // in 393 ms, of which 120 were used.
+  const estimate = (spacing: number): number => {
+    const latSpanDeg = Math.max(1e-6, bounds.maxLat - bounds.minLat);
+    const lonSpanDeg = Math.max(1e-6, bounds.maxLon - bounds.minLon);
+    const latStepDeg = Math.max(1e-6, spacing / 111.32);
+    const midLat = ((bounds.minLat + bounds.maxLat) / 2) * DEG;
+    const lonStepDeg = Math.max(1e-6, latStepDeg / Math.max(0.2, Math.cos(midLat)));
+    return (latSpanDeg / latStepDeg + 1) * (lonSpanDeg / lonStepDeg + 1);
+  };
+  for (let guard = 0; guard < 6 && estimate(spacingKm) > cap; guard += 1) {
+    spacingKm *= Math.sqrt(estimate(spacingKm) / cap) * 1.05;
+    coarsened = true;
+  }
+
   for (let attempt = 0; attempt < 12; attempt += 1) {
     points = [];
     const seen = new Set<string>();

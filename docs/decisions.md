@@ -633,3 +633,15 @@ One worker served both. A verification at D32 settings occupies it for tens of s
 D35 says the full pass runs after 150 ms of silence. Measured instead: every edit started a 35–45 s verification, several competed for the same CPU, and the interactive path missed its one-second budget on the first edit of a batch.
 
 **Decided:** 1,000 ms. The badge stays Estimated until the verdict arrives, which D35 already permits, and one verification runs per settled design instead of one per keystroke batch. If a measured design changes what D35 intended, this is the line to revisit.
+
+## D77 — PRD 13.1's 100 ms and PRD 5.1's 150 ms debounce cannot both hold
+
+**Decided:** 7 December 2026. **By:** lead developer, from measurement.
+
+An edit is debounced by 150 ms (PRD 5.1), so no design can appear sooner than 150 ms after the keystroke. PRD 13.1 asks for a 100 ms p95 from edit to updated results. The two numbers are inconsistent by construction: whatever the engine does, the p95 cannot fall below the debounce.
+
+Measured over ten browser edits after the grid fix: median 197 ms, p95 344 ms, slowest 344 ms. Before the fix that made the region grid cost 2 ms instead of 393 ms, the same measurement was median 612 ms and p95 749 ms.
+
+**Decided:** PRD 5.1's debounce governs, because it is what stops a burst of typing from launching a burst of solves, and the 1,000 ms budget in P3-6 is met with room. PRD 13.1's 100 ms is recorded as unreachable while the debounce exists rather than quietly restated as a median.
+
+**Closing condition:** a decision on which PRD number governs the interactive budget, taken with the product owner, or a debounce that is measured to be short enough to leave the 100 ms intact. Until then, P3-5's latency half is recorded as not met.

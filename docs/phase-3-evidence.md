@@ -279,3 +279,17 @@ Of the important findings, I1 is fixed: Tier 2 compared plane counts and now com
 **Why P3-5 is recorded rather than claimed.** Its cancellation half is now tested and green. Its latency half is measured and misses: 194 ms against PRD 13.1's 100 ms p95, with the first edit after load slower still. Claiming the gate would repeat the mistake this phase has already made twice. The 194 ms figure passes P3-6's one-second budget, so the two PRD numbers do not agree with each other, which is itself recorded.
 
 **What closes P3-5's remaining half:** a measured p95 over at least twenty edits, taken on a reference machine from D19, with the worker warm. If it stays above 100 ms, the honest outcome is a decision that PRD 13.1's figure needs the worker model revisited, not a lower bound.
+
+## The latency figures, final for this phase
+
+| Measurement | Before the grid fix | After |
+| --- | --- | --- |
+| Median of ten browser edits | 612 ms | 197 ms |
+| p95 of ten browser edits | 749 ms | 344 ms |
+| Slowest edit | 749 ms | 344 ms |
+
+The fix: a region target has no boundary before Phase 2's table, so its bounds are the whole globe, and `buildGrid` materialised the fine lattice before it could count it. 4,484 points in 393 ms, of which 120 were used. The spacing is now estimated first, so the grid lands at 120 points in 2 ms, and a region solve falls from about 350 ms to 17–51 ms.
+
+These figures are with the test's browser workers serialised. In parallel, every sample inflates, which is why the number belongs beside its method.
+
+D77 records the remaining gap: PRD 5.1's 150 ms debounce and PRD 13.1's 100 ms p95 cannot both hold, and the debounce governs.

@@ -79,7 +79,7 @@ function sampleCoverage(
   options: SolverOptions,
 ): { points: GridPoint[]; coverage: PointCoverage[] } | undefined {
   const mask = inputs.minElevationDeg ?? 10;
-  const grid = buildGrid(inputs.targets, centralHalfAngleDeg(candidate.altitudeKm, mask));
+  const grid = buildGrid(inputs.targets, centralHalfAngleDeg(candidate.altitudeKm, mask), 240);
   if (grid.points.length === 0) {
     return undefined;
   }
@@ -177,7 +177,7 @@ export function verifyWithTier2(
 ): Tier2Check {
   const mask = inputs.minElevationDeg ?? 10;
   const nInView = inputs.coverage.mode === 'continuous' ? inputs.coverage.nInView : 1;
-  const grid = buildGrid(inputs.targets, centralHalfAngleDeg(candidate.altitudeKm, mask));
+  const grid = buildGrid(inputs.targets, centralHalfAngleDeg(candidate.altitudeKm, mask), 240);
   if (grid.points.length === 0) {
     return {
       status: 'not-run',

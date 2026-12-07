@@ -153,3 +153,26 @@ describe('grid build', () => {
     expect(first).toBe(second);
   });
 });
+
+describe('grid cap', () => {
+  it('reaches a small cap without building the whole world lattice', () => {
+    // A region target has no boundary before Phase 2's table, so its bounds are the
+    // whole globe. Building the fine lattice first cost 4,484 points and 393 ms; the
+    // spacing estimate must land near the cap instead.
+    const region = {
+      id: 'r',
+      name: 'Region',
+      kind: 'region' as const,
+      regionCode: 'CH',
+      priority: 'must' as const,
+    };
+    const started = performance.now();
+    const grid = buildGrid([region], 5, 240);
+    const spent = performance.now() - started;
+
+    expect(grid.points.length).toBeLessThanOrEqual(240);
+    expect(grid.points.length).toBeGreaterThan(0);
+    expect(grid.coarsened).toBe(true);
+    expect(spent).toBeLessThan(500);
+  });
+});
