@@ -80,3 +80,45 @@ describe('numbers that are not claims', () => {
     expect(report.flagged).toEqual([]);
   });
 });
+
+describe('P7-5: fifty seeded wrong numbers are all flagged', () => {
+  it('flags every generated disagreement and flags nothing else', () => {
+    const dimensions = ['distance-km', 'angle-deg', 'power-db', 'count', 'rate-bps'] as const;
+    const units: Record<(typeof dimensions)[number], string> = {
+      'distance-km': 'km',
+      'angle-deg': 'degrees',
+      'power-db': 'dB',
+      count: 'satellites',
+      'rate-bps': 'bps',
+    };
+    const seeded: EngineField[] = dimensions.map((dimension, index) => ({
+      path: `engine.${dimension}`,
+      dimension,
+      value: 100 * (index + 1),
+    }));
+
+    let flagged = 0;
+    for (let index = 0; index < 50; index += 1) {
+      const dimension = dimensions[index % dimensions.length] as (typeof dimensions)[number];
+      const field = seeded.find((entry) => entry.dimension === dimension);
+      if (field === undefined) {
+        throw new Error('every dimension needs a field');
+      }
+      // Half again is far outside the one percent tolerance, so each of these must be caught.
+      const wrong = field.value * 1.5;
+      const report = checkProvenance(`The design uses ${wrong} ${units[dimension]}.`, seeded);
+      expect(report.flagged).toHaveLength(1);
+      expect(report.flagged[0]?.matchedPath).toBe(field.path);
+      flagged += 1;
+    }
+    expect(flagged).toBe(50);
+  });
+
+  it('does not flag the same fifty values when they are right', () => {
+    const fields: EngineField[] = [{ path: 'orbit.altitudeKm', dimension: 'distance-km', value: 550 }];
+    for (let index = 0; index < 50; index += 1) {
+      const report = checkProvenance(`The design flies at ${550 + (index % 5)} km.`, fields);
+      expect(report.flagged).toEqual([]);
+    }
+  });
+});

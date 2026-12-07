@@ -195,3 +195,46 @@ describe('OpenAI adapter: request shape', () => {
     ]);
   });
 });
+
+describe('OpenAI adapter: cancel', () => {
+  it('stops when the caller aborts mid-stream and reports it as an error', async () => {
+    const controller = new AbortController();
+    // A stream that never ends on its own: the only way out is the abort signal.
+    const fetchImpl = ((_url: string, init: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        body: new ReadableStream<Uint8Array>({
+          start(streamController) {
+            streamController.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"a"}}]}\n\n'));
+            init.signal?.addEventListener('abort', () => {
+              streamController.error(new DOMException('aborted', 'AbortError'));
+            });
+          },
+        }),
+      } as unknown as Response)) as unknown as typeof fetch;
+
+    const provider = createOpenAiProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://example.test/v1',
+      apiKey: 'key',
+      fetchImpl,
+    });
+
+    const events: ChatEvent[] = [];
+    const stream = provider.chat(request, controller.signal);
+    await expect(
+      (async () => {
+        for await (const event of stream) {
+          events.push(event);
+          if (events.length === 1) {
+            controller.abort();
+          }
+        }
+      })(),
+    ).rejects.toThrow(/abort/i);
+    // The text that arrived before the abort was delivered; nothing after it was invented.
+    expect(events[0]).toEqual({ type: 'text', delta: 'a' });
+  });
+});
