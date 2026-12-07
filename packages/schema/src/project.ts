@@ -289,4 +289,25 @@ export const ProjectSchema = z.object({
 export type Override = z.infer<typeof OverrideSchema>;
 export type Project = z.infer<typeof ProjectSchema>;
 export type ProjectInputs = z.infer<typeof InputsSchema>;
+
+/**
+ * A patch to the inputs: any recognised field, none of them required, at any depth.
+ *
+ * Deep, because a patch that names one orbit field should not have to restate the rest of the orbit
+ * block; strict, because a key the schema does not know is a mistake rather than something to drop.
+ *
+ * An assistant proposes a change by naming only the fields it would alter, so the validator has to
+ * accept a subset while still refusing a value the rest of the application cannot use.
+ */
+export const PartialInputsSchema = z.strictObject({
+  targets: z.array(TargetSchema).optional(),
+  minElevationDeg: z.number().min(0).max(60).optional(),
+  coverage: CoverageSchema.optional(),
+  orbit: OrbitSchema.partial().optional(),
+  comms: CommsSchema.partial().optional(),
+  terminal: TerminalSchema.partial().optional(),
+  ground: GroundSchema.optional(),
+  decision: DecisionSchema.partial().optional(),
+  locks: LayoutSchema.partial().optional(),
+});
 export type Candidate = z.infer<typeof CandidateSchema>;

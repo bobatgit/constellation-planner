@@ -44,3 +44,12 @@ export {
   type InjectionMatch,
   type InjectionScan,
 } from './injection';
+export {
+  CHALLENGE_CATEGORIES,
+  challengeCoverage,
+  checkPatch,
+  type ChallengeCategory,
+  type ChallengeCoverage,
+  type PatchCheck,
+  type RoleId,
+} from './roles';
