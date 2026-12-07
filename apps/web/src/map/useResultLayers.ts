@@ -53,8 +53,12 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
         ? { type: 'FeatureCollection' as const, features: [] }
         : coverageCollection(sample.points, sample.coverage, 0.5);
 
-    try {
-      if (map.getSource(FOOTPRINTS) === undefined) {
+    const apply = (): void => {
+      if (!map.isStyleLoaded()) {
+        return;
+      }
+      try {
+        if (map.getSource(FOOTPRINTS) === undefined) {
         map.addSource(FOOTPRINTS, { type: 'geojson', data: footprints });
         map.addLayer({
           id: `${FOOTPRINTS}-fill`,
@@ -80,11 +84,19 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
           source: COVERAGE,
           paint: { 'fill-color': ['get', 'colour'], 'fill-opacity': 0.35 },
         });
-      } else {
-        void (map.getSource(COVERAGE) as GeoJSONSource).setData(coverage);
+        } else {
+          void (map.getSource(COVERAGE) as GeoJSONSource).setData(coverage);
+        }
+        // A test hook and a debugging aid: the counts the layers were given.
+        map.getContainer().dataset['footprintFeatures'] = String(footprints.features.length);
+        map.getContainer().dataset['coverageFeatures'] = String(coverage.features.length);
+      } catch (error) {
+        // Report rather than swallow: a silent failure here looks like empty data.
+        console.error('Result layers could not be applied', error);
       }
-    } catch {
-      // The style may still be loading; the next input change retries.
-    }
+    };
+
+    apply();
+    map.once('idle', apply);
   }, [map, inputs]);
 }
