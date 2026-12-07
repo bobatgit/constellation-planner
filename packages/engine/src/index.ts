@@ -96,3 +96,12 @@ export {
 export type { AtlasIdentity, AtlasKey, AtlasRow, AtlasTable } from './orbit/atlas';
 export { footprintRadiusFor, resolveConflicts, ruleIds } from './solver/conflicts';
 export type { ConflictResult, Override } from './solver/conflicts';
+export {
+  buildCandidates,
+  dominates,
+  paretoFrontier,
+  scoreCandidate,
+  selectTradeoffSet,
+  targetLatitudeExtent,
+} from './solver/candidates';
+export type { Candidate, CandidateMetrics, CandidateWeights, TradeoffSet } from './solver/candidates';

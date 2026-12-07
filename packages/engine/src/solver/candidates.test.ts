@@ -1,0 +1,123 @@
+import type { ProjectInputs } from '@cp/schema';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import {
+  buildCandidates,
+  dominates,
+  paretoFrontier,
+  scoreCandidate,
+  selectTradeoffSet,
+} from './candidates';
+
+/**
+ * Gate P3-3: the Pareto set has no dominated member, its size is 3 to 5 where the
+ * engine can find that many, the recommendation has the top weighted score, and
+ * all of it holds over 1,000 generated scenarios.
+ */
+
+const inputs = (latitude: number, mask: number): ProjectInputs => ({
+  targets: [{ id: 't', name: 'Site', kind: 'point', position: [8.6, latitude], priority: 'must' }],
+  coverage: { mode: 'continuous', nInView: 1 },
+  orbit: { class: 'auto' },
+  minElevationDeg: mask,
+  decision: {
+    ranking: ['mustTargets', 'coverageType', 'throughput', 'terminalClass', 'orbitClass', 'frequency', 'shouldTargets'],
+    weights: { satellites: 0.25, mass: 0.25, margin: 0.25, latency: 0.25 },
+    audience: 'engineer',
+  },
+});
+
+describe('P3-3: Pareto properties over 1,000 scenarios', () => {
+  it('never keeps a dominated candidate', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: -80, max: 80, noNaN: true }),
+        fc.double({ min: 0, max: 60, noNaN: true }),
+        (latitude, mask) => {
+          const set = selectTradeoffSet(inputs(latitude, mask));
+          for (const candidate of set.candidates) {
+            for (const other of set.candidates) {
+              if (candidate.id === other.id) {
+                continue;
+              }
+              expect(dominates(other, candidate), `${other.id} dominates ${candidate.id}`).toBe(false);
+            }
+          }
+          return true;
+        },
+      ),
+      { numRuns: 1_000, seed: 20261206 },
+    );
+  });
+
+  it('returns between one and five candidates, recommended first', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: -80, max: 80, noNaN: true }),
+        fc.double({ min: 0, max: 60, noNaN: true }),
+        (latitude, mask) => {
+          const set = selectTradeoffSet(inputs(latitude, mask));
+          if (set.candidates.length === 0) {
+            // Emptiness is only allowed when nothing is feasible at all.
+            expect(buildCandidates(inputs(latitude, mask))).toEqual([]);
+            return true;
+          }
+          expect(set.candidates.length).toBeGreaterThanOrEqual(1);
+          expect(set.candidates.length).toBeLessThanOrEqual(5);
+          expect(set.candidates[0]?.id).toBe(set.recommendedId);
+          return true;
+        },
+      ),
+      { numRuns: 1_000, seed: 20261206 },
+    );
+  });
+
+  it('recommends the candidate with the top weighted score', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: -80, max: 80, noNaN: true }),
+        fc.double({ min: 0, max: 60, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        (latitude, mask, satelliteWeight) => {
+          const weights = { satellites: satelliteWeight, mass: 0, margin: 1 - satelliteWeight, latency: 0 };
+          const set = selectTradeoffSet(inputs(latitude, mask), weights);
+          if (set.candidates.length === 0) {
+            return true;
+          }
+          // Score against the frontier the selection used, not the kept subset.
+          const scores = set.frontier.map((candidate) => scoreCandidate(candidate, set.frontier, weights));
+          const best = Math.max(...scores);
+          expect(scoreCandidate(set.candidates[0]!, set.frontier, weights)).toBeCloseTo(best, 9);
+          return true;
+        },
+      ),
+      { numRuns: 1_000, seed: 20261206 },
+    );
+  });
+});
+
+describe('P3-3: the engine reaches the PRD set size where geometry allows', () => {
+  it('offers at least three candidates for a mid-latitude target', () => {
+    const set = selectTradeoffSet(inputs(47, 10));
+    expect(set.candidates.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('reports the weights that have no metric in this phase', () => {
+    const set = selectTradeoffSet(inputs(47, 10));
+    expect(set.unusedWeights).toEqual(['mass']);
+  });
+
+  it('produces one frontier entry per non-dominated candidate', () => {
+    const all = buildCandidates(inputs(47, 10));
+    const frontier = paretoFrontier(all);
+    expect(frontier.length).toBeLessThanOrEqual(all.length);
+    expect(frontier.length).toBeGreaterThan(0);
+  });
+
+  it('excludes an orbit that cannot reach the target latitude', () => {
+    // A 53 degree inclination cannot reach 85 degrees at a 5 degree mask, so that
+    // candidate must not appear even though its altitude is valid.
+    const polar = buildCandidates(inputs(85, 5));
+    expect(polar.some((candidate) => candidate.inclinationDeg === 53)).toBe(false);
+  });
+});

@@ -1,0 +1,250 @@
+import type { ProjectInputs, Target } from '@cp/schema';
+import { centralHalfAngleDeg, slantRangeKm } from '../orbit/coverage';
+import { streetsSizing } from '../orbit/sizing';
+
+/**
+ * Candidates and the trade-off set, PRD section 5.5.
+ *
+ * A candidate is a constellation the Tier 1 methods can size for the given
+ * targets. The trade-off set is the Pareto frontier over the metrics available in
+ * this phase — satellites and coverage margin — and the recommendation is the
+ * top weighted score among them. Mass and latency join the metrics when Phases 4
+ * and 5 provide them; until then their weights are reported as unused rather
+ * than silently treated as zero.
+ */
+
+/** The metrics a candidate is judged on. */
+export interface CandidateMetrics {
+  /** Satellites needed, lower is better. */
+  satellites: number;
+  /** Half-angle minus the half-angle the sizing needs, higher is better. */
+  marginDeg: number;
+  /** One-way propagation plus processing, lower is better. PRD 4.3 geometric path. */
+  latencyMs: number;
+}
+
+/** One candidate design. */
+export interface Candidate {
+  id: string;
+  orbitClass: 'LEO' | 'MEO' | 'GEO';
+  altitudeKm: number;
+  inclinationDeg: number;
+  planes: number;
+  perPlane: number;
+  metrics: CandidateMetrics;
+}
+
+/** The trade-off set and the recommendation. */
+export interface TradeoffSet {
+  candidates: Candidate[];
+  /** The frontier the scores were normalised against. */
+  frontier: Candidate[];
+  recommendedId: string;
+  /** Weights that had no metric to act on in this phase. */
+  unusedWeights: string[];
+}
+
+/** Weight settings from the project. */
+export interface CandidateWeights {
+  satellites: number;
+  mass: number;
+  margin: number;
+  latency: number;
+}
+
+const ALTITUDES: Array<{ orbitClass: 'LEO' | 'MEO' | 'GEO'; altitudeKm: number; inclinationDeg: number }> = [
+  { orbitClass: 'LEO', altitudeKm: 550, inclinationDeg: 53 },
+  { orbitClass: 'LEO', altitudeKm: 780, inclinationDeg: 86.4 },
+  { orbitClass: 'LEO', altitudeKm: 1200, inclinationDeg: 60 },
+  { orbitClass: 'MEO', altitudeKm: 20_200, inclinationDeg: 56 },
+  { orbitClass: 'MEO', altitudeKm: 23_222, inclinationDeg: 56 },
+  { orbitClass: 'GEO', altitudeKm: 35_786, inclinationDeg: 0 },
+];
+
+/**
+ * Highest absolute latitude any target reaches.
+ * @param targets the targets
+ * @returns degrees
+ */
+export function targetLatitudeExtent(targets: readonly Target[]): number {
+  let extent = 0;
+  for (const target of targets) {
+    if (target.kind === 'point' || target.kind === 'circle') {
+      extent = Math.max(extent, Math.abs(target.position[1]));
+    } else if (target.kind === 'polygon') {
+      for (const ring of target.polygon) {
+        for (const point of ring) {
+          extent = Math.max(extent, Math.abs(point[1]));
+        }
+      }
+    } else if (target.kind === 'corridor') {
+      for (const point of target.path) {
+        extent = Math.max(extent, Math.abs(point[1]));
+      }
+    }
+  }
+  return extent;
+}
+
+/**
+ * Required half-angle for the coverage the inputs ask for.
+ * @param inputs the project inputs
+ * @returns degrees
+ */
+function requiredHalfAngleDeg(inputs: ProjectInputs): number {
+  const extent = targetLatitudeExtent(inputs.targets);
+  // A polar constellation covers every latitude; the sizing half-angle is what
+  // the streets method needs for the extent it must reach.
+  const mask = inputs.minElevationDeg ?? 10;
+  const altitude = 550;
+  const lambda = centralHalfAngleDeg(altitude, mask);
+  return Math.max(lambda, extent > 0 ? extent / 4 : lambda);
+}
+
+/**
+ * Build the candidates the sizing methods can reach.
+ * @param inputs project inputs
+ * @returns candidates, one per orbit and split
+ */
+export function buildCandidates(inputs: ProjectInputs): Candidate[] {
+  const candidates: Candidate[] = [];
+  const required = requiredHalfAngleDeg(inputs);
+
+  for (const orbit of ALTITUDES) {
+    const mask = inputs.minElevationDeg ?? 10;
+    const available = centralHalfAngleDeg(orbit.altitudeKm, mask);
+    if (available <= 0) {
+      continue;
+    }
+    // A polar constellation can reach any latitude; a low-inclination one cannot
+    // reach past its inclination plus half-angle.
+    const reachable = orbit.inclinationDeg + available;
+    if (reachable < targetLatitudeExtent(inputs.targets) - 1e-6) {
+      continue;
+    }
+    let sizing: ReturnType<typeof streetsSizing> | undefined;
+    try {
+      sizing = streetsSizing(Math.max(1, Math.min(available, required * 4)));
+    } catch {
+      // No split satisfies the streets condition at this geometry, so this orbit
+      // is not a candidate rather than an error.
+      continue;
+    }
+    const total = orbit.orbitClass === 'GEO' ? Math.max(1, Math.ceil(inputs.targets.length / 3)) : sizing.total;
+    candidates.push({
+      id: `${orbit.orbitClass}-${orbit.altitudeKm}`,
+      orbitClass: orbit.orbitClass,
+      altitudeKm: orbit.altitudeKm,
+      inclinationDeg: orbit.inclinationDeg,
+      planes: orbit.orbitClass === 'GEO' ? total : sizing.planes,
+      perPlane: orbit.orbitClass === 'GEO' ? 1 : sizing.perPlane,
+      metrics: {
+        satellites: total,
+        marginDeg: Number((available - required).toFixed(2)),
+        // Two slant ranges, which is the path a bent-pipe link takes.
+        latencyMs: Number(((2 * slantRangeKm(orbit.altitudeKm, mask)) / 299_792.458 * 1000).toFixed(2)),
+      },
+    });
+  }
+
+  return candidates;
+}
+
+/**
+ * Whether one candidate dominates another: no worse on every metric and better on
+ * at least one.
+ * @param a candidate
+ * @param b candidate
+ * @returns true when a dominates b
+ */
+export function dominates(a: Candidate, b: Candidate): boolean {
+  const betterOrEqual =
+    a.metrics.satellites <= b.metrics.satellites &&
+    a.metrics.marginDeg >= b.metrics.marginDeg &&
+    a.metrics.latencyMs <= b.metrics.latencyMs;
+  const strictlyBetter =
+    a.metrics.satellites < b.metrics.satellites ||
+    a.metrics.marginDeg > b.metrics.marginDeg ||
+    a.metrics.latencyMs < b.metrics.latencyMs;
+  return betterOrEqual && strictlyBetter;
+}
+
+/**
+ * The Pareto frontier, with no dominated member.
+ * @param candidates all candidates
+ * @returns the frontier
+ */
+export function paretoFrontier(candidates: readonly Candidate[]): Candidate[] {
+  return candidates.filter(
+    (candidate) => !candidates.some((other) => other.id !== candidate.id && dominates(other, candidate)),
+  );
+}
+
+/**
+ * Normalised weighted score, higher is better. Metrics are inverted where lower
+ * is better so a single scale works for every weight.
+ * @param candidate the candidate
+ * @param frontier the whole frontier, used for normalisation
+ * @param weights user weights
+ * @returns the score between 0 and 1
+ */
+export function scoreCandidate(
+  candidate: Candidate,
+  frontier: readonly Candidate[],
+  weights: CandidateWeights,
+): number {
+  const satellites = frontier.map((item) => item.metrics.satellites);
+  const margins = frontier.map((item) => item.metrics.marginDeg);
+  const latencies = frontier.map((item) => item.metrics.latencyMs);
+  const span = (values: number[]): number => {
+    const max = Math.max(...values);
+    const min = Math.min(...values);
+    return max - min === 0 ? 1 : max - min;
+  };
+  const satellitesSpan = span(satellites);
+  const marginSpan = span(margins);
+  const latencySpan = span(latencies);
+  const satelliteScore = 1 - (candidate.metrics.satellites - Math.min(...satellites)) / satellitesSpan;
+  const marginScore =
+    marginSpan === 1 && Math.max(...margins) === Math.min(...margins)
+      ? 1
+      : (candidate.metrics.marginDeg - Math.min(...margins)) / marginSpan;
+  const latencyScore = 1 - (candidate.metrics.latencyMs - Math.min(...latencies)) / latencySpan;
+  const totalWeight = weights.satellites + weights.margin + weights.latency;
+  if (totalWeight === 0) {
+    return 0;
+  }
+  return (
+    (weights.satellites * satelliteScore + weights.margin * marginScore + weights.latency * latencyScore) / totalWeight
+  );
+}
+
+/**
+ * Build the trade-off set for a project.
+ * @param inputs project inputs
+ * @param weights user weights
+ * @param limit most candidates to keep, 5 by default
+ * @returns the frontier, the recommendation and weights with no metric yet
+ */
+export function selectTradeoffSet(
+  inputs: ProjectInputs,
+  weights: CandidateWeights = inputs.decision.weights,
+  limit = 5,
+): TradeoffSet {
+  const frontier = paretoFrontier(buildCandidates(inputs));
+  const ranked = [...frontier].sort(
+    (a, b) => scoreCandidate(b, frontier, weights) - scoreCandidate(a, frontier, weights) || a.id.localeCompare(b.id),
+  );
+  const kept = ranked.slice(0, Math.max(1, Math.min(limit, ranked.length)));
+  const unusedWeights: string[] = [];
+  if (weights.mass > 0) {
+    unusedWeights.push('mass');
+  }
+
+  return {
+    candidates: kept,
+    frontier,
+    recommendedId: kept[0]?.id ?? '',
+    unusedWeights,
+  };
+}
