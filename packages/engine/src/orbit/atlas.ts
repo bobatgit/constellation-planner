@@ -10,7 +10,8 @@ import { TableFormatError, decodeTable, encodeTable, type TableHeader } from '@c
  */
 
 /** How the payload is laid out, recorded in the header. */
-export const ATLAS_LAYOUT = 'f64[5]:totalSatellites,inclinationDeg,latitudeBinDeg,nInView,halfAngleDeg';
+export const ATLAS_LAYOUT =
+  'f64[6]:totalSatellites,planes,inclinationDeg,latitudeBinDeg,nInView,halfAngleDeg';
 
 /** Half-angles are stored to this many degrees, D29. */
 export const HALF_ANGLE_QUANTUM_DEG = 0.01;
@@ -18,11 +19,13 @@ export const HALF_ANGLE_QUANTUM_DEG = 0.01;
 /** Latitude bins are stored to this many degrees. */
 export const LATITUDE_BIN_QUANTUM_DEG = 5;
 
-const VALUES_PER_ROW = 5;
+const VALUES_PER_ROW = 6;
 
 /** One atlas entry. */
 export interface AtlasRow {
   totalSatellites: number;
+  /** The split matters: 6 x 11 and 22 x 3 need different half-angles. */
+  planes: number;
   inclinationDeg: number;
   latitudeBinDeg: number;
   nInView: number;
@@ -44,7 +47,7 @@ export interface AtlasTable {
   /** Every row, in file order. */
   rows: AtlasRow[];
   /** Exact lookup, or undefined when the key is absent. */
-  lookup: (key: { totalSatellites: number; inclinationDeg: number; latitudeBinDeg: number; nInView: number }) => number | undefined;
+  lookup: (key: AtlasKey) => number | undefined;
 }
 
 /**
@@ -76,10 +79,11 @@ export function encodeAtlas(rows: readonly AtlasRow[], identity: AtlasIdentity):
   rows.forEach((row, index) => {
     const offset = index * VALUES_PER_ROW;
     payload[offset] = row.totalSatellites;
-    payload[offset + 1] = row.inclinationDeg;
-    payload[offset + 2] = row.latitudeBinDeg;
-    payload[offset + 3] = row.nInView;
-    payload[offset + 4] = quantiseHalfAngle(row.halfAngleDeg);
+    payload[offset + 1] = row.planes;
+    payload[offset + 2] = row.inclinationDeg;
+    payload[offset + 3] = row.latitudeBinDeg;
+    payload[offset + 4] = row.nInView;
+    payload[offset + 5] = quantiseHalfAngle(row.halfAngleDeg);
   });
   return encodeTable(
     {
@@ -98,6 +102,7 @@ export function encodeAtlas(rows: readonly AtlasRow[], identity: AtlasIdentity):
 /** A key that identifies one atlas row. */
 export interface AtlasKey {
   totalSatellites: number;
+  planes: number;
   inclinationDeg: number;
   latitudeBinDeg: number;
   nInView: number;
@@ -109,7 +114,9 @@ export interface AtlasKey {
  * @returns a canonical string
  */
 function keyOf(key: AtlasKey): string {
-  return [key.totalSatellites, key.inclinationDeg, key.latitudeBinDeg, key.nInView].map((part) => String(part)).join('|');
+  return [key.totalSatellites, key.planes, key.inclinationDeg, key.latitudeBinDeg, key.nInView]
+    .map((part) => String(part))
+    .join('|');
 }
 
 /**
@@ -132,10 +139,11 @@ export function decodeAtlas(bytes: Uint8Array): AtlasTable {
     const offset = row * VALUES_PER_ROW;
     const entry: AtlasRow = {
       totalSatellites: values[offset] as number,
-      inclinationDeg: values[offset + 1] as number,
-      latitudeBinDeg: values[offset + 2] as number,
-      nInView: values[offset + 3] as number,
-      halfAngleDeg: values[offset + 4] as number,
+      planes: values[offset + 1] as number,
+      inclinationDeg: values[offset + 2] as number,
+      latitudeBinDeg: values[offset + 3] as number,
+      nInView: values[offset + 4] as number,
+      halfAngleDeg: values[offset + 5] as number,
     };
     rows.push(entry);
     index.set(keyOf(entry), entry.halfAngleDeg);

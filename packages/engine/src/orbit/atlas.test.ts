@@ -10,9 +10,9 @@ import { ATLAS_LAYOUT, decodeAtlas, encodeAtlas, latitudeBin, quantiseHalfAngle,
 const IDENTITY = { id: 'walker-atlas', version: '1.0.0', source: 'generated', generatorCommit: 'test' };
 
 const ROWS: AtlasRow[] = [
-  { totalSatellites: 66, inclinationDeg: 86.4, latitudeBinDeg: 80, nInView: 1, halfAngleDeg: 19.94 },
-  { totalSatellites: 66, inclinationDeg: 86.4, latitudeBinDeg: 75, nInView: 1, halfAngleDeg: 19.94 },
-  { totalSatellites: 24, inclinationDeg: 56, latitudeBinDeg: 45, nInView: 4, halfAngleDeg: 71.44 },
+  { totalSatellites: 66, planes: 6, inclinationDeg: 86.4, latitudeBinDeg: 80, nInView: 1, halfAngleDeg: 19.94 },
+  { totalSatellites: 66, planes: 6, inclinationDeg: 86.4, latitudeBinDeg: 75, nInView: 1, halfAngleDeg: 19.94 },
+  { totalSatellites: 24, planes: 3, inclinationDeg: 56, latitudeBinDeg: 45, nInView: 4, halfAngleDeg: 71.44 },
 ];
 
 describe('quantisation', () => {
@@ -41,17 +41,17 @@ describe('atlas table', () => {
   it('returns the stored half-angle for an exact key', () => {
     const table = decodeAtlas(encodeAtlas(ROWS, IDENTITY));
     expect(
-      table.lookup({ totalSatellites: 66, inclinationDeg: 86.4, latitudeBinDeg: 80, nInView: 1 }),
+      table.lookup({ totalSatellites: 66, planes: 6, inclinationDeg: 86.4, latitudeBinDeg: 80, nInView: 1 }),
     ).toBeCloseTo(19.94, 9);
   });
 
   it('does not interpolate: a nearby key is a miss', () => {
     const table = decodeAtlas(encodeAtlas(ROWS, IDENTITY));
     expect(
-      table.lookup({ totalSatellites: 65, inclinationDeg: 86.4, latitudeBinDeg: 80, nInView: 1 }),
+      table.lookup({ totalSatellites: 65, planes: 6, inclinationDeg: 86.4, latitudeBinDeg: 80, nInView: 1 }),
     ).toBeUndefined();
     expect(
-      table.lookup({ totalSatellites: 66, inclinationDeg: 86.4, latitudeBinDeg: 78, nInView: 1 }),
+      table.lookup({ totalSatellites: 66, planes: 6, inclinationDeg: 86.4, latitudeBinDeg: 78, nInView: 1 }),
     ).toBeUndefined();
   });
 

@@ -70,6 +70,7 @@ describe('P2-8: atlas spot check', () => {
       resolved.push(request);
       rows.push({
         totalSatellites: request.totalSatellites,
+        planes: request.planes,
         inclinationDeg: request.inclinationDeg,
         latitudeBinDeg: request.latitudeBinDeg,
         nInView: request.nInView,
