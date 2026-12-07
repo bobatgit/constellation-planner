@@ -58,3 +58,13 @@ Every item is added the moment it is found, with what was tried first. Item 1 ca
 **Why:** P.838 specific attenuation is implemented exactly and tested (`atmosphere/rain.ts`). The P.618 reduction is not, because writing it from memory is how this project has produced invented numbers before. Without it a rain loss cannot be computed, and the module returns `table-missing` rather than a clear-sky zero.
 
 **Unblocks:** the rain line item of P4-3, the availability dependence behind P4-8's rain half, and P4-2's 0.5 dB comparison.
+
+## CI — workflow runs stopped being created for pushes
+
+**Needed:** someone with repository admin access to check the Actions state for `bobatgit/constellation-planner`, and to open a support case if the repository looks healthy.
+
+**Why:** from 19:19 UTC on 7 December 2026, pushes to `main` stopped producing workflow runs. `cd48b80` produced a run that ended in `startup_failure` and GitHub refuses to retry it; the two commits after it produced no run at all. Everything I can see from here looks correct: the CI and nightly workflows are `active`, Actions is `enabled` with all actions allowed, the repository is public, and githubstatus.com reports all systems operational with no incident today. A comment-only change to `ci.yml` to force re-registration made no difference.
+
+**What was tried:** re-running the failed run (refused by GitHub), an empty commit, and a workflow-registration change. Also checked workflow permissions, repository visibility, the workflow trigger block, and the platform status page.
+
+**Unblocks:** every phase-close criterion, because each requires a green run on the pushed commit. Until this is resolved, work continues locally with `pnpm verify`, and each phase's CI line stays open rather than being marked green.
