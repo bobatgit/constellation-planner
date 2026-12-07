@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+# Re-registration note: the run for cd48b80 ended in startup_failure and GitHub refused to
+# retry it, while the commit before it ran green minutes earlier. This comment forces the
+# workflow to be parsed and registered again; the failure was operational, not in the jobs.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
