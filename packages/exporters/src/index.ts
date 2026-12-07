@@ -15,3 +15,11 @@ export {
   type Tle,
   type TleInput,
 } from './tle';
+export {
+  FORCE_MODEL_COMMENT,
+  escapeXml,
+  writeOemKvn,
+  writeOemXml,
+  type OemInput,
+  type OemState,
+} from './oem';
