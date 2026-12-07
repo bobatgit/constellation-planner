@@ -24,6 +24,14 @@ export interface AdviceCard {
   action?: string;
   /** The input change the action makes, when it is a concrete one. */
   change?: { input: 'orbit.family' | 'comms.availabilityPct' | 'comms.throughputBasis'; to: string };
+  /**
+   * The satellite delta the action would make, computed inside the solve.
+   *
+   * D36 asks for a computed delta before the click. Computing it in the render path
+   * meant several solves per paint on the main thread, which cost the page seconds;
+   * it is produced where the solve already runs.
+   */
+  deltaSatellites?: number;
   /** Ordering only: larger means a bigger estimated lever. */
   effect: number;
 }

@@ -6,7 +6,7 @@ import { searchContinuous } from '../orbit/continuous';
 import { buildWalker, runCoverage } from '../orbit/coverage-run';
 import { computeReadiness, type Readiness } from '../readiness';
 import { adviceRuleIds, advise, type AdviceCard } from './advice';
-import { selectTradeoffSet, type Candidate } from './candidates';
+import { selectTradeoffSet, type Candidate, type TradeoffSet } from './candidates';
 import { resolveConflicts, type Override } from './conflicts';
 
 /**
@@ -73,9 +73,22 @@ export function solve(inputs: ProjectInputs, options: SolverOptions = {}): Solve
   const resolved = resolveConflicts(inputs);
   const set = selectTradeoffSet(resolved.inputs);
   const recommended = set.candidates.find((candidate) => candidate.id === set.recommendedId);
+  // D35 and D71: Tier 2 is a separate step, not part of Tier 1. Running it inside the
+  // solve meant thousands of coverage steps at D32 settings before any result could
+  // render, and the page showed "No design" while the worker was still measuring.
+  // A caller that passes an explicit sampling wants the check inline, which is what the
+  // engine tests and the CLI do.
+  const inlineSampling = options.spanS !== undefined || options.stepS !== undefined;
   const verification = recommended === undefined
     ? { status: 'not-run' as const, tier1Planes: 0, tier2Planes: 0, detail: 'No candidate is available yet.' }
-    : verifyWithTier2(recommended, resolved.inputs, options);
+    : inlineSampling
+      ? verifyWithTier2(recommended, resolved.inputs, options)
+      : {
+          status: 'not-run' as const,
+          tier1Planes: recommended.planes,
+          tier2Planes: 0,
+          detail: 'Tier 2 runs as a separate step; the client verifies the recommendation after the result is shown.',
+        };
   const advice =
     recommended === undefined
       ? advise({ inputs: resolved.inputs })
@@ -83,6 +96,8 @@ export function solve(inputs: ProjectInputs, options: SolverOptions = {}): Solve
           inputs: resolved.inputs,
           availableHalfAngleDeg: centralHalfAngleDeg(recommended.altitudeKm, resolved.inputs.minElevationDeg ?? 10),
         });
+
+  const adviceWithDeltas: AdviceCard[] = withDeltas(advice, resolved.inputs, set);
 
   // C13 cannot live with the input rules: the satellite count exists only after
   // sizing, so a solver-derived design was never checked for it.
@@ -99,7 +114,7 @@ export function solve(inputs: ProjectInputs, options: SolverOptions = {}): Solve
     candidates: set.candidates,
     recommendedId: set.recommendedId,
     verification,
-    advice,
+    advice: adviceWithDeltas,
     incomplete: readiness.level === 'R0',
   };
 }
@@ -292,16 +307,7 @@ export function previewAdvice(
   if (change === undefined) {
     return undefined;
   }
-  const changed: ProjectInputs = {
-    ...inputs,
-    orbit: change.input === 'orbit.family' ? { ...inputs.orbit, family: change.to as ProjectInputs['orbit']['family'] } : inputs.orbit,
-    comms:
-      change.input === 'comms.availabilityPct' && inputs.comms !== undefined
-        ? { ...inputs.comms, availabilityPct: Number(change.to) }
-        : change.input === 'comms.throughputBasis' && inputs.comms?.throughput !== undefined
-          ? { ...inputs.comms, throughput: { ...inputs.comms.throughput, basis: change.to as 'terminal' | 'point' | 'total' } }
-          : inputs.comms,
-  };
+  const changed = applyAdviceChange(inputs, change);
   const before = solve(inputs, options);
   const after = solve(changed, options);
   // Satellites, not planes: the card shows a count a reader compares with the design.
@@ -312,6 +318,57 @@ export function previewAdvice(
   const satellitesBefore = total(before);
   const satellitesAfter = total(after);
   return { satellitesBefore, satellitesAfter, deltaSatellites: satellitesAfter - satellitesBefore };
+}
+
+/**
+ * Apply a card's change to the inputs.
+ * @param inputs project inputs
+ * @param change the card's change
+ * @returns the changed inputs
+ */
+function applyAdviceChange(inputs: ProjectInputs, change: NonNullable<AdviceCard['change']>): ProjectInputs {
+  return {
+    ...inputs,
+    orbit:
+      change.input === 'orbit.family'
+        ? { ...inputs.orbit, family: change.to as ProjectInputs['orbit']['family'] }
+        : inputs.orbit,
+    comms:
+      change.input === 'comms.availabilityPct' && inputs.comms !== undefined
+        ? { ...inputs.comms, availabilityPct: Number(change.to) }
+        : change.input === 'comms.throughputBasis' && inputs.comms?.throughput !== undefined
+          ? {
+              ...inputs.comms,
+              throughput: { ...inputs.comms.throughput, basis: change.to as 'terminal' | 'point' | 'total' },
+            }
+          : inputs.comms,
+  };
+}
+
+/**
+ * Attach each card's satellite delta, computed where the solve already runs, D36.
+ *
+ * A card's change is applied and the trade-off set is rebuilt, which is the cheap
+ * Tier 1 path: the advice itself is not recomputed, so this cannot recurse. Doing
+ * this in the panel's render cost several solves per paint on the main thread.
+ * @param advice the cards
+ * @param inputs the inputs the solve used
+ * @param set the trade-off set the solve produced
+ * @returns the cards, with a delta where the action changes something concrete
+ */
+function withDeltas(advice: AdviceCard[], inputs: ProjectInputs, set: TradeoffSet): AdviceCard[] {
+  const totalOf = (candidate: Candidate | undefined): number =>
+    candidate === undefined ? 0 : candidate.planes * candidate.perPlane;
+  const before = totalOf(set.candidates.find((candidate) => candidate.id === set.recommendedId));
+  return advice.map((card) => {
+    const change = card.change;
+    if (change === undefined) {
+      return card;
+    }
+    const preview = selectTradeoffSet(applyAdviceChange(inputs, change));
+    const previewCandidate = preview.candidates.find((candidate) => candidate.id === preview.recommendedId);
+    return { ...card, deltaSatellites: totalOf(previewCandidate) - before };
+  });
 }
 
 /**
