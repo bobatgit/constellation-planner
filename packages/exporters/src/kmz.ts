@@ -184,3 +184,50 @@ ${lines}
 </kml>
 `;
 }
+
+/**
+ * Count the features a document draws.
+ *
+ * PRD 12.2 budgets features, not vertices: a reader's importer cares how many placemarks it must build, and
+ * thinning vertices inside one placemark does not reduce that count.
+ * @param input the document
+ * @returns the number of placemarks
+ */
+export function featureCount(input: KmlInput): number {
+  return (input.polygons ?? []).length + (input.lines ?? []).length;
+}
+
+/**
+ * Drop features until the count fits a budget.
+ *
+ * Lines go first, then polygons, and the drop is reported rather than silent: a file that lost half its
+ * placemarks and does not say so looks complete.
+ * @param input the document
+ * @param budget most placemarks allowed
+ * @returns the document, how many were dropped, and which kind
+ */
+export function fitFeatures(
+  input: KmlInput,
+  budget: number,
+): { input: KmlInput; dropped: number; droppedKind: 'none' | 'lines' | 'polygons' } {
+  if (featureCount(input) <= budget) {
+    return { input, dropped: 0, droppedKind: 'none' };
+  }
+  let lines = [...(input.lines ?? [])];
+  let polygons = [...(input.polygons ?? [])];
+  let dropped = 0;
+
+  while (lines.length > 0 && polygons.length + lines.length > budget) {
+    lines = lines.slice(0, -1);
+    dropped += 1;
+  }
+  while (polygons.length > 0 && polygons.length + lines.length > budget) {
+    polygons = polygons.slice(0, -1);
+    dropped += 1;
+  }
+  return {
+    input: { ...input, lines, polygons },
+    dropped,
+    droppedKind: dropped === 0 ? 'none' : lines.length < (input.lines ?? []).length ? 'lines' : 'polygons',
+  };
+}

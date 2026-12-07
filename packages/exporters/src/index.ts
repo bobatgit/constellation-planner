@@ -39,6 +39,8 @@ export {
 export {
   coarsenRing,
   coarsenToBudget,
+  featureCount,
+  fitFeatures,
   escapeKml,
   vertexCount,
   writeKml,

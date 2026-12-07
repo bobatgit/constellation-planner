@@ -9,7 +9,7 @@
 import type { ProjectInputs } from '@cp/schema';
 import { buildWalker, positionEci } from '@cp/engine';
 import { writeCsvBundle, type CsvTable } from './csv';
-import { writeKml, type KmlInput } from './kmz';
+import { coarsenToBudget, fitFeatures, writeKml, type KmlInput } from './kmz';
 import { writeOemKvn, writeOemXml, type OemState } from './oem';
 import { buildZip, utf8 } from './zip';
 import { buildReport, type ReportField, type ReportSection } from './report';
@@ -267,10 +267,23 @@ export function buildExportBundle(input: BundleInput): BundleFile[] {
         }),
       })),
   };
-  // A KMZ is a zip archive holding doc.kml, so that is what is written: a bare KML named .kmz would be a
-  // file that promises an archive and is not one.
-  const kmlText = writeKml(kml);
-  files.push({ name: 'doc.kml', text: kmlText });
+  // PRD 12.2 budgets features, and the vertex budget keeps the file importable at all. Both are applied
+  // before writing, and what was given up is reported on the file rather than discovered by the reader.
+  const fitted = fitFeatures(kml, 10_000);
+  const withinVertices = coarsenToBudget(fitted.input, 200_000);
+  const kmlText = writeKml(withinVertices.input);
+  const gaveUp: string[] = [];
+  if (fitted.dropped > 0) {
+    gaveUp.push(`${fitted.dropped} placemarks dropped to fit the 10,000 feature limit`);
+  }
+  if (withinVertices.coarsened) {
+    gaveUp.push('shapes simplified to fit the vertex budget');
+  }
+  files.push({
+    name: 'doc.kml',
+    text: kmlText,
+    ...(gaveUp.length === 0 ? {} : { coarsened: true, warning: gaveUp.join('; ') }),
+  });
   const archive = buildZip([{ name: 'doc.kml', data: utf8(kmlText) }]);
   files.push({ name: 'design.kmz', text: '', bytes: archive });
 

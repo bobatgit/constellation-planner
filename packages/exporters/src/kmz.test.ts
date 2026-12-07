@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { coarsenRing, coarsenToBudget, escapeKml, vertexCount, writeKml, type KmlInput, type Ring } from './kmz';
+import {
+  coarsenRing,
+  coarsenToBudget,
+  escapeKml,
+  featureCount,
+  fitFeatures,
+  vertexCount,
+  writeKml,
+  type KmlInput,
+  type Ring,
+} from './kmz';
 
 /**
  * P8-3: a static KMZ carries no time elements, and coarsening follows D54's order while keeping a ring
@@ -94,5 +104,38 @@ describe('the vertex budget', () => {
     const result = coarsenToBudget(big, 1_000);
     expect(result.coarsened).toBe(true);
     expect(vertexCount(result.input)).toBeLessThanOrEqual(1_000);
+  });
+});
+
+describe('the feature budget', () => {
+  const many: KmlInput = {
+    name: 'many',
+    polygons: Array.from({ length: 5 }, (_, index) => ({ name: `p${index}`, ring: square })),
+    lines: Array.from({ length: 5 }, (_, index) => ({ name: `l${index}`, path: square })),
+  };
+
+  it('counts placemarks, not vertices', () => {
+    expect(featureCount(many)).toBe(10);
+  });
+
+  it('leaves a document inside its feature budget alone', () => {
+    const result = fitFeatures(many, 20);
+    expect(result.dropped).toBe(0);
+    expect(result.droppedKind).toBe('none');
+  });
+
+  it('drops lines before polygons and says how many', () => {
+    const result = fitFeatures(many, 6);
+    expect(featureCount(result.input)).toBe(6);
+    expect(result.dropped).toBe(4);
+    expect(result.droppedKind).toBe('lines');
+  });
+
+  it('drops polygons too when the lines are gone', () => {
+    const result = fitFeatures(many, 3);
+    expect(featureCount(result.input)).toBe(3);
+    expect(result.droppedKind).toBe('lines');
+    expect((result.input.polygons ?? []).length).toBe(3);
+    expect((result.input.lines ?? []).length).toBe(0);
   });
 });
