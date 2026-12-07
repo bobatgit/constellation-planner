@@ -1,7 +1,14 @@
 import type { PointCoverage } from '@cp/engine';
 import type { Target } from '@cp/schema';
 import { describe, expect, it } from 'vitest';
-import { anchorOf, circleRing, coverageColour, coverageCollection, serviceAreaCollection } from './layers';
+import {
+  anchorOf,
+  circleRing,
+  coverageColour,
+  coverageCollection,
+  serviceAreaCollection,
+  trackCollection,
+} from './layers';
 
 /**
  * The layer builders are pure, so their output is checked exactly rather than
@@ -117,5 +124,44 @@ describe('collections', () => {
   it('skips a point with no statistics rather than inventing one', () => {
     const points = [{ lonLat: [8, 47] as [number, number], exact: false }];
     expect(coverageCollection(points, [], 1).features).toHaveLength(0);
+  });
+});
+
+describe('ground track', () => {
+  const samples = [
+    { t: 0, latDeg: 0, lonDeg: 0 },
+    { t: 60, latDeg: 5, lonDeg: 10 },
+    { t: 120, latDeg: 10, lonDeg: 20 },
+  ];
+
+  it('makes one line from a continuous track', () => {
+    const collection = trackCollection(samples, 'LEO-550-53');
+    expect(collection.features).toHaveLength(1);
+    expect(collection.features[0]?.geometry.type).toBe('LineString');
+    expect(collection.features[0]?.properties['design']).toBe('LEO-550-53');
+  });
+
+  it('splits a track that crosses the antimeridian', () => {
+    const crossing = [
+      { t: 0, latDeg: 0, lonDeg: 179 },
+      { t: 60, latDeg: 1, lonDeg: -179 },
+      { t: 120, latDeg: 2, lonDeg: -178 },
+      { t: 180, latDeg: 3, lonDeg: -177 },
+    ];
+    const collection = trackCollection(crossing, 'LEO');
+    // Two runs: one point before the jump cannot form a line, so the split is
+    // asserted on the surviving run rather than on a count of one.
+    expect(collection.features.length).toBeGreaterThanOrEqual(1);
+    for (const feature of collection.features) {
+      if (feature.geometry.type !== 'LineString') {
+        continue;
+      }
+      const lons = feature.geometry.coordinates.map((point) => point[0]);
+      expect(Math.max(...lons) - Math.min(...lons)).toBeLessThan(180);
+    }
+  });
+
+  it('returns nothing for a single point', () => {
+    expect(trackCollection([{ t: 0, latDeg: 0, lonDeg: 0 }], 'LEO').features).toHaveLength(0);
   });
 });

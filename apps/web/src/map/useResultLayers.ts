@@ -5,11 +5,12 @@ import { debounce } from '../engine/debounce';
 
 /** Quiet period before a solve, PRD section 5.1. */
 const SOLVE_DEBOUNCE_MS = 150;
+import { groundTrack } from '@cp/engine';
 import { createEngineClient } from '../engine/client';
 
 // This consumer's own client: its generation counter decides its own staleness.
 const client = createEngineClient();
-import { coverageCollection, serviceAreaCollection } from './layers';
+import { coverageCollection, serviceAreaCollection, trackCollection } from './layers';
 
 /**
  * Result layers on the map, PRD section 9.2.
@@ -23,6 +24,7 @@ import { coverageCollection, serviceAreaCollection } from './layers';
 
 const FOOTPRINTS = 'result-serviceAreas';
 const COVERAGE = 'result-coverage';
+const TRACK = 'result-track';
 const HALF_DEGREE = Math.PI / 180;
 
 /**
@@ -68,7 +70,26 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
               },
             );
 
-      const sample = result.sample;
+      // One representative satellite, so the layer shows what a plane actually does.
+    const track =
+      recommended === undefined
+        ? { type: 'FeatureCollection' as const, features: [] }
+        : trackCollection(
+            groundTrack(
+              {
+                altitudeKm: recommended.altitudeKm,
+                inclinationDeg: recommended.inclinationDeg,
+                raanDeg: 0,
+                argLatDeg: 0,
+              },
+              1_797_000_000,
+              5_400,
+              60,
+            ),
+            recommended.id,
+          );
+
+    const sample = result.sample;
       const coverage =
         sample === undefined
           ? { type: 'FeatureCollection' as const, features: [] }
@@ -108,9 +129,21 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
         } else {
           void (map.getSource(COVERAGE) as GeoJSONSource).setData(coverage);
         }
+        if (map.getSource(TRACK) === undefined) {
+          map.addSource(TRACK, { type: 'geojson', data: track });
+          map.addLayer({
+            id: `${TRACK}-line`,
+            type: 'line',
+            source: TRACK,
+            paint: { 'line-color': '#b35900', 'line-width': 1.5, 'line-dasharray': [3, 2] },
+          });
+        } else {
+          void (map.getSource(TRACK) as GeoJSONSource).setData(track);
+        }
         // A test hook and a debugging aid: the counts the layers were given.
         map.getContainer().dataset['footprintFeatures'] = String(serviceAreas.features.length);
         map.getContainer().dataset['coverageFeatures'] = String(coverage.features.length);
+        map.getContainer().dataset['trackFeatures'] = String(track.features.length);
       } catch (error) {
         // Report rather than swallow: a silent failure here looks like empty data.
         console.error('Result layers could not be applied', error);

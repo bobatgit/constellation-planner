@@ -164,3 +164,45 @@ export function coverageCollection(
   });
   return { type: 'FeatureCollection', features };
 }
+
+/**
+ * Ground track of one satellite, PRD section 9.2.
+ *
+ * The engine produces the sub-points; this only turns them into a line. A track
+ * that crosses the antimeridian is split, because a single line would otherwise
+ * draw across the whole map.
+ * @param samples sub-points in time order
+ * @param designId the design the track belongs to
+ * @returns a feature collection, one line per continuous run
+ */
+export function trackCollection(
+  samples: ReadonlyArray<{ t: number; latDeg: number; lonDeg: number }>,
+  designId: string,
+): LayerCollection {
+  const features: LayerFeature[] = [];
+  let run: Array<[number, number]> = [];
+  for (const sample of samples) {
+    const point: [number, number] = [Number(sample.lonDeg.toFixed(5)), Number(sample.latDeg.toFixed(5))];
+    const previous = run.at(-1);
+    if (previous !== undefined && Math.abs(point[0] - previous[0]) > 180) {
+      // The track jumped the antimeridian: close this run and start another.
+      if (run.length > 1) {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: run },
+          properties: { design: designId },
+        });
+      }
+      run = [];
+    }
+    run.push(point);
+  }
+  if (run.length > 1) {
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: run },
+      properties: { design: designId },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
