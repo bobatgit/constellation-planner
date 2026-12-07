@@ -4,13 +4,13 @@ Items where the work cannot proceed honestly without a human decision. Each row 
 
 | # | Item | What is needed | Why it blocks | Gate |
 | --- | --- | --- | --- | --- |
-| 1 | P2-5 comparison method, not the PRD | Nothing yet: I am re-testing my own oracle first. No decision is needed from you at this time | A reviewer pointed out that my numerical oracle starts from a **circular osculating** state while the engine treats `(a = R+h, e = 0)` as **mean** elements. That difference is of order J2·a and grows along-track at about 1.4e-3·n·t, which is precisely the 857.8 km I reported. The PRD 4.5 formula also matches standard secular theory, so **the fault is probably mine, not the PRD's** | P2-5 |
+| 1 | PRD 4.5's `u̇` coefficient against the measured rate | A ruling on one of three options: correct the coefficient, restate the gate as a mean-element comparison, or accept a larger tolerance over a shorter window | PRD 4.5 uses `u(t)` to place satellites, and P2-5 measures positions, so `u̇` has to be the rate that aligns positions. At the equator, where no node or inclination term can confuse the result, a direct integration gives **1.099522e-3 rad/s**; `n(1 + 3·J2·(R/a)²)` gives **1.099532e-3**, a match to six significant figures, while PRD 4.5 gives `n(1 + 4.5·J2·(R/a)²)` = **1.101042e-3**. At LEO that difference accumulates to about **858 km per day**, against a 20 km gate. **History:** this was escalated, then retracted twice as I suspected my own oracle; the oracle has since been cleared (converged over steps from 0.25 s to 5 s, force verified against the gradient of the potential, apparent energy drift traced to an omitted potential term) and the equatorial measurement is now precise enough to check against the text by hand |
 
 ## Not blocking, recorded for completeness
 
 | # | Item | What is needed | Why it is recorded |
 | --- | --- | --- | --- |
-| 2 | P1-2 has no four-browser result from CI yet | Nothing from you; noted so the record is accurate | Chromium passes on every push; WebKit and Edge pass in the nightly workflow; Firefox passes the whole suite serially and is now configured that way, but the CI job that would prove it has not completed a green run yet |
+| 2 | P1-2 four-browser evidence was completed | Nothing needed: nightly run 47712350103 has Edge, Firefox and WebKit green with Chromium on every push |
 | 3 | Three manual gates arrive in later phases | Your sign-off when they arrive | P8-5 opens KMZ files in Google Earth, P9-6 needs keyboard and screen-reader passes, P9-4 needs issue triage |
 
 ## How this file is used
