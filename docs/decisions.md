@@ -442,3 +442,23 @@ Footprint geometry and the J2 rates use the mean radius `R = 6371.0088 km`, whic
 **Why:** the two radii serve different purposes, and the difference is inside the gate tolerances: about 0.02° in the half-angle, 0.22% in `(R/a)²`, and up to 0.19° between the geocentric radial and the ellipsoid normal at 45° latitude.
 
 **Status of this reason:** the PRD names `R_E` without fixing it to either value, so this is a project decision. A reviewer flagged it as unrecorded; it is recorded here rather than changed, because changing it would move every golden value for a difference inside the tolerance.
+
+---
+
+## D64 — The Walker atlas cannot be built by sampling
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+Three tables were built and all three were withdrawn after failing an independent coverage check:
+
+| Attempt | Method | Outcome |
+| --- | --- | --- |
+| 1 | 12 points, four instants | 50 of 50 rows failed |
+| 2 | 60 points, 31 instants over an hour | 5 of 50 rows failed, at the longitudes between the builder's samples |
+| 3 | Streets-of-coverage inequality | Every row failed at bin 45; high-latitude bins passed |
+
+**Why the third failure matters:** the inequality `(p−1)(λ+c) + 2c ≥ 180` guarantees the polar streets. At mid-latitudes adjacent planes converge in longitude and a gap opens between them that the inequality does not describe. The criterion was applied where it does not hold, which is a different error from sampling too coarsely.
+
+**Decision:** no further atlas table is produced by sampling. A row promises coverage "everywhere in a bin", and sampling can never establish that; increasing density only moves the blind spot. The remaining paths are the full Adams–Rider derivation, which accounts for latitude-dependent plane convergence, or a simulation data job whose build cost accepts dense verification.
+
+**Consequence:** P2-8 stays open, `atlas-verify.test.ts` refuses to let any table ship, and the builder arithmetic in `atlas-polar.ts` is kept because a correct derivation would reuse it. The verifier records all three failures so they cannot be quietly forgotten.
