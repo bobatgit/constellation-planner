@@ -676,3 +676,35 @@ Phase 4 reached a point where four gates are met on logic and five cannot be met
 **The invariant that outranks all of it:** no design may be presented as feasible on the strength of data that was not there.
 
 **Ranked data effort**, so a person's time goes where it unblocks most: (1) the MODCOD table, which unblocks P4-4 and the MODCOD line of every budget; (2) the terminal and gateway presets, which unblock most of P4-3 and P4-9's cache targets; (3) the ITU-R bundle with a checked P.618, which unblocks P4-1, P4-2 and completes P4-3, P4-8 and P4-9; (4) cited band rows, P4-7 only, but the only item needing sustained human judgement rather than transcription.
+
+## D45 — Cesium is dynamically imported on first globe open
+
+**Decided:** 6 December 2026, in the Phase 6 plan, and recorded here on 7 December when a review found the entry missing from this file.
+
+**Why:** PRD 13.1 puts a 1.5 MB gzip budget on the initial JavaScript, and the globe is not needed to answer a design question. Importing it on demand keeps the first answer fast.
+
+**Consequence:** the globe is a separate chunk. Measured at `f61c6dd`: Cesium builds to 1.37 MB gzip, loaded only when the user opens the globe, and `check-bundle` passes with the initial bundle unchanged.
+
+## D46 — The render path is a custom data source; CZML stays the export format
+
+**Decided:** 6 December 2026, in the Phase 6 plan, recorded here on 7 December.
+
+**Why:** PRD 10.1 names "CesiumJS with CZML for time-based data". CZML is a file format, and driving a live view through it couples frame rate to document size.
+
+**State, corrected by review:** the implemented path is Cesium's entity collection, one entity per satellite, updated each clock tick. The batched typed-array data source that this decision describes is **not** implemented. That matters for P6-2: the frame-rate gate is blocked on reference hardware *and* on this render path, so it is not merely a missing measurement. The batched path is the named artefact.
+
+## D47 — One clock in the store; both views sample the engine at the scrubber instant
+
+**Decided:** 6 December 2026, in the Phase 6 plan, recorded here on 7 December.
+
+**Why:** two clocks drift, and a drift is indistinguishable from a propagation error when a user compares the views.
+
+**State, corrected by review:** the store, the scrubber and the globe read this clock. The 2D map does **not**: `useResultLayers` depends on the inputs and the map, and draws a ground track at a fixed epoch. P6-3 is therefore not met, and the map side is the missing artefact.
+
+## D48 — Pixel gates on a deterministic software renderer, frame rate on the reference hardware
+
+**Decided:** 6 December 2026, in the Phase 6 plan, recorded here on 7 December.
+
+**Why:** a pixel baseline made on a machine with a GPU encodes that GPU, and a frame rate measured on a laptop encodes that laptop. PRD 13.1 names reference machines (D19) for the second, and determinism for the first.
+
+**Consequence:** P6-2 and P6-4 stay blocked until those machines exist; a baseline or a frame figure produced anywhere else would be a number about the wrong thing.
