@@ -1,4 +1,4 @@
-import { solve } from '@cp/engine';
+import { LocalEngineClient } from '@cp/engine';
 import type { ProjectInputs } from '@cp/schema';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { useEffect } from 'react';
@@ -14,7 +14,11 @@ import { coverageCollection, serviceAreaCollection } from './layers';
  * so it never shows a cell without a measurement behind it.
  */
 
-const FOOTPRINTS = 'result-footprints';
+// D12: the app reaches the engine only through the client. One instance per page,
+// so its generation counter is the single source of staleness.
+const client = new LocalEngineClient(() => new Date().toISOString());
+
+const FOOTPRINTS = 'result-serviceAreas';
 const COVERAGE = 'result-coverage';
 const HALF_DEGREE = Math.PI / 180;
 
@@ -30,28 +34,41 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
       return;
     }
 
-    const result = solve(inputs);
-    const recommended = result.candidates.find((candidate) => candidate.id === result.recommendedId);
-    const mask = inputs.minElevationDeg ?? 10;
+    void client.solve(inputs).then((result) => {
+      // A superseded solve must never paint: the generation is the ordering.
+      if (client.currentGeneration() !== result.generation) {
+        return;
+      }
+      const recommended = result.candidates.find((candidate) => candidate.id === result.recommendedId);
+      const mask = inputs.minElevationDeg ?? 10;
 
-    const footprints =
-      recommended === undefined
-        ? { type: 'FeatureCollection' as const, features: [] }
-        : serviceAreaCollection(
-            inputs.targets,
-            Math.max(
-              1,
-              (Math.acos((6371.0088 / (6371.0088 + recommended.altitudeKm)) * Math.cos(mask * HALF_DEGREE)) / HALF_DEGREE) -
-                mask,
-            ),
-            recommended,
-          );
+      const serviceAreas =
+        recommended === undefined
+          ? { type: 'FeatureCollection' as const, features: [] }
+          : serviceAreaCollection(
+              inputs.targets,
+              Math.max(
+                1,
+                Math.acos((6371.0088 / (6371.0088 + recommended.altitudeKm)) * Math.cos(mask * HALF_DEGREE)) /
+                  HALF_DEGREE -
+                  mask,
+              ),
+              {
+                id: recommended.id,
+                orbitClass: recommended.orbitClass,
+                altitudeKm: recommended.altitudeKm,
+                inclinationDeg: recommended.inclinationDeg,
+                planes: recommended.planes,
+                perPlane: recommended.perPlane,
+                metrics: { satellites: recommended.totalSatellites, marginDeg: 0, latencyMs: 0 },
+              },
+            );
 
-    const sample = result.verification.sample;
-    const coverage =
-      sample === undefined
-        ? { type: 'FeatureCollection' as const, features: [] }
-        : coverageCollection(sample.points, sample.coverage, 0.5);
+      const sample = result.sample;
+      const coverage =
+        sample === undefined
+          ? { type: 'FeatureCollection' as const, features: [] }
+          : coverageCollection(sample.points, sample.coverage, 0.5);
 
     const apply = (): void => {
       if (!map.isStyleLoaded()) {
@@ -59,7 +76,7 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
       }
       try {
         if (map.getSource(FOOTPRINTS) === undefined) {
-        map.addSource(FOOTPRINTS, { type: 'geojson', data: footprints });
+        map.addSource(FOOTPRINTS, { type: 'geojson', data: serviceAreas });
         map.addLayer({
           id: `${FOOTPRINTS}-fill`,
           type: 'fill',
@@ -73,7 +90,7 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
           paint: { 'line-color': '#1f4f8b', 'line-width': 1 },
         });
       } else {
-        void (map.getSource(FOOTPRINTS) as GeoJSONSource).setData(footprints);
+        void (map.getSource(FOOTPRINTS) as GeoJSONSource).setData(serviceAreas);
       }
 
       if (map.getSource(COVERAGE) === undefined) {
@@ -88,7 +105,7 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
           void (map.getSource(COVERAGE) as GeoJSONSource).setData(coverage);
         }
         // A test hook and a debugging aid: the counts the layers were given.
-        map.getContainer().dataset['footprintFeatures'] = String(footprints.features.length);
+        map.getContainer().dataset['footprintFeatures'] = String(serviceAreas.features.length);
         map.getContainer().dataset['coverageFeatures'] = String(coverage.features.length);
       } catch (error) {
         // Report rather than swallow: a silent failure here looks like empty data.
@@ -98,5 +115,6 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
 
     apply();
     map.once('idle', apply);
+    });
   }, [map, inputs]);
 }
