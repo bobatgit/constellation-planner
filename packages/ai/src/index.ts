@@ -19,6 +19,7 @@ export type {
 export { isDoneFrame, parseFrameJson, splitSse, type SseFrame } from './sse';
 export { assistantToolMessage, createOpenAiProvider, type OpenAiOptions } from './providers/openai';
 export { createAnthropicProvider, toAnthropicMessages, type AnthropicOptions } from './providers/anthropic';
+export { createGeminiProvider, toGeminiContents, type GeminiOptions } from './providers/gemini';
 export {
   TOOL_DEFINITIONS,
   effectOf,
