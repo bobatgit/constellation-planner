@@ -53,7 +53,10 @@ describe('P3-6: a solve runs without a Compute button', () => {
 });
 
 describe('P3-4: the Tier 2 check reports agreement in the gate units', () => {
-  const result = solve(design(), { spanS: 3_600, stepS: 300 });
+  // A day, because continuous coverage is a whole-day property: at one hour Tier 2
+  // measures four satellites where Tier 1 sized ten, and it is right about that hour.
+  const sampling = { spanS: 86_400, stepS: 900 };
+  const result = solve(design(), sampling);
   const check = result.verification;
 
   it('ran and produced a verdict', () => {
@@ -61,18 +64,16 @@ describe('P3-4: the Tier 2 check reports agreement in the gate units', () => {
     expect(check.detail.length).toBeGreaterThan(0);
   });
 
-  it('accepts within one plane or fifteen percent, and rejects outside both', () => {
-    if (check.status === 'not-run') {
-      return;
-    }
-    const difference = Math.abs(check.tier2Planes - check.tier1Planes);
-    const fraction = difference / Math.max(1, check.tier1Planes);
-    if (check.status === 'verified') {
-      expect(difference <= 1 || fraction <= 0.15).toBe(true);
-    } else {
-      expect(difference).toBeGreaterThan(1);
-      expect(fraction).toBeGreaterThan(0.15);
-    }
+  it('verifies the design the solver sized', () => {
+    // A concrete claim that can fail: the design the engine recommends must pass its own
+    // check at this sampling. The previous version of this test re-derived the tolerance
+    // from the implementation's own output and could not disagree with it.
+    expect(check.status).toBe('verified');
+    expect(check.tier2Planes).toBeGreaterThan(0);
+  });
+
+  it('states its figures as satellites, not only as plane counts', () => {
+    expect(check.detail).toMatch(/satellites/i);
   });
 });
 

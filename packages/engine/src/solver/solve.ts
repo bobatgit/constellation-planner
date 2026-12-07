@@ -289,18 +289,24 @@ export function verifyWithTier2(
   }
 
   const tier2Planes = measuredPlanes ?? candidate.planes * 2;
-  const withinOne = Math.abs(tier2Planes - candidate.planes) <= 1;
-  const withinFifteen =
-    candidate.planes > 0 && Math.abs(tier2Planes - candidate.planes) / candidate.planes <= 0.15;
-  const agrees = withinOne || withinFifteen;
+  // Compare satellites, not planes. The measured design may split the same count into a
+  // different number of planes, so a 3 by 22 and a 6 by 11 design of 66 satellites are
+  // the same size and must not read as a disagreement. One plane of the candidate
+  // remains the tolerance, per PRD 13.2.
+  const tier2PerPlane = tier2.candidate?.perPlane ?? candidate.perPlane;
+  const tier1Total = candidate.planes * candidate.perPlane;
+  const tier2Total = tier2Planes * tier2PerPlane;
+  const withinOnePlane = Math.abs(tier2Total - tier1Total) <= candidate.perPlane;
+  const withinFifteen = tier1Total > 0 && Math.abs(tier2Total - tier1Total) / tier1Total <= 0.15;
+  const agrees = withinOnePlane || withinFifteen;
   return {
     status: agrees ? 'verified' : 'differs',
     tier1Planes: candidate.planes,
     tier2Planes,
     worstInView: summary.worstInView,
     detail: agrees
-      ? `Tier 2 agrees within tolerance: ${summary.worstInView} in view at the worst point, and ${tier2Planes} planes measured against ${candidate.planes}.`
-      : `Differs: Tier 1 gives ${candidate.planes} planes, Tier 2 measures ${tier2Planes}.`,
+      ? `Tier 2 agrees within tolerance: ${summary.worstInView} in view at the worst point, and ${tier2Total} satellites measured against ${tier1Total}.`
+      : `Differs: Tier 1 gives ${tier1Total} satellites, Tier 2 measures ${tier2Total}.`,
     sample,
   };
 }
