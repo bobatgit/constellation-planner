@@ -53,6 +53,40 @@ describe('performance guards', () => {
   });
 
 
+  it('measures the inverted loop at the PRD point count', { timeout: 900_000 }, () => {
+    // The PRD case is 2,000 points over 24 hours. Measuring a slice of it beats
+    // extrapolating from a tenth of the points.
+    const satellites = buildWalker({ totalSatellites: 500, planes: 25, phasing: 1, altitudeKm: 550, inclinationDeg: 86 });
+    const points = Array.from({ length: 2_000 }, (_, index) => ({
+      lonLat: [((index * 47) % 360) - 180, ((index * 17) % 140) - 70] as [number, number],
+      exact: false,
+    }));
+    const steps = 12;
+    const started = performance.now();
+    const summary = runCoverageInverted({
+      satellites,
+      points,
+      epochUnixSeconds: 1_797_000_000,
+      spanS: steps * 120,
+      stepS: 120,
+      minElevationDeg: 10,
+    });
+    const elapsed = performance.now() - started;
+    const perStep = elapsed / (steps + 1);
+    console.log(
+      'bench: 500 sats, 2,000 points, ' +
+        (steps + 1) +
+        ' steps -> ' +
+        elapsed.toFixed(0) +
+        ' ms, ' +
+        perStep.toFixed(1) +
+        ' ms per step, projected 24 h at 30 s: ' +
+        ((perStep * (86_400 / 30 + 1)) / 1_000).toFixed(0) +
+        ' s',
+    );
+    expect(summary.points).toHaveLength(2_000);
+  });
+
   it('compares the inverted loop with the direct one at 500 satellites', { timeout: 900_000 }, () => {
     const satellites = buildWalker({ totalSatellites: 500, planes: 25, phasing: 1, altitudeKm: 550, inclinationDeg: 86 });
     const points = Array.from({ length: 200 }, (_, index) => ({
