@@ -601,3 +601,35 @@ Tolerance stays as PRD 13.2 states: within one plane, or within 15 percent.
 **Cost:** the ladder adds coverage runs to every verification. It runs in the worker (D71), and the figures reported for a hopeless geometry come from the search failing, not from doubling the candidate's planes.
 
 **Consequence:** P3-4 can now fail, which is what makes passing it mean something. Windows mode still reports a gap-derived count, so that half of the finding stays open.
+
+## D73 — Tier 2 is a separate step from Tier 1
+
+**Decided:** 7 December 2026. **By:** lead developer, from D35 and D71.
+
+`solve()` ran the Tier 2 verification inline. With D70's coarse-then-full schedule and D72's independent ladder, that meant thousands of coverage steps at D32 settings before a result could render: the page showed "No design" while the worker was still measuring, and an edit waited seconds.
+
+**Decided:** `solve()` returns the Tier 1 result. It runs Tier 2 inline only when a caller passes an explicit sampling (`spanS` or `stepS`), which is what the engine tests and any future CLI need. The app's client verifies separately, in its own lane.
+
+## D74 — Advice deltas are computed inside the solve
+
+**Decided:** 7 December 2026. **By:** lead developer, revising how D36 is delivered.
+
+D36 asks for a computed delta before the click. The panel computed it during render by calling `previewAdvice`, which ran two full solves per card on the main thread; with three cards that was six solves per paint, and it was the largest single cost in an edit.
+
+The delta is now produced where the solve already runs and attached to the card as `deltaSatellites`. It is computed from a Tier 1 trade-off set rebuild, never from Tier 2, so D36's rule still holds.
+
+## D75 — Two worker lanes: solve and verify
+
+**Decided:** 7 December 2026. **By:** lead developer, from the D73 change.
+
+One worker served both. A verification at D32 settings occupies it for tens of seconds, so an edit issued during a verification queued behind it: 5.4 s measured for one edit.
+
+**Decided:** a solving lane and a verifying lane, one worker each, per client. Requests keep their lane, so an edit can never wait behind a verification.
+
+## D76 — Verification waits one second after the last result
+
+**Decided:** 7 December 2026. **By:** lead developer, as a recorded deviation from D35.
+
+D35 says the full pass runs after 150 ms of silence. Measured instead: every edit started a 35–45 s verification, several competed for the same CPU, and the interactive path missed its one-second budget on the first edit of a batch.
+
+**Decided:** 1,000 ms. The badge stays Estimated until the verdict arrives, which D35 already permits, and one verification runs per settled design instead of one per keystroke batch. If a measured design changes what D35 intended, this is the line to revisit.

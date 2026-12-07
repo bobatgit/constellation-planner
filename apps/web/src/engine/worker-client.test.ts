@@ -86,8 +86,34 @@ describe('worker client', () => {
     const fake = new FakeWorker();
     const client = new WorkerEngineClient(() => fake as unknown as Worker);
     const solved = client.solve({ targets: [] } as never);
+    // Attach the expectation before disposing: the rejection happens during dispose,
+    // and a promise rejected with nobody listening counts as an unhandled error.
+    const rejected = expect(solved).rejects.toThrow(/stopped/);
     client.dispose();
-    await expect(solved).rejects.toThrow(/stopped/);
+    await rejected;
     expect(fake.terminated).toBe(true);
+  });
+});
+
+describe('worker lanes', () => {
+  it('sends solves and verifies to different workers', async () => {
+    const created: FakeWorker[] = [];
+    const client = new WorkerEngineClient(() => {
+      const fake = new FakeWorker();
+      created.push(fake);
+      return fake as unknown as Worker;
+    });
+    expect(created).toHaveLength(2);
+
+    const solving = client.solve({ targets: [] } as never).catch(() => undefined);
+    const verifying = client.verify({} as never).catch(() => undefined);
+
+    // Requests keep their lanes: a verification cannot queue an edit behind it.
+    expect(created[0]?.sent).toHaveLength(1);
+    expect(created[1]?.sent).toHaveLength(1);
+    expect((created[0]?.sent[0] as { kind: string }).kind).toBe('solve');
+    expect((created[1]?.sent[0] as { kind: string }).kind).toBe('verify');
+    client.dispose();
+    await Promise.all([solving, verifying]);
   });
 });

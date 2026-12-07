@@ -217,3 +217,24 @@ P3-4 asks whether Tier 2 confirms Tier 1's count. It could not, because the coun
 | A design that cannot hold coverage is measured, not doubled | `solve.test.ts`, "measures more planes than a design that cannot hold coverage" |
 
 **What this means for the gate:** P3-4 can now fail. Before, both sides of the comparison came from the same candidate, so no input could produce a disagreement. Windows mode still reports a gap-derived count rather than a measured one, and that half is recorded as open.
+
+## P3-6 re-measured after the architecture fixes: median 194 ms
+
+Four changes were needed before the interactive path met its budget, and each was found by measurement rather than reasoning:
+
+| Problem found by measuring | Fix | Decision |
+| --- | --- | --- |
+| `solve()` ran the whole Tier 2 ladder inline, so no result rendered until it finished | Tier 2 runs only when a caller passes an explicit sampling; the app verifies separately | D73 |
+| The panel ran two full solves per advice card during render, six per paint | Deltas are computed inside the solve and attached to the card | D74 |
+| One worker served solve and verify, so an edit queued behind a 40 s verification | Two lanes, one worker each | D75 |
+| Every edit started a verification, and several competed for the CPU | Verification waits 1,000 ms after the last result | D76 |
+
+| Measurement | Value |
+| --- | --- |
+| GEO edit | 930 ms |
+| LEO edit | 194 ms |
+| MEO edit | 189 ms |
+| Median | 194 ms |
+| P3-6 budget | 1,000 ms |
+
+The first edit after load pays worker warm-up and is the slowest sample; the median is the figure that describes the app in use, and the test states that rather than taking the best sample. Timing runs inside the page, so Playwright's poll interval cannot inflate it. Parallel browser workers on one host inflate every sample, which is why the number is only meaningful with `--workers=1` or on a quiet runner.

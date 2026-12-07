@@ -1,9 +1,19 @@
-import { previewAdvice, type LocalSolveResult } from '@cp/engine';
+import { type LocalSolveResult } from '@cp/engine';
 import { useEffect, useState } from 'react';
 import { debounce } from '../engine/debounce';
 
 /** Quiet period before a solve, PRD section 5.1. */
 const SOLVE_DEBOUNCE_MS = 150;
+
+/**
+ * Quiet period before a verification.
+ *
+ * A full Tier 2 pass at D32 settings runs thousands of coverage steps. Starting one
+ * after every solve made several of them compete with the next edit's solve, which is
+ * what pushed the interactive path past its one-second budget; verifying a design the
+ * user has already moved past wastes the worker.
+ */
+const VERIFY_DEBOUNCE_MS = 1_000;
 import { createEngineClient } from '../engine/client';
 import { useProject } from '../state/provider';
 import { tradeoffRows } from './tradeoff';
@@ -66,6 +76,18 @@ export function ResultsPanel() {
 
   useEffect(() => {
     let current = true;
+    let solvedForVerify: LocalSolveResult | undefined;
+    const verification = debounce(() => {
+      const target = solvedForVerify;
+      if (target === undefined) {
+        return;
+      }
+      void engineClient.verify(target).then((report) => {
+        if (current && engineClient.currentGeneration() === target.generation) {
+          setVerdict(report.status === 'pending' ? 'pending' : report.status);
+        }
+      });
+    }, VERIFY_DEBOUNCE_MS);
     const scheduled = debounce(() => {
       void engineClient.solve(inputs).then((solved) => {
       // A superseded solve must not paint, whichever panel asked for it.
@@ -74,17 +96,15 @@ export function ResultsPanel() {
       }
       setResult(solved);
       setVerdict('pending');
-        void engineClient.verify(solved).then((report) => {
-          if (current && engineClient.currentGeneration() === solved.generation) {
-            setVerdict(report.status === 'pending' ? 'pending' : report.status);
-          }
-        });
+        solvedForVerify = solved;
+        verification.run();
       });
     }, SOLVE_DEBOUNCE_MS);
     scheduled.run();
     return () => {
       current = false;
       scheduled.cancel();
+      verification.cancel();
     };
   }, [inputs]);
 
@@ -145,23 +165,18 @@ export function ResultsPanel() {
 
       {result === undefined || result.advice.length === 0 ? null : (
         <ul className="results__advice" data-testid="result-advice">
-          {result.advice.slice(0, 3).map((card) => {
-            // D36: the delta is computed by the engine before the click, and shown
-            // only when the action makes a concrete change.
-            const preview = previewAdvice(inputs, card);
-            return (
-              <li key={card.ruleId}>
-                <strong>{card.title}</strong> {card.detail}
-                {preview === undefined ? null : (
-                  <span className="results__delta" data-testid={'advice-delta-' + card.ruleId}>
-                    {' '}
-                    Δ {preview.deltaSatellites >= 0 ? '+' : ''}
-                    {preview.deltaSatellites} satellites (estimated)
-                  </span>
-                )}
-              </li>
-            );
-          })}
+          {result.advice.slice(0, 3).map((card) => (
+            <li key={card.ruleId}>
+              <strong>{card.title}</strong> {card.detail}
+              {card.deltaSatellites === undefined ? null : (
+                <span className="results__delta" data-testid={'advice-delta-' + card.ruleId}>
+                  {' '}
+                  Δ {card.deltaSatellites >= 0 ? '+' : ''}
+                  {card.deltaSatellites} satellites (estimated)
+                </span>
+              )}
+            </li>
+          ))}
         </ul>
       )}
     </section>

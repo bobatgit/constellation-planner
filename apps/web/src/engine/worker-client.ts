@@ -50,29 +50,22 @@ export class WorkerEngineClient implements AppEngineClient {
 
   private readonly pending = new Map<number, Pending>();
 
-  private readonly worker: Worker;
+  private readonly solveWorker: Worker;
+
+  private readonly verifyWorker: Worker;
 
   /**
-   * @param factory creates the worker; injected so tests need no browser
+   * Two workers, not one. A verification at D32 settings runs thousands of coverage
+   * steps, and a single worker would queue every later edit behind it: measured at
+   * 5.4 s for an edit made while a verification was running, against a one-second
+   * gate. Solving and verifying are separate lanes.
+   * @param factory creates a worker; injected so tests need no browser
    */
   constructor(factory: () => Worker = defaultWorker) {
-    this.worker = factory();
-    this.worker.onmessage = (event: MessageEvent<unknown>) => {
-      const reply = event.data;
-      if (!isWorkerResponse(reply)) {
-        return;
-      }
-      const pending = this.pending.get(reply.id);
-      if (pending === undefined) {
-        return;
-      }
-      this.pending.delete(reply.id);
-      if (reply.ok) {
-        pending.resolve(reply.value);
-      } else {
-        pending.reject(new Error(reply.message));
-      }
-    };
+    this.solveWorker = factory();
+    this.verifyWorker = factory();
+    this.solveWorker.onmessage = (event: MessageEvent<unknown>) => this.receive(event.data);
+    this.verifyWorker.onmessage = (event: MessageEvent<unknown>) => this.receive(event.data);
   }
 
   solve(inputs: ProjectInputs): Promise<LocalSolveResult> {
@@ -89,18 +82,37 @@ export class WorkerEngineClient implements AppEngineClient {
   }
 
   dispose(): void {
-    this.worker.terminate();
+    this.solveWorker.terminate();
+    this.verifyWorker.terminate();
     for (const pending of this.pending.values()) {
       pending.reject(new Error('The engine worker was stopped'));
     }
     this.pending.clear();
   }
 
-  /** Post one request and wait for its reply. */
+  /** Resolve or reject the waiting request. */
+  private receive(value: unknown): void {
+    if (!isWorkerResponse(value)) {
+      return;
+    }
+    const pending = this.pending.get(value.id);
+    if (pending === undefined) {
+      return;
+    }
+    this.pending.delete(value.id);
+    if (value.ok) {
+      pending.resolve(value.value);
+    } else {
+      pending.reject(new Error(value.message));
+    }
+  }
+
+  /** Post one request to the lane it belongs to and wait for its reply. */
   private send<Value>(request: WorkerRequest): Promise<Value> {
     return new Promise<Value>((resolve, reject) => {
       this.pending.set(request.id, { resolve: resolve as (value: unknown) => void, reject });
-      this.worker.postMessage(request);
+      const lane = request.kind === 'verify' ? this.verifyWorker : this.solveWorker;
+      lane.postMessage(request);
     });
   }
 }
