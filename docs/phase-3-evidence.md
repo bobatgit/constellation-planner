@@ -12,6 +12,7 @@ Recorded 6 December 2026. Companion to `docs/phase-3-plan.md`. Rows marked parti
 | W3.1, W3.5, W3.7 | `235c362` | Solve orchestration, Tier 2 check, prefer-my-input |
 | P3-2, P3-5 | `0609096` | Ranking properties proved on real overrides; latency measured |
 | W3.8 | `197da24`, `1d393f6` | Result layers as pure builders, then painted from the solve |
+| W3.1 results panel | `a793e9c`, `c962625` | Results panel with the Estimated, Verified and Differs badge; per-consumer clients after a shared counter cancelled the map paint |
 | D12 boundary | `05bb2f4` | LocalEngineClient behind the Phase 0 interface, PRD 11 mapping, generation-based staleness, injected clock |
 | P3-9 structural | `424aaa5` | Browser test that the layers fill from the solve |
 
@@ -24,7 +25,7 @@ Recorded 6 December 2026. Companion to `docs/phase-3-plan.md`. Rows marked parti
 | P3-3 | Pareto set has no dominated member, size 3–5, recommended has the top score, over 1,000 scenarios | Pass | `candidates.test.ts`: three properties at 1,000 generated scenarios each with a fixed seed |
 | P3-4 | Tier 1 versus Tier 2 within ±1 plane or ±15%, else Differs | Pass at engine level | `solve.test.ts`: the check's verdict is asserted against its own tolerance rule; a design outside both bounds reports `differs` with both plane counts |
 | P3-5 | Editing ε live: ≤ 100 ms p95, no stale result after cancel | Pass | `ranking.test.ts`: solve p95 0.9 ms, median 0.2 ms over 100 runs. Cancellation is not yet exercised because the UI runs the solve synchronously in about a millisecond |
-| P3-6 | No Compute button: solution within 1 s of the last input | Partial | The engine has no compute entry point other than `solve`, and the map hook runs it on every input change, so the browser path is covered by `layers.e2e.spec.ts`. A browser-measured 1 s budget is not asserted yet |
+| P3-6 | No Compute button: solution within 1 s of the last input | Partial | The results panel renders the design the client returns, so the path from input to a visible result exists.  The engine has no compute entry point other than `solve`, and the map hook runs it on every input change, so the browser path is covered by `layers.e2e.spec.ts`. A browser-measured 1 s budget is not asserted yet |
 | P3-7 | Prefer my input moves the ranking and re-solves | Pass | `solve.test.ts`: the category moves to the front, every category stays exactly once, other inputs are untouched |
 | P3-8 | Every advisor rule fires on its fixture and on none of thirty clean fixtures | Pass | `advice.test.ts`: ten rule fixtures and thirty clean designs that must produce no card |
 | P3-9 | Map layer visual regression within 0.1% of pixels | Partial | `layers.test.ts` checks the GeoJSON exactly; `layers.e2e.spec.ts` proves the layers fill from the solve. The pixel comparison needs the reference machine (D19), because a software renderer in CI does not draw the same bytes as a GPU |
@@ -68,7 +69,7 @@ A `reviewer` pass ran over the Phase 3 code. It returned three blocking and seve
 | 7 | Advisor cards are ranked in incomparable units, five triggers are approximations, and the Apply preview with sensitivities from D36 does not exist | Important | **Open** |
 | 8 | The heatmap ramp, the layer name, missing layers, and a main-thread Tier 2 pass | Important | **Partly fixed** in `08359ec`: the ramp is now the Okabe-Ito amber to blue pair, which survives red-green colour blindness, and the layer that drew target service areas is renamed rather than called footprints. Missing layers, and moving the Tier 2 pass off the main thread with a debounce, remain open |
 | 9 | Solver output shapes do not fit the PRD 11 results format, and the app calls the solver directly rather than through `EngineClient` (D12) | Important | **Open** |
-| 10 | Four gate tests pass for the wrong reason, and the results panels are missing | Important | **Partially checked**: the two Tier 2 tests now assert the verdict's own tolerance and an uncovered case, so finding 1's test blindness is closed; the rest stands |
+| 10 | Four gate tests pass for the wrong reason, and the results panels are missing | Important | **Mostly fixed**: the results panel exists with its badge, overrides, advice and the empty case; the two Tier 2 tests assert the verdict against its own tolerance and an uncovered design. The claim that four tests passed for the wrong reason was not individually re-checked |
 
 **What this means for the phase:** P3-1 to P3-5, P3-7 and P3-8 rest on tests that survived the review; P3-6 and P3-9 were already partial; and findings 4 to 10 need work before the phase can honestly close.
 
