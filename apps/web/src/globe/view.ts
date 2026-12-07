@@ -9,10 +9,13 @@
  * probe has confirmed WebGL2.
  */
 
+import type { SatellitePosition } from '@cp/engine';
+import { drawnIndices, levelOfDetail } from './lod';
+
 /** What the page needs from a viewer. */
 export interface GlobeHandle {
   /** Replace the satellite positions drawn at the current instant. */
-  setPositions: (positions: ReadonlyArray<{ lonDeg: number; latDeg: number; altitudeKm: number }>) => void;
+  setPositions: (positions: ReadonlyArray<SatellitePosition>) => void;
   /** Remove the viewer and its canvas. */
   destroy: () => void;
 }
@@ -52,12 +55,17 @@ export async function createGlobe(container: HTMLElement): Promise<GlobeHandle> 
       for (const entity of collection) {
         entities.remove(entity as never);
       }
-      collection = positions.map((position) =>
-        entities.add({
+      // The draw budget follows the camera, W6.4: a pulled-back view thins the constellation
+      // rather than asking the renderer for every satellite at once.
+      const heightKm = viewer.camera.positionCartographic.height / 1_000;
+      const settings = levelOfDetail(Number.isFinite(heightKm) ? Math.max(0, heightKm) : 0, positions.length);
+      collection = drawnIndices(positions.length, settings).map((index) => {
+        const position = positions[index] as SatellitePosition;
+        return entities.add({
           position: Cesium.Cartesian3.fromDegrees(position.lonDeg, position.latDeg, position.altitudeKm * 1_000),
-          point: { pixelSize: 4, color: Cesium.Color.fromCssColorString('#2b6cb0') },
-        }),
-      );
+          point: { pixelSize: settings.pixelSize, color: Cesium.Color.fromCssColorString('#2b6cb0') },
+        });
+      });
     },
     destroy: () => {
       viewer.destroy();
