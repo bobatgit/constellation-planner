@@ -205,3 +205,15 @@ Tier 2 sampled 5,400 s at 300 s, while the engine default is 30 s, so a LEO pass
 | P3-6 budget | 1,000 ms |
 
 **Honest reading:** the budget is met with 86 ms to spare on this machine, and the figure includes Playwright's poll interval, so it is an upper bound rather than a floor. A slower reference machine could cross it; the number belongs in the evidence with that caveat rather than as a comfortable pass. P3-9's pixel baseline on the reference machine (D19) remains the open half of that gate.
+
+## Finding 6's other half closed: Tier 2 sizes independently (D72)
+
+P3-4 asks whether Tier 2 confirms Tier 1's count. It could not, because the count was a rescaling of the candidate's own planes and a fast path returned those planes unchanged. Tier 2 now measures: it runs the sizing ladder at the candidate's satellites per plane, at the full pass step, and reports the smallest design that keeps N in view. Tolerance stays at PRD 13.2's one plane or 15 percent.
+
+| Claim | Test that proves it |
+| --- | --- |
+| Tier 2 reports a measured, whole-plane count | `solve.test.ts`, "reports a measured count for the design the solver recommends" |
+| The measured count does not depend on Tier 1's claim | `solve.test.ts`, "measures the same count whatever plane count Tier 1 claims" — doubling Tier 1's planes cannot move it |
+| A design that cannot hold coverage is measured, not doubled | `solve.test.ts`, "measures more planes than a design that cannot hold coverage" |
+
+**What this means for the gate:** P3-4 can now fail. Before, both sides of the comparison came from the same candidate, so no input could produce a disagreement. Windows mode still reports a gap-derived count rather than a measured one, and that half is recorded as open.

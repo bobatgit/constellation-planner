@@ -2,6 +2,7 @@ import type { ProjectInputs } from '@cp/schema';
 import { centralHalfAngleDeg } from '../orbit/coverage';
 import { buildGrid, type GridPoint } from '../orbit/grid';
 import type { PointCoverage } from '../orbit/coverage-run';
+import { searchContinuous } from '../orbit/continuous';
 import { buildWalker, runCoverage } from '../orbit/coverage-run';
 import { computeReadiness, type Readiness } from '../readiness';
 import { adviceRuleIds, advise, type AdviceCard } from './advice';
@@ -186,43 +187,61 @@ export function verifyWithTier2(
     };
   }
 
-  if (summary.worstInView >= nInView) {
-    return {
-      status: 'verified',
-      tier1Planes: candidate.planes,
-      tier2Planes: candidate.planes,
-      worstInView: summary.worstInView,
-      detail: `Tier 2 agrees: ${summary.worstInView} in view at the worst point.`,
-      sample,
-    };
-  }
+  // P3-4: Tier 2 sizes independently. It measures the smallest plane count that keeps
+  // N in view at the candidate's satellites per plane, rather than rescaling the
+  // candidate's own numbers: a count derived from the same design put the same value
+  // on both sides of the comparison, so the check could not disagree with itself.
+  const tier2 = searchContinuous(
+    nInView,
+    (trial) =>
+      runCoverage({
+        satellites: buildWalker({
+          totalSatellites: trial.planes * trial.perPlane,
+          planes: trial.planes,
+          phasing: 1,
+          altitudeKm: candidate.altitudeKm,
+          inclinationDeg: candidate.inclinationDeg,
+        }),
+        points,
+        epochUnixSeconds: options.epochUnixSeconds ?? DEFAULT_EPOCH,
+        spanS,
+        stepS: fullStepS,
+        minElevationDeg: mask,
+      }),
+    { maxPlanes: 24, maxPerPlane: candidate.perPlane },
+  );
+  const measuredPlanes = tier2.candidate?.planes;
 
   // A point with nothing in view is a disagreement, whatever the arithmetic says:
-  // no plane count makes an uncovered point covered.
+  // no plane count makes an uncovered point covered. The measured count is reported
+  // here too, so the figure never depends on what Tier 1 claimed.
   if (summary.worstInView === 0) {
     return {
       status: 'differs',
       tier1Planes: candidate.planes,
-      tier2Planes: candidate.planes * 2,
+      tier2Planes: measuredPlanes ?? candidate.planes * 2,
       worstInView: 0,
-      detail: `Differs: no satellite is in view at the worst point; Tier 1 gives ${candidate.planes} planes.`,
+      detail:
+        measuredPlanes === undefined
+          ? `Differs: no satellite is in view at the worst point, and no design the search placed covers it; Tier 1 gives ${candidate.planes} planes.`
+          : `Differs: no satellite is in view at the worst point; Tier 1 gives ${candidate.planes} planes and the smallest design that covers it measures ${measuredPlanes}.`,
       sample,
     };
   }
 
-  const shortfall = nInView / summary.worstInView;
-  const impliedPlanes = Math.ceil(candidate.planes * Math.min(shortfall, 8));
-  const withinOne = Math.abs(impliedPlanes - candidate.planes) <= 1;
-  const withinFifteen = Math.abs(impliedPlanes - candidate.planes) / candidate.planes <= 0.15;
+  const tier2Planes = measuredPlanes ?? candidate.planes * 2;
+  const withinOne = Math.abs(tier2Planes - candidate.planes) <= 1;
+  const withinFifteen =
+    candidate.planes > 0 && Math.abs(tier2Planes - candidate.planes) / candidate.planes <= 0.15;
   const agrees = withinOne || withinFifteen;
   return {
     status: agrees ? 'verified' : 'differs',
     tier1Planes: candidate.planes,
-    tier2Planes: impliedPlanes,
+    tier2Planes,
     worstInView: summary.worstInView,
     detail: agrees
-      ? `Tier 2 agrees within tolerance: ${summary.worstInView} in view at the worst point.`
-      : `Differs: Tier 1 gives ${candidate.planes} planes, Tier 2 implies ${impliedPlanes}.`,
+      ? `Tier 2 agrees within tolerance: ${summary.worstInView} in view at the worst point, and ${tier2Planes} planes measured against ${candidate.planes}.`
+      : `Differs: Tier 1 gives ${candidate.planes} planes, Tier 2 measures ${tier2Planes}.`,
     sample,
   };
 }

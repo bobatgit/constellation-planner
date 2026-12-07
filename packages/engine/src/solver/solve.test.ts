@@ -184,3 +184,41 @@ describe('D35: the coarse pass cannot decide a verdict on its own', () => {
     expect(needsFullPass(2, 30, 30)).toBe(false);
   });
 });
+
+describe('P3-4: Tier 2 measures its own plane count', () => {
+  const options = { spanS: 900, stepS: 300 };
+
+  it('reports a measured count for the design the solver recommends', () => {
+    const inputs = design();
+    const solved = solve(inputs, options);
+    const candidate = solved.candidates[0];
+    expect(candidate).toBeDefined();
+    const check = verifyWithTier2(candidate!, inputs, options);
+    expect(Number.isInteger(check.tier2Planes)).toBe(true);
+    expect(check.tier2Planes).toBeGreaterThan(0);
+  });
+
+  it('measures the same count whatever plane count Tier 1 claims', () => {
+    // Independence: the measured value must come from the coverage run, not from the
+    // number it is compared against. Doubling Tier 1's planes cannot change it.
+    const inputs = design();
+    const solved = solve(inputs, options);
+    const candidate = solved.candidates[0]!;
+    const doubled = { ...candidate, planes: candidate.planes * 2 };
+    const first = verifyWithTier2(candidate, inputs, options);
+    const second = verifyWithTier2(doubled, inputs, options);
+    expect(second.tier2Planes).toBe(first.tier2Planes);
+  });
+
+  it('measures more planes than a design that cannot hold coverage', () => {
+    // Over a full revolution one satellite cannot stay in view, so the measured count
+    // exceeds one. A rescaled Tier 1 number could not show this.
+    const long = { spanS: 5_400, stepS: 300 };
+    const inputs = design();
+    const solved = solve(inputs, long);
+    const candidate = solved.candidates[0]!;
+    const undersized = { ...candidate, planes: 1 };
+    const check = verifyWithTier2(undersized, inputs, long);
+    expect(check.tier2Planes).toBeGreaterThan(1);
+  });
+});

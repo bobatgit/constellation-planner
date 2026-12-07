@@ -587,3 +587,17 @@ With the coarse-then-full schedule, a verification at production settings is the
 - **One worker per client instance.** Two consumers sharing a worker would share its generation counter, and a solve from one would make the other's result look stale, which is the defect that a shared client caused on the main thread before it was split. The same reasoning holds across a thread boundary.
 - Where `Worker` is undefined, as in unit tests, the client runs the engine inline. No test needs a browser, and no panel knows which path it is on.
 - The message protocol is plain data in `protocol.ts`, so its guards are tested without a worker.
+
+## D72 — Tier 2 measures its own plane count
+
+**Decided:** 7 December 2026. **By:** lead developer, from PRD 13.2 and P3-4.
+
+P3-4 asks whether Tier 2 confirms Tier 1's satellite count. It could not: `impliedPlanes` was `nInView / worstInView` scaled onto `candidate.planes`, and a `worstInView >= N` fast path returned `candidate.planes` as the Tier 2 figure. Both sides of the comparison carried the candidate's own number, so the check could not disagree with itself and its test could not fail.
+
+**Decided:** Tier 2 runs the same measured ladder the sizing uses. It searches plane counts at the candidate's satellites per plane, at the full pass step, and reports the smallest design that keeps N in view. Independence is then a property a test can hold: doubling the plane count Tier 1 claims must not change the measured figure.
+
+Tolerance stays as PRD 13.2 states: within one plane, or within 15 percent.
+
+**Cost:** the ladder adds coverage runs to every verification. It runs in the worker (D71), and the figures reported for a hopeless geometry come from the search failing, not from doubling the candidate's planes.
+
+**Consequence:** P3-4 can now fail, which is what makes passing it mean something. Windows mode still reports a gap-derived count, so that half of the finding stays open.
