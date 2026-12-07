@@ -315,6 +315,9 @@ importers:
 
   packages/exporters:
     dependencies:
+      '@cp/engine':
+        specifier: workspace:*
+        version: link:../engine
       '@cp/schema':
         specifier: workspace:*
         version: link:../schema

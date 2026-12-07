@@ -9,6 +9,7 @@
   },
   "types": "./src/index.ts",
   "dependencies": {
-    "@cp/schema": "workspace:*"
+    "@cp/schema": "workspace:*",
+    "@cp/engine": "workspace:*"
   }
 }
