@@ -81,11 +81,18 @@ export function solve(inputs: ProjectInputs, options: SolverOptions = {}): Solve
           availableHalfAngleDeg: centralHalfAngleDeg(recommended.altitudeKm, resolved.inputs.minElevationDeg ?? 10),
         });
 
+  // C13 cannot live with the input rules: the satellite count exists only after
+  // sizing, so a solver-derived design was never checked for it.
+  const oversized =
+    recommended !== undefined && recommended.planes * recommended.perPlane > 10_000
+      ? [`The design exceeds 10,000 satellites (${recommended.planes * recommended.perPlane}); capacity drivers are shown instead.`]
+      : [];
+
   return {
     readiness,
     inputs: resolved.inputs,
     overrides: resolved.overrides,
-    warnings: resolved.warnings,
+    warnings: [...resolved.warnings, ...oversized],
     candidates: set.candidates,
     recommendedId: set.recommendedId,
     verification,

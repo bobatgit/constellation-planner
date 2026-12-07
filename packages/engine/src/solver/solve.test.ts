@@ -137,3 +137,14 @@ describe('P3-4: the verdict cannot be bought by arithmetic', () => {
     expect(check.detail).toMatch(/gap|Differs|agrees/);
   });
 });
+
+describe('C13 fires on the finished design, not only on locks', () => {
+  it('warns when the sized design exceeds ten thousand satellites', () => {
+    const inputs = {
+      ...design(),
+      locks: { planes: 200, perPlane: 60, altitudeKm: 550, inclinationDeg: 53 },
+    };
+    const result = solve(inputs);
+    expect(result.warnings.join(' ')).toContain('10,000');
+  });
+});
