@@ -26,3 +26,27 @@ Every item is added the moment it is found, with what was tried first. Item 1 ca
 **Unblocks:** P4-7. The engine logic, its validator and thirteen tests are finished; what is missing is checked data, which advice cannot invent.
 
 **What was tried:** an oracle consultation, verdict `RESOLVED`, recorded in `docs/fusion-log.md` and as D78. The oracle named this exact fact as the only thing it could not supply.
+
+## P4-1, P4-2 — ITU-R atmospheric tables
+
+**Needed:** the eight ITU-R tables (P.837, P.839, P.840, P.836, P.453, P.1510, P.838 and P.676 coefficients) as versioned CBT1 files, built by the offline generator from the ITU-R digital maps.
+
+**Why:** P4-1 asks for validation within 0.1 dB against the full-resolution maps and P4-2 within 0.5 dB against the bundled 0.5° set. Neither can be met without the maps; a hand-written attenuation model would be the invented-number failure this project has already paid for.
+
+**Unblocks:** P4-1, P4-2, and the atmospheric line items of P4-3.
+
+## P4-4 — MODCOD table
+
+**Needed:** the DVB-S2X MODCOD rows (required Es/N0 and efficiency) plus the NR-NTN, LTE-M and NB-IoT efficiency curves for direct-to-device, as a CBT1 table from ETSI EN 302 307-2 and the 3GPP references.
+
+**Why:** the selection logic is finished and tested against a labelled fixture (`link/modcod.ts`, 8 tests), but a real choice cannot be made from a fixture.
+
+**Unblocks:** P4-4 and the MODCOD line of every link budget in P4-3.
+
+## P4-3 — twelve verified link budgets and the preset tables
+
+**Needed:** the twelve reference budgets from a verified spreadsheet, within 0.1 dB per line item, and the terminal and gateway preset tables (gain, transmit power, G/T, noise figure, maximum EIRP, tracking; antenna diameter, satellites tracked).
+
+**Why:** a line-item comparison needs the reference line items, and the presets carry the aperture efficiency that the link physics deliberately refuses to default.
+
+**Unblocks:** P4-3, P4-9's cache targets, and the terminal table in Phase 5.
