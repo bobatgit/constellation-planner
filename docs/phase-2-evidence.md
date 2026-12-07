@@ -48,6 +48,9 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | The coverage summary type is `CoverageRunSummary` | The engine already exported `CoverageSummary` for the Phase 0 client contract |
 | Ground points sit on WGS-84, satellites on the mean sphere | The first oracle comparison disagreed by 0.87 pp on two scenarios because the oracle placed ground points on a sphere; PRD 4.5 gives ground points WGS-84 positions, so the oracle was corrected, not the engine |
 | A latitude pre-filter was tried and rejected | It measured slower than the plain loop (20.4 and 31.7 µs against 18.3), so it was reverted; the measurement, not the intuition, decided |
+| The windows search accepts on the gap, not only the fraction | The mean covered fraction is a necessary condition, so a candidate meeting it could still break the maximum gap; acceptance now requires both, and the skip that excluded plane-heavy splits is gone |
+| The atlas slice is committed and built from the engine's own code | A table with no artifact behind it proves nothing, so 108 rows are committed as CBT1 with a manifest and checksum; the normal test run verifies the checksum without rebuilding |
+| Property runs use a fixed seed | A CI failure that no local run could reproduce is not a test, it is a lottery; seed 20261206 makes every run identical and reproducible |
 
 ## Remaining work in this phase
 
@@ -57,3 +60,5 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | Add PRD 3.2 statistics to the coverage summary: in-view mean and max, gap mean and p95, contact duration min and mean, contacts per day | P2-6, P2-7 |
 | A different Tier 2 strategy, such as pass-based evaluation instead of point-by-step scanning, then a stable benchmark against the PRD 13.1 budget | P2-10 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
+| An independent brute force for the atlas: the fifty-entry check rebuilds rows with the sampler that made them, so P2-8 needs a comparison it did not already agree with | P2-8 |
+| Contact duration re-verification once the PRD 3.2 statistics exist, so a windows design is confirmed against the contact requirement as well as the gap | P2-6, P2-7 |
