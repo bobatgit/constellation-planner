@@ -54,5 +54,6 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | Work | Gate it closes |
 | --- | --- |
 | Compare positions in mean elements, so P2-5's 20 km limit is measured rather than the initial-offset artefact | P2-5 |
+| Add PRD 3.2 statistics to the coverage summary: in-view mean and max, gap mean and p95, contact duration min and mean, contacts per day | P2-6, P2-7 |
 | A different Tier 2 strategy, such as pass-based evaluation instead of point-by-step scanning, then a stable benchmark against the PRD 13.1 budget | P2-10 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
