@@ -28,8 +28,22 @@ export interface PointCoverage {
   maxGapS: number;
   /** Fraction of the span with at least one satellite in view. */
   coveredFraction: number;
-  /** Smallest number of satellites in view at any covered moment. */
+  /** Smallest number of satellites in view at any instant, zero if ever uncovered. */
   minInView: number;
+  /** Mean number of satellites in view over the span, PRD 3.2. */
+  inViewMean: number;
+  /** Largest number of satellites in view at any instant, PRD 3.2. */
+  inViewMax: number;
+  /** Mean gap length in seconds, PRD 3.2. */
+  gapMeanS: number;
+  /** 95th percentile gap length in seconds, PRD 3.2. */
+  gapP95S: number;
+  /** Shortest contact in seconds, PRD 3.2. */
+  contactMinS: number;
+  /** Mean contact duration in seconds, PRD 3.2. */
+  contactMeanS: number;
+  /** Contacts per day, PRD 3.2. */
+  contactsPerDay: number;
 }
 
 /** The statistics a candidate is judged on. */
@@ -41,6 +55,20 @@ export interface CoverageRunSummary {
   meanCoveredFraction: number;
   /** Smallest in-view count over all points, at the worst moment. */
   worstInView: number;
+  /** Mean of the per-point mean gaps, in seconds. */
+  meanGapS: number;
+  /** 95th percentile over every gap at every point, in seconds. */
+  gapP95S: number;
+  /** Shortest contact anywhere, in seconds. */
+  contactMinS: number;
+  /** Mean of the per-point mean contacts, in seconds. */
+  contactMeanS: number;
+  /** Mean contacts per day over all points. */
+  contactsPerDay: number;
+  /** Mean in-view count over all points. */
+  meanInView: number;
+  /** Largest in-view count anywhere. */
+  maxInView: number;
 }
 
 /** Input to a coverage run. */
@@ -205,6 +233,13 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
     maxGapS: run.spanS,
     coveredFraction: 0,
     minInView: 0,
+    inViewMean: 0,
+    inViewMax: 0,
+    gapMeanS: 0,
+    gapP95S: 0,
+    contactMinS: 0,
+    contactMeanS: 0,
+    contactsPerDay: 0,
   }));
 
   const coveredSteps = new Array<number>(run.points.length).fill(0);
@@ -213,6 +248,11 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
   const leadingRun = new Array<number>(run.points.length).fill(0);
   const stillLeading = new Array<boolean>(run.points.length).fill(true);
   const minInView = new Array<number>(run.points.length).fill(Number.POSITIVE_INFINITY);
+  const inViewSum = new Array<number>(run.points.length).fill(0);
+  const inViewMax = new Array<number>(run.points.length).fill(0);
+  const contactRun = new Array<number>(run.points.length).fill(0);
+  const gapRuns: number[][] = run.points.map(() => []);
+  const contactRuns: number[][] = run.points.map(() => []);
 
   const satelliteLat = new Array<number>(run.satellites.length).fill(0);
   const sortedLat = new Array<number>(run.satellites.length).fill(0);
@@ -309,12 +349,25 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
         }
       }
 
+      inViewSum[pointIndex] = (inViewSum[pointIndex] ?? 0) + inView;
+      inViewMax[pointIndex] = Math.max(inViewMax[pointIndex] ?? 0, inView);
+
       if (inView > 0) {
         coveredSteps[pointIndex] = (coveredSteps[pointIndex] ?? 0) + 1;
+        const openGap = currentRun[pointIndex] ?? 0;
+        if (openGap > 0) {
+          (gapRuns[pointIndex] as number[]).push(openGap * stepS);
+        }
         currentRun[pointIndex] = 0;
         stillLeading[pointIndex] = false;
+        contactRun[pointIndex] = (contactRun[pointIndex] ?? 0) + 1;
         minInView[pointIndex] = Math.min(minInView[pointIndex] ?? Number.POSITIVE_INFINITY, inView);
       } else {
+        const openContact = contactRun[pointIndex] ?? 0;
+        if (openContact > 0) {
+          (contactRuns[pointIndex] as number[]).push(openContact * stepS);
+        }
+        contactRun[pointIndex] = 0;
         const run = (currentRun[pointIndex] ?? 0) + 1;
         currentRun[pointIndex] = run;
         longestRun[pointIndex] = Math.max(longestRun[pointIndex] ?? 0, run);
@@ -328,9 +381,28 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
     }
   }
 
+  // Close any run still open at the end of the span.
+  for (let index = 0; index < run.points.length; index += 1) {
+    const openGap = currentRun[index] ?? 0;
+    if (openGap > 0) {
+      (gapRuns[index] as number[]).push(openGap * stepS);
+    }
+    const openContact = contactRun[index] ?? 0;
+    if (openContact > 0) {
+      (contactRuns[index] as number[]).push(openContact * stepS);
+    }
+  }
+
   let worstGapS = 0;
   let coveredSum = 0;
   let worstInView = Number.POSITIVE_INFINITY;
+  let meanGapSum = 0;
+  let contactMinS = Number.POSITIVE_INFINITY;
+  let contactMeanSum = 0;
+  let contactsPerDaySum = 0;
+  let inViewMeanSum = 0;
+  let maxInView = 0;
+  const allGaps: number[] = [];
   results.forEach((result, index) => {
     const covered = coveredSteps[index] ?? 0;
     result.coveredFraction = steps === 0 ? 0 : covered / steps;
@@ -348,13 +420,49 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
     worstGapS = Math.max(worstGapS, result.maxGapS);
     coveredSum += result.coveredFraction;
     worstInView = Math.min(worstInView, result.minInView);
+
+    const gaps = gapRuns[index] as number[];
+    const contacts = contactRuns[index] as number[];
+    result.inViewMean = steps === 0 ? 0 : (inViewSum[index] ?? 0) / steps;
+    result.inViewMax = inViewMax[index] ?? 0;
+    result.gapMeanS = gaps.length === 0 ? result.maxGapS : gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    const sortedGaps = [...gaps].sort((a, b) => a - b);
+    result.gapP95S =
+      sortedGaps.length === 0
+        ? result.maxGapS
+        : (sortedGaps[Math.min(sortedGaps.length - 1, Math.floor(sortedGaps.length * 0.95))] as number);
+    result.contactMinS = contacts.length === 0 ? 0 : Math.min(...contacts);
+    result.contactMeanS = contacts.length === 0 ? 0 : contacts.reduce((a, b) => a + b, 0) / contacts.length;
+    result.contactsPerDay = run.spanS === 0 ? 0 : (contacts.length / run.spanS) * 86_400;
+
+    for (const gap of gaps) {
+      allGaps.push(gap);
+    }
+    meanGapSum += result.gapMeanS;
+    if (result.contactMinS > 0) {
+      contactMinS = Math.min(contactMinS, result.contactMinS);
+    }
+    contactMeanSum += result.contactMeanS;
+    contactsPerDaySum += result.contactsPerDay;
+    inViewMeanSum += result.inViewMean;
+    maxInView = Math.max(maxInView, result.inViewMax);
   });
+
+  allGaps.sort((a, b) => a - b);
+  const count = results.length;
 
   return {
     points: results,
     worstGapS,
-    meanCoveredFraction: results.length === 0 ? 0 : coveredSum / results.length,
+    meanCoveredFraction: count === 0 ? 0 : coveredSum / count,
     worstInView: Number.isFinite(worstInView) ? worstInView : 0,
+    meanGapS: count === 0 ? 0 : meanGapSum / count,
+    gapP95S: allGaps.length === 0 ? 0 : (allGaps[Math.min(allGaps.length - 1, Math.floor(allGaps.length * 0.95))] as number),
+    contactMinS: Number.isFinite(contactMinS) ? contactMinS : 0,
+    contactMeanS: count === 0 ? 0 : contactMeanSum / count,
+    contactsPerDay: count === 0 ? 0 : contactsPerDaySum / count,
+    meanInView: count === 0 ? 0 : inViewMeanSum / count,
+    maxInView,
   };
 }
 

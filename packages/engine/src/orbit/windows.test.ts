@@ -7,11 +7,18 @@ import { requiredCoveredFraction, searchWindows } from './windows';
  * returns the smallest candidate that meets it, and the ladder is monotone.
  */
 
-const summary = (fraction: number): CoverageRunSummary => ({
+const summary = (worstGapS: number, fraction: number): CoverageRunSummary => ({
   points: [],
-  worstGapS: 0,
+  worstGapS,
   meanCoveredFraction: fraction,
   worstInView: 1,
+  meanGapS: worstGapS,
+  gapP95S: worstGapS,
+  contactMinS: 0,
+  contactMeanS: 0,
+  contactsPerDay: 0,
+  meanInView: 1,
+  maxInView: 1,
 });
 
 describe('required coverage fraction', () => {
@@ -33,27 +40,27 @@ describe('required coverage fraction', () => {
 
 describe('windows search', () => {
   it('returns the first split that meets the requirement', () => {
-    const result = searchWindows(0.2, (candidate) => summary(candidate.planes * candidate.perPlane >= 12 ? 0.5 : 0.1));
+    const result = searchWindows(0.2, (candidate) => summary(0, candidate.planes * candidate.perPlane >= 12 ? 0.5 : 0.1));
     expect(result.candidate).toBeDefined();
     expect((result.candidate?.planes ?? 0) * (result.candidate?.perPlane ?? 0)).toBeGreaterThanOrEqual(11);
     expect(result.tried).toBeGreaterThan(0);
   });
 
   it('returns nothing when no candidate can reach the requirement', () => {
-    const result = searchWindows(0.99, () => summary(0.1), { maxPlanes: 3, maxPerPlane: 3 });
+    const result = searchWindows(0.99, () => summary(0, 0.1), { maxPlanes: 3, maxPerPlane: 3 });
     expect(result.candidate).toBeUndefined();
     expect(result.tried).toBeGreaterThan(0);
   });
 
   it('skips candidates whose evaluator rejects them', () => {
     const result = searchWindows(0.5, (candidate) =>
-      candidate.planes > 1 ? undefined : summary(candidate.perPlane >= 6 ? 0.6 : 0.2),
+      candidate.planes > 1 ? undefined : summary(0, candidate.perPlane >= 6 ? 0.6 : 0.2),
     );
     expect(result.candidate).toEqual({ planes: 1, perPlane: 6 });
   });
 
   it('reports the requirement it was given', () => {
-    expect(searchWindows(0.4, () => summary(0.9)).required).toBe(0.4);
+    expect(searchWindows(0.4, () => summary(0, 0.9)).required).toBe(0.4);
   });
 });
 
@@ -63,6 +70,13 @@ describe('acceptance uses the gap, not only the fraction', () => {
     worstGapS,
     meanCoveredFraction: fraction,
     worstInView: 1,
+    meanGapS: worstGapS,
+    gapP95S: worstGapS,
+    contactMinS: 0,
+    contactMeanS: 0,
+    contactsPerDay: 0,
+    meanInView: 1,
+    maxInView: 1,
   });
 
   it('rejects a candidate that meets the fraction but misses the gap', () => {

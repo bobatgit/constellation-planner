@@ -47,6 +47,7 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | RAAN is inertial, so a sub-satellite longitude needs GMST | A geostationary satellite placed by longitude alone sat 100° away; `raanForSubPointLon` makes the conversion explicit |
 | The coverage summary type is `CoverageRunSummary` | The engine already exported `CoverageSummary` for the Phase 0 client contract |
 | Ground points sit on WGS-84, satellites on the mean sphere | The first oracle comparison disagreed by 0.87 pp on two scenarios because the oracle placed ground points on a sphere; PRD 4.5 gives ground points WGS-84 positions, so the oracle was corrected, not the engine |
+| The coverage summary carries the PRD 3.2 statistics | Per point: in-view mean and max, gap mean and p95, contact minimum and mean, and contacts per day; the summary aggregates each of them. They were added by accumulating gap and contact runs in the existing loop rather than adding a second pass |
 | A latitude pre-filter was tried and rejected | It measured slower than the plain loop (20.4 and 31.7 µs against 18.3), so it was reverted; the measurement, not the intuition, decided |
 | The windows search accepts on the gap, not only the fraction | The mean covered fraction is a necessary condition, so a candidate meeting it could still break the maximum gap; acceptance now requires both, and the skip that excluded plane-heavy splits is gone |
 | The first atlas table was withdrawn after it failed its own verification | Fifty of fifty rows promised coverage a denser sampler could not reproduce, because the builder decided them on 12 points and four instants; the artefact is deleted and the verifier stays as the guard against publishing another one |
@@ -57,7 +58,6 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | Work | Gate it closes |
 | --- | --- |
 | Compare positions in mean elements, so P2-5's 20 km limit is measured rather than the initial-offset artefact | P2-5 |
-| Add PRD 3.2 statistics to the coverage summary: in-view mean and max, gap mean and p95, contact duration min and mean, contacts per day | P2-6, P2-7 |
 | A different Tier 2 strategy, such as pass-based evaluation instead of point-by-step scanning, then a stable benchmark against the PRD 13.1 budget | P2-10 |
 | Benchmark of Tier 1 and Tier 2 on the reference machines (D19) | P2-10 |
 | A builder that samples densely enough to survive `atlas-verify.test.ts`, then the committed table | P2-8 |
