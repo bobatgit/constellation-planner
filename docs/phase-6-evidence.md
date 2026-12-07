@@ -20,7 +20,7 @@ Last updated after `47749c6`. `pnpm verify` green locally at 717 tests plus thre
 | Gate | Status | Evidence or missing artefact |
 | --- | --- | --- |
 | P6-1 | **Met** | The bundle check passes; Cesium builds to its own 1.37 MB gzip chunk and the initial JavaScript is unchanged. A browser test confirms nothing globe-shaped loads before the button is pressed |
-| P6-2 | **Blocked** | 2,000 satellites at 30 fps is measured on the reference machines from D19, which are not available here. The draw budget that makes it plausible is implemented and tested |
+| P6-2 | **Blocked on hardware only** | The render path is now a batched `PointPrimitiveCollection` rather than one entity per satellite, with the W6.4 budget thinning it by camera height. 2,000 satellites at 30 fps is measured on the reference machines from D19, which are not available here |
 | P6-3 | **Partly met** | Both views now read the same clock: the layer hook subscribes to it, draws satellite points at that instant through the same engine function the globe uses, and starts its ground track at the scrubber time. The 1 px projection comparison is still unmeasured, because it needs both views rendered at a known zoom, which waits on the pixel harness below |
 | P6-4 | **Blocked** | The visual regression needs a deterministic software-renderer baseline produced on the reference machine, D48 |
 | P6-5 | **Met for the globe, blocked for the map** | The probe explains itself and the globe chunk is never fetched; a browser test removes WebGL2 before any script runs and proves the message appears and the page does not throw. The map half cannot be met: MapLibre GL JS v6 requires WebGL2 and throws without it, which is a specification conflict recorded as D80 |
@@ -38,7 +38,7 @@ This was recorded in `docs/user-inputs-needed-v1.md` with what was tried, includ
 | Decision | Content |
 | --- | --- |
 | D45 | Cesium is dynamically imported on first globe open; the dependency is now installed and the chunk is lazy |
-| D46 | The render path is a custom entity data source; CZML is the export and interchange format, which is why the writer lives in `@cp/exporters` |
+| D46 | The render path is a batched point primitive filled from engine positions, not one entity per satellite; CZML is the export and interchange format, which is why the writer lives in `@cp/exporters` |
 | D47 | One clock in the store; both views sample the engine at the scrubber instant, which is now literally one function |
 | D48 | Pixel gates run on a deterministic software renderer and frame-rate gates on the reference machines |
 

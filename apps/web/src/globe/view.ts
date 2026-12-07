@@ -47,25 +47,27 @@ export async function createGlobe(container: HTMLElement): Promise<GlobeHandle> 
   });
   viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#12263a');
 
-  const entities = viewer.entities;
-  let collection: unknown[] = [];
+  // A batched point primitive, not one entity per satellite: D46 rejected the entity path for
+  // this size, and a PointPrimitiveCollection draws the whole constellation in one draw call
+  // with no per-object scene graph entry.
+  const points = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection());
+  const colour = Cesium.Color.fromCssColorString('#2b6cb0');
 
   return {
     setPositions: (positions) => {
-      for (const entity of collection) {
-        entities.remove(entity as never);
-      }
+      points.removeAll();
       // The draw budget follows the camera, W6.4: a pulled-back view thins the constellation
       // rather than asking the renderer for every satellite at once.
       const heightKm = viewer.camera.positionCartographic.height / 1_000;
       const settings = levelOfDetail(Number.isFinite(heightKm) ? Math.max(0, heightKm) : 0, positions.length);
-      collection = drawnIndices(positions.length, settings).map((index) => {
+      for (const index of drawnIndices(positions.length, settings)) {
         const position = positions[index] as SatellitePosition;
-        return entities.add({
+        points.add({
           position: Cesium.Cartesian3.fromDegrees(position.lonDeg, position.latDeg, position.altitudeKm * 1_000),
-          point: { pixelSize: settings.pixelSize, color: Cesium.Color.fromCssColorString('#2b6cb0') },
+          pixelSize: settings.pixelSize,
+          color: colour,
         });
-      });
+      }
     },
     destroy: () => {
       viewer.destroy();

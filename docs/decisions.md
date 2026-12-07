@@ -691,7 +691,7 @@ Phase 4 reached a point where four gates are met on logic and five cannot be met
 
 **Why:** PRD 10.1 names "CesiumJS with CZML for time-based data". CZML is a file format, and driving a live view through it couples frame rate to document size.
 
-**State, corrected by review:** the implemented path is Cesium's entity collection, one entity per satellite, updated each clock tick. The batched typed-array data source that this decision describes is **not** implemented. That matters for P6-2: the frame-rate gate is blocked on reference hardware *and* on this render path, so it is not merely a missing measurement. The batched path is the named artefact.
+**State, after review:** the first implementation used one Cesium entity per satellite, which this decision explicitly rejected for this size. It is now a `PointPrimitiveCollection`: a batched primitive that draws the constellation without a scene-graph entry per satellite, refilled on each clock tick and thinned by the W6.4 budget. P6-2 is therefore blocked on reference hardware only, not on an unbuilt render path.
 
 ## D47 — One clock in the store; both views sample the engine at the scrubber instant
 
