@@ -1,0 +1,455 @@
+import type { ProjectInputs, Target } from '@cp/schema';
+import { centralHalfAngleDeg, footprintRadiusKm, orbitalPeriodS } from '../orbit/coverage';
+import { geoLambdaDeg } from '../orbit/sizing';
+
+/**
+ * Conflict engine, PRD sections 5.3 and 5.4.
+ *
+ * Each rule has a trigger, a resolution that changes one input by the smallest
+ * amount that makes the design feasible, and an alternative offered to the user.
+ * Physics is never relaxed: a rule either changes a preference or emits a
+ * warning, and neither path invents a value the PRD does not define.
+ */
+
+/** One recorded override, PRD section 5.3. */
+export interface Override {
+  ruleId: string;
+  /** The input that gave way. */
+  input: string;
+  from: string;
+  to: string;
+  reason: string;
+  /** What the user can do instead. */
+  alternative: string;
+}
+
+/** The result of resolving conflicts. */
+export interface ConflictResult {
+  /** Inputs after every override, in rule order. */
+  inputs: ProjectInputs;
+  overrides: Override[];
+  warnings: string[];
+}
+
+/** Band edges in MHz, used by the channel-width rules. */
+const BANDS: Array<{ name: string; lowMHz: number; highMHz: number; allocationMHz: number }> = [
+  { name: 'L', lowMHz: 1_000, highMHz: 2_000, allocationMHz: 20 },
+  { name: 'S', lowMHz: 2_000, highMHz: 4_000, allocationMHz: 40 },
+  { name: 'C', lowMHz: 4_000, highMHz: 8_000, allocationMHz: 500 },
+  { name: 'Ku', lowMHz: 10_000, highMHz: 15_000, allocationMHz: 500 },
+  { name: 'Ka', lowMHz: 17_000, highMHz: 31_000, allocationMHz: 2_000 },
+  { name: 'V', lowMHz: 37_000, highMHz: 52_000, allocationMHz: 2_000 },
+];
+
+/**
+ * Band a downlink frequency falls in.
+ * @param downlinkMHz centre frequency
+ * @returns the band, or undefined outside the table
+ */
+function bandOf(downlinkMHz: number): { name: string; allocationMHz: number } | undefined {
+  return BANDS.find((band) => downlinkMHz >= band.lowMHz && downlinkMHz < band.highMHz);
+}
+
+/** A working copy that rules may edit. */
+type Draft = ProjectInputs;
+
+/**
+ * Highest latitude a geostationary slot can serve at the elevation mask.
+ * @param minElevationDeg elevation mask
+ * @returns the limit in degrees
+ */
+function geoLatitudeLimit(minElevationDeg: number): number {
+  return geoLambdaDeg(minElevationDeg);
+}
+
+/**
+ * Longest pass at an altitude and elevation mask, as a fraction of the period.
+ * @param altitudeKm altitude
+ * @param minElevationDeg elevation mask
+ * @returns seconds
+ */
+function longestPassS(altitudeKm: number, minElevationDeg: number): number {
+  const halfAngle = centralHalfAngleDeg(altitudeKm, minElevationDeg);
+  const period = orbitalPeriodS(altitudeKm);
+  return (2 * halfAngle / 360) * period;
+}
+
+/**
+ * Inclination that makes an orbit sun-synchronous at an altitude, from the J2
+ * nodal rate required for one revolution per year.
+ * @param altitudeKm altitude
+ * @returns the inclination in degrees
+ */
+function sunSyncInclinationDeg(altitudeKm: number): number {
+  // Standard approximation: cos i = -(2/3) * (a/R)^2 * (365.25)^{-1} * (T/2pi)...,
+  // evaluated by searching the inclination whose nodal rate matches 360/365.25
+  // degrees per day.
+  const targetRate = (2 * Math.PI) / (365.25 * 86_400);
+  let best = 98;
+  let bestError = Number.POSITIVE_INFINITY;
+  for (let inclination = 90; inclination <= 120; inclination += 0.01) {
+    const rates = j2NodeRate(altitudeKm, inclination);
+    const error = Math.abs(rates - targetRate);
+    if (error < bestError) {
+      bestError = error;
+      best = inclination;
+    }
+  }
+  return Number(best.toFixed(2));
+}
+
+/**
+ * Nodal rate magnitude for an inclination, from the J2 secular rate.
+ * @param altitudeKm altitude
+ * @param inclinationDeg inclination
+ * @returns radians per second, positive magnitude
+ */
+function j2NodeRate(altitudeKm: number, inclinationDeg: number): number {
+  const n = (2 * Math.PI) / orbitalPeriodS(altitudeKm);
+  const a = 6371.0088 + altitudeKm;
+  const factor = 1.5 * 1.08263e-3 * (6371.0088 / a) ** 2;
+  return Math.abs(-factor * n * Math.cos((inclinationDeg * Math.PI) / 180));
+}
+
+/** One rule. */
+interface Rule {
+  id: string;
+  /** Applies changes and returns the overrides and warnings it produced. */
+  apply: (draft: Draft, overrides: Override[], warnings: string[]) => void;
+}
+
+/** Push an override and write the new value. */
+function override(overrides: Override[], entry: Override): void {
+  overrides.push(entry);
+}
+
+const RULES: Rule[] = [
+  {
+    id: 'C01',
+    apply: (draft, overrides) => {
+      if (draft.orbit.class !== 'GEO') {
+        return;
+      }
+      const limit = geoLatitudeLimit(draft.minElevationDeg ?? 10);
+      const unreachable = draft.targets.filter((target) => latitudeOf(target) > limit);
+      if (unreachable.length === 0) {
+        return;
+      }
+      override(overrides, {
+        ruleId: 'C01',
+        input: 'orbit.class',
+        from: 'GEO',
+        to: 'auto',
+        reason: `${unreachable.length} target(s) lie beyond the GEO visibility limit of ${limit.toFixed(1)}° at the mask`,
+        alternative: 'Lower the elevation mask, or mark those targets as Should',
+      });
+      draft.orbit = { ...draft.orbit, class: 'auto' };
+    },
+  },
+  {
+    id: 'C02',
+    apply: (draft, _overrides, warnings) => {
+      if (draft.orbit.class === 'GEO' && draft.coverage.mode === 'windows') {
+        warnings.push('A geostationary design is always continuous; windows mode has no effect on it.');
+      }
+    },
+  },
+  {
+    id: 'C03',
+    apply: (draft, overrides) => {
+      const comms = draft.comms;
+      if (comms?.throughput === undefined) {
+        return;
+      }
+      const snrDb = 10;
+      const spectralEfficiency = Math.log2(1 + 10 ** (snrDb / 10));
+      const channelMHz = comms.channelMHz ?? 20;
+      const capacityBps = channelMHz * 1e6 * spectralEfficiency * 0.5;
+      if (comms.throughput.bps <= capacityBps) {
+        return;
+      }
+      const neededMHz = Number(((comms.throughput.bps / (spectralEfficiency * 0.5)) / 1e6).toFixed(3));
+      override(overrides, {
+        ruleId: 'C03',
+        input: 'comms.channelMHz',
+        from: String(channelMHz),
+        to: String(neededMHz),
+        reason: 'Throughput exceeds the Shannon limit for this channel at the achievable SNR',
+        alternative: 'Lower the throughput, or use several channels',
+      });
+      draft.comms = { ...comms, channelMHz: neededMHz };
+    },
+  },
+  {
+    id: 'C04',
+    apply: (draft, overrides, warnings) => {
+      const comms = draft.comms;
+      if (comms?.channelMHz === undefined) {
+        return;
+      }
+      const band = bandOf(comms.downlinkMHz);
+      if (band === undefined || comms.channelMHz <= band.allocationMHz) {
+        return;
+      }
+      override(overrides, {
+        ruleId: 'C04',
+        input: 'comms.channelMHz',
+        from: String(comms.channelMHz),
+        to: String(band.allocationMHz),
+        reason: `Channel width exceeds the ${band.name} band allocation of ${band.allocationMHz} MHz`,
+        alternative: 'Change band, or accept the allocation',
+      });
+      warnings.push(`Channel clamped to the ${band.name} band allocation.`);
+      draft.comms = { ...comms, channelMHz: band.allocationMHz };
+    },
+  },
+  {
+    id: 'C05',
+    apply: (draft, overrides) => {
+      const comms = draft.comms;
+      if (comms?.linkType !== 'd2d' || draft.orbit.class === 'LEO' || draft.orbit.class === 'auto') {
+        return;
+      }
+      if (draft.terminal?.class !== 'handheld') {
+        return;
+      }
+      override(overrides, {
+        ruleId: 'C05',
+        input: 'orbit.class',
+        from: draft.orbit.class ?? 'auto',
+        to: 'LEO',
+        reason: 'A handheld direct-to-device link does not close from this orbit class',
+        alternative: 'A larger terminal, or a larger satellite antenna shown as payload growth',
+      });
+      draft.orbit = { ...draft.orbit, class: 'LEO' };
+    },
+  },
+  {
+    id: 'C06',
+    apply: (draft, overrides, warnings) => {
+      const comms = draft.comms;
+      if (comms?.linkType !== 'bentPipe') {
+        return;
+      }
+      const hasGateway =
+        (draft.ground?.fixed?.length ?? 0) > 0 || (draft.ground?.candidates?.length ?? 0) > 0;
+      if (hasGateway) {
+        return;
+      }
+      override(overrides, {
+        ruleId: 'C06',
+        input: 'comms.linkType',
+        from: 'bentPipe',
+        to: 'storeForward',
+        reason: 'No gateway site is given, so no target can be served by bent-pipe',
+        alternative: 'Place a gateway, an island site or a ship; inter-satellite links are out of scope',
+      });
+      warnings.push('Bent-pipe needs a gateway inside a footprint; store-and-forward is assumed instead.');
+      draft.comms = { ...comms, linkType: 'storeForward' };
+    },
+  },
+  {
+    id: 'C07',
+    apply: (draft, overrides) => {
+      const comms = draft.comms;
+      if (comms === undefined) {
+        return;
+      }
+      const band = bandOf(comms.downlinkMHz);
+      if (band === undefined || (band.name !== 'Ka' && band.name !== 'V')) {
+        return;
+      }
+      const mask = draft.minElevationDeg ?? 10;
+      const availability = comms.availabilityPct ?? 99.5;
+      if (mask > 15 || availability < 99.9) {
+        return;
+      }
+      override(overrides, {
+        ruleId: 'C07',
+        input: 'comms.availabilityPct',
+        from: String(availability),
+        to: '99.9',
+        reason: 'A low mask with high availability in this band needs rain margin above 15 dB',
+        alternative: 'Change band, or raise the elevation mask',
+      });
+      draft.comms = { ...comms, availabilityPct: 99.9 };
+    },
+  },
+  {
+    id: 'C08',
+    apply: (draft, overrides) => {
+      if (draft.coverage.mode !== 'windows') {
+        return;
+      }
+      const altitude = draft.orbit.altitudeKm;
+      if (altitude === undefined) {
+        return;
+      }
+      const longest = longestPassS(altitude, draft.minElevationDeg ?? 10) / 60;
+      if (draft.coverage.minContactMin <= longest) {
+        return;
+      }
+      const raised = Math.min(35_786, Math.round(altitude * (draft.coverage.minContactMin / longest)));
+      override(overrides, {
+        ruleId: 'C08',
+        input: 'orbit.altitudeKm',
+        from: String(altitude),
+        to: String(raised),
+        reason: `Minimum contact of ${draft.coverage.minContactMin} min exceeds the longest pass of ${longest.toFixed(1)} min at this altitude`,
+        alternative: 'Shorten the contact time',
+      });
+      draft.orbit = { ...draft.orbit, altitudeKm: raised };
+    },
+  },
+  {
+    id: 'C09',
+    apply: (draft, overrides) => {
+      const altitude = draft.orbit.altitudeKm;
+      if (draft.orbit.sunSync !== true || altitude === undefined || draft.orbit.inclinationDeg === undefined) {
+        return;
+      }
+      const required = sunSyncInclinationDeg(altitude);
+      if (Math.abs(draft.orbit.inclinationDeg - required) < 0.5) {
+        return;
+      }
+      override(overrides, {
+        ruleId: 'C09',
+        input: 'orbit.inclinationDeg',
+        from: String(draft.orbit.inclinationDeg),
+        to: String(required),
+        reason: 'The sun-synchronous toggle fixes the inclination at this altitude',
+        alternative: 'Turn the toggle off to keep the typed inclination',
+      });
+      draft.orbit = { ...draft.orbit, inclinationDeg: required };
+    },
+  },
+  {
+    id: 'C10',
+    apply: (draft, overrides) => {
+      const altitude = draft.orbit.altitudeKm;
+      const orbitClass = draft.orbit.class;
+      if (altitude === undefined || orbitClass === 'auto') {
+        return;
+      }
+      const inLeo = altitude >= 300 && altitude <= 2000;
+      const inMeo = altitude > 2000 && altitude < 35_000;
+      const inGeo = altitude >= 35_000;
+      const consistent = (orbitClass === 'LEO' && inLeo) || (orbitClass === 'MEO' && inMeo) || (orbitClass === 'GEO' && inGeo);
+      if (consistent) {
+        return;
+      }
+      const inferred = inLeo ? 'LEO' : inMeo ? 'MEO' : 'GEO';
+      override(overrides, {
+        ruleId: 'C10',
+        input: 'orbit.class',
+        from: orbitClass,
+        to: inferred,
+        reason: `An altitude of ${altitude} km is outside the ${orbitClass} range`,
+        alternative: 'Change the altitude to fit the chosen class',
+      });
+      draft.orbit = { ...draft.orbit, class: inferred };
+    },
+  },
+  {
+    id: 'C11',
+    apply: (draft, overrides) => {
+      const comms = draft.comms;
+      if (comms?.throughput?.basis !== 'point') {
+        return;
+      }
+      const withDemand = draft.targets.filter((target) => target.demand !== undefined);
+      if (withDemand.length === draft.targets.length && draft.targets.length > 0) {
+        return;
+      }
+      const each = Math.round(comms.throughput.bps / Math.max(1, draft.targets.length));
+      override(overrides, {
+        ruleId: 'C11',
+        input: 'targets.demand',
+        from: 'per point',
+        to: String(each),
+        reason: 'Throughput is measured per point but per-point demand is missing',
+        alternative: 'Type a demand for each target',
+      });
+      draft.targets = draft.targets.map((target) => ({
+        ...target,
+        demand: target.demand ?? { value: each, unit: 'bps' as const },
+      }));
+    },
+  },
+  {
+    id: 'C12',
+    apply: (draft, _overrides, warnings) => {
+      const altitude = draft.orbit.altitudeKm;
+      if (altitude !== undefined && altitude >= 1000 && altitude <= 6000) {
+        warnings.push('This altitude sits in the inner radiation belt; expect a shorter design life.');
+      }
+    },
+  },
+  {
+    id: 'C13',
+    apply: (draft, _overrides, warnings) => {
+      const perPlane = draft.locks?.perPlane;
+      const planes = draft.locks?.planes;
+      if (perPlane !== undefined && planes !== undefined && perPlane * planes > 10_000) {
+        warnings.push('The design exceeds 10,000 satellites; capacity drivers are shown instead.');
+      }
+    },
+  },
+];
+
+/**
+ * Latitude of a target, using its anchor point.
+ * @param target the target
+ * @returns absolute latitude in degrees
+ */
+function latitudeOf(target: Target): number {
+  if (target.kind === 'point' || target.kind === 'circle') {
+    return Math.abs(target.position[1]);
+  }
+  if (target.kind === 'polygon') {
+    const ring = target.polygon[0] ?? [];
+    return Math.max(0, ...ring.map((point) => Math.abs(point[1])));
+  }
+  if (target.kind === 'corridor') {
+    return Math.max(0, ...target.path.map((point) => Math.abs(point[1])));
+  }
+  return 0;
+}
+
+/**
+ * Resolve every conflict, in rule order.
+ * @param inputs the project inputs
+ * @returns the resolved inputs, the overrides and the warnings
+ */
+export function resolveConflicts(inputs: ProjectInputs): ConflictResult {
+  const draft: Draft = {
+    ...inputs,
+    targets: inputs.targets.map((target) => ({ ...target })),
+    orbit: { ...inputs.orbit },
+    coverage: { ...inputs.coverage },
+  };
+  const overrides: Override[] = [];
+  const warnings: string[] = [];
+  for (const rule of RULES) {
+    rule.apply(draft, overrides, warnings);
+  }
+  return { inputs: draft, overrides, warnings };
+}
+
+/**
+ * The rule ids this engine implements, in order.
+ * @returns the ids
+ */
+export function ruleIds(): string[] {
+  return RULES.map((rule) => rule.id);
+}
+
+/**
+ * Footprint radius of a satellite, exposed for the rules that need it.
+ * @param altitudeKm altitude
+ * @param minElevationDeg elevation mask
+ * @returns radius in kilometres
+ */
+export function footprintRadiusFor(altitudeKm: number, minElevationDeg: number): number {
+  return footprintRadiusKm(centralHalfAngleDeg(altitudeKm, minElevationDeg));
+}
