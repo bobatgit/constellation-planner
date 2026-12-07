@@ -6,6 +6,7 @@ import {
   geoCoverageLatitudeDeg,
   geoLambdaDeg,
   geoSlotCovers,
+  lambdaForStreets,
   ringSatellites,
   streetHalfWidthDeg,
   streetsPlanes,
@@ -125,5 +126,32 @@ describe('edge cases', () => {
     const sizing = streetsPlanes(19.9378, 11.5501);
     expect(sizing.planes).toBe(6);
     expect(sizing.marginDeg).toBeGreaterThan(0);
+  });
+});
+
+describe('streets of coverage solved for lambda', () => {
+  it('returns a half-angle that just satisfies the condition', () => {
+    const lambda = lambdaForStreets(11, 6);
+    const c = Math.acos(Math.cos(lambda * (Math.PI / 180)) / Math.cos((180 / 11) * (Math.PI / 180))) * (180 / Math.PI);
+    const condition = 5 * (lambda + c) + 2 * c;
+    expect(condition).toBeGreaterThanOrEqual(180 - 1e-6);
+    expect(condition).toBeLessThan(180 + 1e-3);
+  });
+
+  it('reproduces the Iridium-like case within a tenth of a degree', () => {
+    // The golden value in the sizing test is 19.9378 degrees with a 0.54 degree
+    // margin, so the least half-angle must sit just below it.
+    expect(lambdaForStreets(11, 6)).toBeCloseTo(19.94, 1);
+  });
+
+  it('needs a smaller half-angle as planes are added', () => {
+    const six = lambdaForStreets(11, 6);
+    const twelve = lambdaForStreets(11, 12);
+    expect(twelve).toBeLessThan(six);
+  });
+
+  it('refuses a split the criterion cannot describe', () => {
+    expect(() => lambdaForStreets(2, 6)).toThrow('at least three satellites per plane');
+    expect(() => lambdaForStreets(11, 1)).toThrow('two planes');
   });
 });

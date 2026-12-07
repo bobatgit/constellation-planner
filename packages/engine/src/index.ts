@@ -43,6 +43,7 @@ export {
   geoCoverageLatitudeDeg,
   geoLambdaDeg,
   geoSlotCovers,
+  lambdaForStreets,
   ringSatellites,
   streetHalfWidthDeg,
   streetsPlanes,

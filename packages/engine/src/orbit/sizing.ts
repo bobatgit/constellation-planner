@@ -142,3 +142,49 @@ export function dwellDensity(latDeg: number, inclinationDeg: number): number {
   }
   return Math.cos(latDeg * DEG) / (Math.PI * Math.sqrt(inside));
 }
+
+/**
+ * Least half-angle that satisfies the streets-of-coverage condition.
+ *
+ * The condition is (p − 1)(λ + c) + 2c ≥ 180 degrees with
+ * cos c = cos λ / cos(180/s), which increases with λ, so the smallest λ that
+ * meets it is found by bisection. This is the geometric basis for an atlas row:
+ * it does not sample anything.
+ * @param perPlane satellites per plane, s
+ * @param planes number of planes, p
+ * @returns the half-angle in degrees
+ */
+export function lambdaForStreets(perPlane: number, planes: number): number {
+  if (perPlane < 3 || planes < 2) {
+    throw new Error('Streets of coverage needs at least three satellites per plane and two planes');
+  }
+  const spacing = 180 / perPlane;
+  const halfWidth = (lambdaDeg: number): number => {
+    const ratio = Math.cos(lambdaDeg * DEG) / Math.cos(spacing * DEG);
+    if (ratio > 1) {
+      return Number.NEGATIVE_INFINITY;
+    }
+    return Math.acos(ratio) / DEG;
+  };
+
+  const condition = (lambdaDeg: number): number => {
+    const c = halfWidth(lambdaDeg);
+    if (!Number.isFinite(c)) {
+      return Number.NEGATIVE_INFINITY;
+    }
+    return (planes - 1) * (lambdaDeg + c) + 2 * c - 180;
+  };
+
+  let low = spacing;
+  let high = 90;
+  // The condition is monotone in lambda, so bisect for the crossing.
+  for (let step = 0; step < 200; step += 1) {
+    const middle = (low + high) / 2;
+    if (condition(middle) >= 0) {
+      high = middle;
+    } else {
+      low = middle;
+    }
+  }
+  return high;
+}
