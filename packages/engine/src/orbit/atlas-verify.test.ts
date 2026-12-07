@@ -17,7 +17,7 @@ import { buildWalker, runCoverage } from './coverage-run';
  */
 
 const ELEVATION_DEG = 8.2;
-const TABLE = path.resolve('fixtures/atlas/polar-atlas-v1.cbt1');
+const TABLE = path.resolve('fixtures/atlas/walker-atlas-v1.cbt1');
 const atlas = existsSync(TABLE) ? decodeAtlas(new Uint8Array(readFileSync(TABLE))) : undefined;
 
 /**
@@ -40,15 +40,15 @@ function samplePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number];
 
 describe('P2-8: polar atlas against an independent sampler', () => {
   it('has no table until one survives this check', () => {
-    // Three tables have failed here. Two were built by sampling and failed on
-    // the points between their samples; the third was built from the streets
-    // inequality and failed at bin 45 in every row, because that inequality
-    // covers the polar streets and not the mid-latitudes where planes converge.
-    // Nothing ships until a table survives.
+    // Four tables have failed here and been withdrawn: sampled on four instants
+    // (50 of 50 rows), sampled densely (5 of 50), built from the streets
+    // inequality (every row at bin 45), and searched over phasing and half-angle
+    // (3 of 12, at latitudes between the builder's samples). Nothing ships until
+    // a table survives a lattice it was not built on.
     expect(atlas).toBeUndefined();
   });
 
-  it.fails('keeps at least one satellite in view everywhere in each bin', { timeout: 900_000 }, () => {
+  it.fails('keeps at least one satellite in view on a different lattice', { timeout: 900_000 }, () => {
     if (atlas === undefined) {
       throw new Error('no atlas table');
     }

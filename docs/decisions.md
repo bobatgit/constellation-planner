@@ -466,4 +466,6 @@ Three tables were built and all three were withdrawn after failing an independen
 - **Phasing is not incidental.** 48 satellites in 6 planes reaches one in view at `F = 5` while `F = 0…4` reach zero on the same points and times. A criterion-derived row must therefore name the phasing it assumes, or it describes a constellation nobody flies.
 - **The inequality is necessary, not sufficient.** 24 satellites in 4 planes and 36 in 4 planes reach zero in view at bin 45 for *every* phasing tested, so satisfying the bound does not by itself produce coverage at mid-latitudes.
 
+**Fourth attempt (same day):** searching both the phasing and the half-angle against a five degree lattice produced twelve rows that passed that lattice, and three of them still failed a coarse lattice at intermediate latitudes. A lattice-verified promise that fails a different lattice is not a promise worth publishing.
+
 **Consequence:** P2-8 stays open, `atlas-verify.test.ts` refuses to let any table ship, and the builder arithmetic in `atlas-polar.ts` is kept because a correct derivation would reuse it. The verifier records all three failures so they cannot be quietly forgotten.
