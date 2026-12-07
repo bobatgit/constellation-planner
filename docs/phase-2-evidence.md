@@ -56,6 +56,20 @@ Corrections along the way: the PRD fixture ownership clash (`4dc1f73`), the dupl
 | The first atlas table was withdrawn after it failed its own verification | Fifty of fifty rows promised coverage a denser sampler could not reproduce, because the builder decided them on 12 points and four instants; the artefact is deleted and the verifier stays as the guard against publishing another one |
 | Property runs use a fixed seed | A CI failure that no local run could reproduce is not a test, it is a lottery; seed 20261206 makes every run identical and reproducible |
 
+## Exit checklist audit
+
+Checked against `docs/phase-2-plan.md` section 10, item by item. A checklist that is not checked is a claim nobody made.
+
+| # | Item | State |
+| --- | --- | --- |
+| 1 | P2-1 to P2-11 pass with evidence | **Not met**: 8 pass; P2-5, P2-8 and P2-10 are open |
+| 2 | PRD 15.3 geometry values in `fixtures/geometry/golden-geometry.json` and matched | **Conflict, not a failure**: that file belongs to the Phase 0 generator and is compared byte for byte by `check-fixtures.mjs`. The Phase 2 values live in `fixtures/geometry/coverage-golden.json` and are matched to 10⁻⁶. Either the plan wording or the file name must change; the values themselves are covered |
+| 3 | The atlas table loads through `packages/tables` and passes its checksum | **Not met**: four tables were built and withdrawn, so there is no table to load |
+| 4 | `pnpm verify` green; engine purity holds | Met |
+| 5 | Nightly Orekit job green, quoted here | **Not met**: no Orekit harness exists |
+| 6 | `docs/decisions.md` records D29 to D32 | Met, with D63 and D64 added |
+| 7 | Phase 3 plan reviewed before Phase 3 starts | Partial: the plan exists and both plans went through the same review as Phase 1's; Phase 3 has not started |
+
 ## Remaining work in this phase
 
 | Work | Gate it closes |
