@@ -105,3 +105,5 @@ export {
   targetLatitudeExtent,
 } from './solver/candidates';
 export type { Candidate, CandidateMetrics, CandidateWeights, TradeoffSet } from './solver/candidates';
+export { adviceRuleIds, advise } from './solver/advice';
+export type { AdviceCard, AdviceContext, CardKind } from './solver/advice';
