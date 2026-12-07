@@ -69,7 +69,7 @@ function geoLatitudeLimit(minElevationDeg: number): number {
  * @param minElevationDeg elevation mask
  * @returns seconds
  */
-function longestPassS(altitudeKm: number, minElevationDeg: number): number {
+export function longestPassS(altitudeKm: number, minElevationDeg: number): number {
   const halfAngle = centralHalfAngleDeg(altitudeKm, minElevationDeg);
   const period = orbitalPeriodS(altitudeKm);
   return (2 * halfAngle / 360) * period;
@@ -337,7 +337,7 @@ const RULES: Rule[] = [
   },
   {
     id: 'C08',
-    apply: (draft, overrides) => {
+    apply: (draft, overrides, warnings) => {
       if (draft.coverage.mode !== 'windows') {
         return;
       }
@@ -345,11 +345,31 @@ const RULES: Rule[] = [
       if (altitude === undefined) {
         return;
       }
-      const longest = longestPassS(altitude, draft.minElevationDeg ?? 10) / 60;
+      const mask = draft.minElevationDeg ?? 10;
+      const longest = longestPassS(altitude, mask) / 60;
       if (draft.coverage.minContactMin <= longest) {
         return;
       }
-      const raised = Math.min(35_786, Math.round(altitude * (draft.coverage.minContactMin / longest)));
+      // Solve for the altitude whose longest pass meets the request, by bisection.
+      // A proportional raise was tried first and does not reach the requested
+      // contact, because the pass duration is not linear in altitude.
+      let low = altitude;
+      let high = 35_786;
+      if (longestPassS(high, mask) / 60 < draft.coverage.minContactMin) {
+        warnings.push(
+          'The requested contact time exceeds the longest possible pass even at geostationary altitude; shorten it.',
+        );
+        return;
+      }
+      for (let step = 0; step < 60; step += 1) {
+        const middle = (low + high) / 2;
+        if (longestPassS(middle, mask) / 60 >= draft.coverage.minContactMin) {
+          high = middle;
+        } else {
+          low = middle;
+        }
+      }
+      const raised = Math.ceil(high);
       override(overrides, {
         ruleId: 'C08',
         input: 'orbit.altitudeKm',

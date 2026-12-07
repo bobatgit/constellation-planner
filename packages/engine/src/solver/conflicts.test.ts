@@ -1,6 +1,6 @@
 import type { ProjectInputs } from '@cp/schema';
 import { describe, expect, it } from 'vitest';
-import { resolveConflicts, ruleIds } from './conflicts';
+import { longestPassS, resolveConflicts, ruleIds } from './conflicts';
 
 /**
  * Gate P3-1: every conflict rule fires on its own fixture with the expected
@@ -195,5 +195,23 @@ describe('P3-1: reordering the ranking flips the outcome', () => {
     expect(result.overrides.some((item) => item.ruleId === 'C07')).toBe(false);
     expect(result.warnings.join(' ')).toContain('rain model');
     expect(result.inputs.comms?.availabilityPct).toBe(99.95);
+  });
+});
+
+describe('C08 reaches the requested contact time, not near it', () => {
+  it('raises the altitude until the longest pass is long enough', () => {
+    const inputs = {
+      ...base(),
+      coverage: { mode: 'windows' as const, maxGapMin: 30, minContactMin: 30 },
+      orbit: { class: 'LEO' as const, altitudeKm: 400 },
+      minElevationDeg: 10,
+    };
+    const result = resolveConflicts(inputs);
+    const raised = result.inputs.orbit.altitudeKm as number;
+    expect(raised).toBeGreaterThan(400);
+    // The pass at the raised altitude must meet the request, which the earlier
+    // proportional raise did not guarantee.
+    const seconds = longestPassS(raised, 10);
+    expect(seconds / 60).toBeGreaterThanOrEqual(30);
   });
 });
