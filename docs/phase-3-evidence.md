@@ -49,6 +49,25 @@ Recorded 6 December 2026. Companion to `docs/phase-3-plan.md`. Rows marked parti
 | The layer hook reports failures instead of swallowing them | A caught error looked exactly like empty data, which cost a debugging cycle in the browser test |
 | The engine's `SolverOptions` and `SolverResult` are named apart from the client contract | Phase 0 already exports `SolveOptions` and `SolveResult`, and the collision was a compile error rather than a design choice |
 
+## Review
+
+A `reviewer` pass ran over the Phase 3 code. It returned three blocking and seven important findings. The blocking ones are fixed; the important ones are open and named here rather than left implicit.
+
+| # | Finding | Severity | Status |
+| --- | --- | --- | --- |
+| 1 | Tier 2 read "verified" when nothing was in view, because `Math.max(1, shortfall)` floored the implied count at the Tier 1 value; with one in view, "differs" was unreachable | Blocking | **Fixed** in `e0379ed`: zero in view is a disagreement, windows mode is judged on the gap, and the floor is gone |
+| 2 | The conflict engine never read `decision.ranking`, so PRD 5.3 and D34 were unimplemented and "prefer my input" changed nothing | Blocking | **Fixed** in `6fea2aa`: C07 asks the ranking which input yields, and two tests flip the outcome with opposite rankings |
+| 3 | Candidates came from a fixed six-entry table, so a typed altitude, class or locked layout changed nothing | Blocking | **Fixed** in `23a2031`: options derive from the inputs and a locked split is offered exactly |
+| 4 | C10 reclassifies an altitude under 300 km to GEO | Important | **Open**: the inference must fall back to LEO below 300 km |
+| 5 | C08's altitude raise does not achieve the requested contact time | Important | **Open**: the raise is proportional rather than solved, so a long contact can still fail after the override |
+| 6 | C13 cannot fire for a solver-derived design; C06 changes the link type for every target rather than the one without a gateway | Important | **Partly fixed**: C07's no-op override was removed with finding 2, the other two remain |
+| 7 | Advisor cards are ranked in incomparable units, five triggers are approximations, and the Apply preview with sensitivities from D36 does not exist | Important | **Open** |
+| 8 | The heatmap uses a red to green ramp, which is unreadable for red-green colour blindness; the "footprints" are centred on targets rather than satellites; several W3.8 layers are missing; the hook runs a Tier 2 pass on the main thread without debounce | Important | **Open** |
+| 9 | Solver output shapes do not fit the PRD 11 results format, and the app calls the solver directly rather than through `EngineClient` (D12) | Important | **Open** |
+| 10 | Four gate tests pass for the wrong reason, and the results panels are missing | Important | **Partially checked**: the two Tier 2 tests now assert the verdict's own tolerance and an uncovered case, so finding 1's test blindness is closed; the rest stands |
+
+**What this means for the phase:** P3-1 to P3-5, P3-7 and P3-8 rest on tests that survived the review; P3-6 and P3-9 were already partial; and findings 4 to 10 need work before the phase can honestly close.
+
 ## Remaining work in this phase
 
 | Work | Gate it closes |
