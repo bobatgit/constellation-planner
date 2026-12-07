@@ -24,7 +24,9 @@ export interface SseFrame {
  */
 export function splitSse(buffer: string): { frames: SseFrame[]; rest: string } {
   const frames: SseFrame[] = [];
-  let rest = buffer;
+  // The grammar allows CRLF separators, and some servers send them by default; a buffer that only
+  // splits on LF would hold the whole stream and report a clean stop with no text.
+  let rest = buffer.split('\r\n').join('\n');
   for (;;) {
     const boundary = rest.indexOf('\n\n');
     if (boundary < 0) {
@@ -63,11 +65,6 @@ function frameOf(block: string): SseFrame | undefined {
   return event === undefined ? { data: data.join('\n') } : { event, data: data.join('\n') };
 }
 
-/**
- * Whether a frame is the provider's end marker.
- * @param frame the frame
- * @returns true for the `[DONE]` sentinel OpenAI-compatible servers send
- */
 export function isDoneFrame(frame: SseFrame): boolean {
   return frame.data.trim() === '[DONE]';
 }

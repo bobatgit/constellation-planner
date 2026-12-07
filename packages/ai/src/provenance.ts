@@ -116,23 +116,30 @@ export function checkProvenance(text: string, fields: readonly EngineField[]): P
       claims.push({ text: match[0].trim(), value, ok: true, reason: 'not a claim: no engine dimension' });
       continue;
     }
-    const field = fields.find((entry) => entry.dimension === dimension);
-    if (field === undefined) {
+    const candidates = fields.filter((entry) => entry.dimension === dimension);
+    if (candidates.length === 0) {
       // The dimension exists in prose but the engine never produced it in this context.
       claims.push({ text: match[0].trim(), value, dimension, ok: true, reason: 'not a claim: no engine field of this dimension' });
       continue;
     }
-    if (withinOnePercent(value, field.value)) {
-      claims.push({ text: match[0].trim(), value, dimension, matchedPath: field.path, ok: true });
+    // Any field of the dimension may be the one the sentence is about: "66 satellites in 6 planes"
+    // cites two counts, and taking the first would call the second a lie. The claim is accepted if
+    // it agrees with any of them, and only then is the nearest reported as the disagreement.
+    const agreeing = candidates.find((entry) => withinOnePercent(value, entry.value));
+    if (agreeing !== undefined) {
+      claims.push({ text: match[0].trim(), value, dimension, matchedPath: agreeing.path, ok: true });
       continue;
     }
+    const nearest = candidates.reduce((best, entry) =>
+      Math.abs(entry.value - value) < Math.abs(best.value - value) ? entry : best,
+    );
     claims.push({
       text: match[0].trim(),
       value,
       dimension,
-      matchedPath: field.path,
+      matchedPath: nearest.path,
       ok: false,
-      reason: `engine says ${field.value} for ${field.path}`,
+      reason: `engine says ${nearest.value} for ${nearest.path}`,
     });
   }
   return { claims, flagged: claims.filter((claim) => !claim.ok) };

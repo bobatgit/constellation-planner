@@ -122,3 +122,25 @@ describe('P7-5: fifty seeded wrong numbers are all flagged', () => {
     }
   });
 });
+
+describe('P7-5: two fields of one dimension do not create a false claim', () => {
+  const counts = [
+    { path: 'design.totalSatellites', dimension: 'count' as const, value: 66 },
+    { path: 'design.planes', dimension: 'count' as const, value: 6 },
+  ];
+
+  it('accepts a sentence citing both counts', () => {
+    const report = checkProvenance('The design has 66 satellites in 6 planes.', counts);
+    expect(report.flagged).toEqual([]);
+  });
+
+  it('still flags a count that matches neither', () => {
+    const report = checkProvenance('The design has 200 satellites.', counts);
+    expect(report.flagged).toHaveLength(1);
+  });
+
+  it('reports the nearest field in the reason', () => {
+    const report = checkProvenance('The design has 50 satellites.', counts);
+    expect(report.flagged[0]?.matchedPath).toBe('design.totalSatellites');
+  });
+});

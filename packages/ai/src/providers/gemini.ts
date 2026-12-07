@@ -48,7 +48,13 @@ export function toGeminiContents(messages: readonly ChatMessage[]): {
     if (message.role === 'tool') {
       contents.push({
         role: 'user',
-        parts: [{ functionResponse: { name: message.toolCallId ?? '', response: { content: message.content } } }],
+        parts: [
+          {
+            // Gemini matches a function response by the declared function name; the call id means
+            // nothing to it, so the name travels with the transcript and the id is only a fallback.
+            functionResponse: { name: message.toolName ?? message.toolCallId ?? '', response: { content: message.content } },
+          },
+        ],
       });
       continue;
     }

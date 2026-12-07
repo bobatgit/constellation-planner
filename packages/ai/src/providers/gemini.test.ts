@@ -149,3 +149,15 @@ describe('Gemini adapter: failures and shape', () => {
     expect(contents).toEqual([{ role: 'user', parts: [{ text: 'hi' }] }]);
   });
 });
+
+describe('Gemini transcript: tool results', () => {
+  it('answers a tool result by the function name, not by the call id', () => {
+    const { contents } = toGeminiContents([
+      { role: 'user', content: 'cover the North Sea' },
+      { role: 'assistant', content: '', toolCalls: [{ id: 'call-9', name: 'set_field', args: { a: 1 } }] },
+      { role: 'tool', content: 'ok', toolCallId: 'call-9', toolName: 'set_field' },
+    ]);
+    const last = contents.at(-1) as { parts: Array<{ functionResponse: { name: string } }> };
+    expect(last.parts[0]?.functionResponse.name).toBe('set_field');
+  });
+});

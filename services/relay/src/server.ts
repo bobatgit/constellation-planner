@@ -71,7 +71,9 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
     disableRequestLogging: true,
     logger: {
       level: process.env['LOG_LEVEL'] ?? 'info',
-      redact: ['req.headers.authorization', 'req.headers["x-api-key"]'],
+      // The key a caller supplies arrives in x-provider-key, so that is the header the logger must
+      // redact; the other two are dropped by the proxy and never reach a log.
+      redact: ['req.headers.authorization', 'req.headers["x-api-key"]', 'req.headers["x-provider-key"]'],
     },
   });
 
@@ -103,6 +105,11 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
       }
     }
 
+    // The limit is for the API: a map tile or a JavaScript chunk is not a request a client makes
+    // as a choice, and a 429 on one is a broken page rather than a throttled caller.
+    if (!request.url.startsWith('/api/')) {
+      return;
+    }
     const decision = limiter.take(request.ip, Date.now());
     void reply.header('x-ratelimit-remaining', String(decision.remaining));
     if (!decision.allowed) {

@@ -80,3 +80,20 @@ describe('checking a proposed patch', () => {
     expect(checkPatch('set everything to GEO').ok).toBe(false);
   });
 });
+
+describe('the patch guard refuses fields the schema would strip', () => {
+  it('refuses a typo in a nested field', () => {
+    const check = checkPatch({ orbit: { altitudeKM: 700 } });
+    expect(check.ok).toBe(false);
+    expect(check.problems.join(' ')).toMatch(/orbit\.altitudeKM/);
+  });
+
+  it('refuses a typo two levels down', () => {
+    const check = checkPatch({ comms: { throughput: { bpsPerSecond: 1 } } });
+    expect(check.ok).toBe(false);
+  });
+
+  it('still accepts a real nested field', () => {
+    expect(checkPatch({ comms: { throughput: { basis: 'total', bps: 1_000 } } }).ok).toBe(true);
+  });
+});

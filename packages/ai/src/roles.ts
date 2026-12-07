@@ -125,20 +125,56 @@ export interface PatchCheck {
 }
 
 /**
+ * Collect the dotted paths a value sets.
+ *
+ * Zod strips an unknown key rather than refusing it by default, so a hallucinated field such as
+ * `orbit.altitudeKM` would otherwise parse to `{ orbit: {} }` and pass the guard while changing
+ * nothing. Comparing what was offered with what the schema kept catches that at any depth, which is
+ * why the check does not rely on every nested object being strict.
+ * @param value the value to walk
+ * @param prefix the path so far
+ * @returns every leaf path, in insertion order
+ */
+export function setPaths(value: unknown, prefix = ''): string[] {
+  if (value === null || typeof value !== 'object') {
+    return [prefix];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => setPaths(item, `${prefix}[${index}]`));
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0) {
+    return [prefix];
+  }
+  return entries.flatMap(([key, item]) => setPaths(item, prefix === '' ? key : `${prefix}.${key}`));
+}
+
+/**
  * Check a proposed patch against the project schema.
  *
  * The check is on the fields the patch sets, so a partial patch is valid: the point is to refuse a
- * patch that would write a value the rest of the application cannot use.
+ * patch that would write a value the rest of the application cannot use, and to refuse one that
+ * names a field the application does not have.
  * @param patch the proposed change
  * @returns whether it is acceptable, and why not when it is not
  */
 export function checkPatch(patch: unknown): PatchCheck {
   const parsed = PartialInputsSchema.safeParse(patch);
-  if (parsed.success) {
-    return { ok: true, problems: [] };
+  if (!parsed.success) {
+    return {
+      ok: false,
+      problems: parsed.error.issues.map(
+        (issue: { path: PropertyKey[]; message: string }) => `${issue.path.join('.') || '(root)'}: ${issue.message}`,
+      ),
+    };
   }
-  return {
-    ok: false,
-    problems: parsed.error.issues.map((issue: { path: PropertyKey[]; message: string }) => `${issue.path.join('.') || '(root)'}: ${issue.message}`),
-  };
+  const kept = new Set(setPaths(parsed.data));
+  const dropped = setPaths(patch).filter((path) => !kept.has(path));
+  if (dropped.length > 0) {
+    return {
+      ok: false,
+      problems: dropped.map((path) => `${path}: not a field the application recognises`),
+    };
+  }
+  return { ok: true, problems: [] };
 }

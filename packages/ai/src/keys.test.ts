@@ -103,3 +103,22 @@ describe('the warning', () => {
     expect(REMEMBER_WARNING).toMatch(/browser profile/i);
   });
 });
+
+describe('state survives a reload', () => {
+  it('reports a remembered key after a fresh store is built over the same storage', () => {
+    const storage = fakeStorage();
+    createKeyStore(storage).set('openai', 'sk-test', true);
+    const afterReload = createKeyStore(storage);
+    expect(afterReload.isRemembered('openai')).toBe(true);
+    expect(afterReload.get('openai')).toBe('sk-test');
+  });
+
+  it('erases a key remembered before a reload when the next one is not remembered', () => {
+    const storage = fakeStorage();
+    createKeyStore(storage).set('openai', 'first', true);
+    const afterReload = createKeyStore(storage);
+    afterReload.set('openai', 'second');
+    expect(storage.erased).toContain('openai');
+    expect(afterReload.isRemembered('openai')).toBe(false);
+  });
+});

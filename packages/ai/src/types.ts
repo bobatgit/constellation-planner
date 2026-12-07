@@ -46,6 +46,8 @@ export interface ChatMessage {
   toolCalls?: ToolCall[];
   /** For a tool message, the call it answers. */
   toolCallId?: string;
+  /** For a tool message, the function that was called; Gemini needs the name, not the id. */
+  toolName?: string;
 }
 
 /** One request. */

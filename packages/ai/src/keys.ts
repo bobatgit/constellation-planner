@@ -48,14 +48,15 @@ export interface KeyStore {
  */
 export function createKeyStore(storage?: KeyStorage): KeyStore {
   const memory = new Map<string, string>();
-  const remembered = new Set<string>();
+  // Whether a key is remembered is read from storage rather than kept beside it: a set that lives in
+  // memory is empty after a reload, and the erasure rule would then leave a stored key behind.
+  const isStored = (provider: string): boolean => storage?.read(provider) !== undefined;
 
   return {
     get: (provider) => memory.get(provider) ?? storage?.read(provider),
     set: (provider, key, shouldRemember = false) => {
       if (key.trim() === '') {
         memory.delete(provider);
-        remembered.delete(provider);
         storage?.erase(provider);
         return;
       }
@@ -65,21 +66,18 @@ export function createKeyStore(storage?: KeyStorage): KeyStore {
           throw new Error('This build cannot remember a key on the device');
         }
         storage.write(provider, key);
-        remembered.add(provider);
         return;
       }
-      // Choosing not to remember also removes a previously remembered key: the setting is a
-      // statement about this key, not about the one it replaced.
-      if (remembered.has(provider)) {
+      // Choosing not to remember also removes a previously remembered key, including one stored
+      // before this page loaded: the setting is a statement about this key, not the one it replaced.
+      if (isStored(provider)) {
         storage?.erase(provider);
-        remembered.delete(provider);
       }
     },
     forget: (provider) => {
       memory.delete(provider);
-      remembered.delete(provider);
       storage?.erase(provider);
     },
-    isRemembered: (provider) => remembered.has(provider),
+    isRemembered: (provider) => isStored(provider),
   };
 }

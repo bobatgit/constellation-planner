@@ -165,3 +165,18 @@ describe('header construction', () => {
     expect(values).toEqual(['Bearer k']);
   });
 });
+
+describe('provider lookup', () => {
+  test('refuses a prototype member named in the path', async () => {
+    const { fetchImpl } = recordingFetch();
+    app = Fastify({ logger: false });
+    registerLlmProxy(app, config(fetchImpl));
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/llm/toString/model',
+      headers: { [KEY_HEADER]: 'k' },
+      payload: {},
+    });
+    expect(response.statusCode).toBe(404);
+  });
+});

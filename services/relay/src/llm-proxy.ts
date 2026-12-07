@@ -70,7 +70,9 @@ export function registerLlmProxy(app: FastifyInstance, config: LlmProxyConfig): 
     if (providerName === undefined || params.model === undefined) {
       return reply.code(404).send({ error: 'unknown provider' });
     }
-    const endpoint = config.providers[providerName];
+    // A plain object lookup would answer for `toString` or `__proto__`, which a client can put in the
+    // path. Only an own property is a provider.
+    const endpoint = Object.hasOwn(config.providers, providerName) ? config.providers[providerName] : undefined;
     if (endpoint === undefined) {
       return reply.code(404).send({ error: 'unknown provider' });
     }

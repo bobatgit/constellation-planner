@@ -157,3 +157,18 @@ describe('Anthropic transcript shape', () => {
     expect(messages[2]).toMatchObject({ role: 'user' });
   });
 });
+
+describe('Anthropic transcript: parallel tool results', () => {
+  it('puts two tool results in one user turn', () => {
+    const { messages } = toAnthropicMessages([
+      { role: 'user', content: 'go' },
+      { role: 'assistant', content: '', toolCalls: [{ id: 'a', name: 'n', args: {} }, { id: 'b', name: 'm', args: {} }] },
+      { role: 'tool', content: 'one', toolCallId: 'a' },
+      { role: 'tool', content: 'two', toolCallId: 'b' },
+    ]);
+    const userTurns = messages.filter((message) => message['role'] === 'user');
+    expect(userTurns).toHaveLength(2);
+    const results = userTurns[1]?.['content'] as unknown[];
+    expect(results).toHaveLength(2);
+  });
+});

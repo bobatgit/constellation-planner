@@ -55,10 +55,15 @@ export function toAnthropicMessages(messages: readonly ChatMessage[]): {
       continue;
     }
     if (message.role === 'tool') {
-      wire.push({
-        role: 'user',
-        content: [{ type: 'tool_result', tool_use_id: message.toolCallId ?? '', content: message.content }],
-      });
+      // Two results from one parallel call must arrive together: the Messages API rejects two
+      // consecutive user turns, so the blocks accumulate into the turn that is already open.
+      const block = { type: 'tool_result', tool_use_id: message.toolCallId ?? '', content: message.content };
+      const open = wire.at(-1);
+      if (open !== undefined && open['role'] === 'user' && Array.isArray(open['content'])) {
+        (open['content'] as unknown[]).push(block);
+        continue;
+      }
+      wire.push({ role: 'user', content: [block] });
       continue;
     }
     if (message.role === 'assistant' && message.toolCalls !== undefined && message.toolCalls.length > 0) {

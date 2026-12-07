@@ -40,3 +40,10 @@ describe('frame contents', () => {
     expect(parseFrameJson({ data: 'not json' })).toBeUndefined();
   });
 });
+
+describe('CRLF frames', () => {
+  it('splits frames separated by CRLF', () => {
+    const { frames } = splitSse('data: {"a":1}\r\n\r\ndata: {"b":2}\r\n\r\n');
+    expect(frames.map((frame) => frame.data)).toEqual(['{"a":1}', '{"b":2}']);
+  });
+});

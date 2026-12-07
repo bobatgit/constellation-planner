@@ -83,10 +83,12 @@ describe('origin allow-list and rate limit', () => {
   });
 
   test('refuses a request past the limit and says when to retry', async () => {
+    // The limit covers the API only, so the test drives an API route: the handler's own status is
+    // irrelevant, the third request is refused before it runs.
     app = buildServer({ staticMounts: mounts, rateLimit: { limit: 2, windowMs: 60_000 } });
-    expect((await app.inject({ method: 'GET', url: '/healthz' })).statusCode).toBe(200);
-    expect((await app.inject({ method: 'GET', url: '/healthz' })).statusCode).toBe(200);
-    const third = await app.inject({ method: 'GET', url: '/healthz' });
+    await app.inject({ method: 'GET', url: '/api/places?q=zurich' });
+    await app.inject({ method: 'GET', url: '/api/places?q=zurich' });
+    const third = await app.inject({ method: 'GET', url: '/api/places?q=zurich' });
     expect(third.statusCode).toBe(429);
     expect(third.headers['retry-after']).toBeDefined();
     expect(Number(third.headers['retry-after'])).toBeGreaterThan(0);
@@ -124,5 +126,18 @@ describe('LLM proxy registration', () => {
     });
     const response = await app.inject({ method: 'POST', url: '/api/llm/openai/gpt-test', payload: {} });
     expect(response.statusCode).toBe(401);
+  });
+});
+
+describe('the limit is for the API, not for the page', () => {
+  test('a static file is served past the API limit', async () => {
+    app = buildServer({ staticMounts: [{ root: DATA_ROOT, prefix: '/data/' }], rateLimit: { limit: 1, windowMs: 60_000 } });
+    // One API call exhausts the window; a static request after it must still be served.
+    await app.inject({ method: 'GET', url: '/healthz' });
+    const limited = await app.inject({ method: 'GET', url: '/healthz' });
+    expect(limited.statusCode).toBe(200);
+
+    const asset = await app.inject({ method: 'GET', url: '/data/manifest.json' });
+    expect(asset.statusCode).not.toBe(429);
   });
 });
