@@ -1,3 +1,5 @@
+import { ResultsPanel } from '../results/ResultsPanel';
+
 const RESULT_TABS = [
   'Coverage',
   'Link',
@@ -10,21 +12,14 @@ const RESULT_TABS = [
 ] as const;
 
 /**
- * Right results panel. The recommended design card and the trade-off table
- * arrive in Phase 3; the tab list is shown so the layout matches PRD 9.1.
+ * Right results panel: the recommended design with its badge, overrides and
+ * advice, then the tab list from PRD section 9.1 so the layout is settled.
+ * @returns the panel
  */
 export function RightPanel() {
   return (
     <aside className="panel panel--right" aria-label="Results" data-testid="right-panel">
-      <section className="design-card" aria-labelledby="recommended-heading">
-        <h2 className="panel__title" id="recommended-heading">
-          Recommended design
-        </h2>
-        <p className="design-card__empty">
-          Add a target and a coverage type. A design appears within a second, marked
-          Estimated until the simulation check confirms it.
-        </p>
-      </section>
+      <ResultsPanel />
 
       <nav className="result-tabs" aria-label="Result sections">
         <ul className="result-tabs__list">

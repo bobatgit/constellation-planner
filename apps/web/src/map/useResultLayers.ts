@@ -1,7 +1,7 @@
-import { LocalEngineClient } from '@cp/engine';
 import type { ProjectInputs } from '@cp/schema';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { useEffect } from 'react';
+import { engineClient as client } from '../engine/client';
 import { coverageCollection, serviceAreaCollection } from './layers';
 
 /**
@@ -13,10 +13,6 @@ import { coverageCollection, serviceAreaCollection } from './layers';
  * The heatmap uses the per-point statistics the Tier 2 check already computed,
  * so it never shows a cell without a measurement behind it.
  */
-
-// D12: the app reaches the engine only through the client. One instance per page,
-// so its generation counter is the single source of staleness.
-const client = new LocalEngineClient(() => new Date().toISOString());
 
 const FOOTPRINTS = 'result-serviceAreas';
 const COVERAGE = 'result-coverage';

@@ -1,0 +1,118 @@
+import type { LocalSolveResult } from '@cp/engine';
+import { useEffect, useState } from 'react';
+import { engineClient } from '../engine/client';
+import { useProject } from '../state/provider';
+import './results.css';
+
+/**
+ * Results panel, PRD sections 5.5 and 9.3.
+ *
+ * The badge says Estimated until Tier 2 confirms the recommendation, and Differs
+ * when it does not. Nothing here recomputes anything: the panel renders what the
+ * engine client returned, and the map paints the same result.
+ */
+
+/** What the panel shows, derived from one solve. */
+export interface ResultSummary {
+  badge: 'No design' | 'Estimated' | 'Verified' | 'Differs';
+  headline: string;
+  satellites: string;
+  overrides: string[];
+}
+
+/**
+ * Turn a solve result into the panel's text.
+ * @param result the client result
+ * @param verification the verdict, when Tier 2 has run
+ * @returns the summary
+ */
+export function summarise(
+  result: Pick<LocalSolveResult, 'readiness' | 'candidates' | 'recommendedId'>,
+  verification: 'pending' | 'verified' | 'differs',
+): ResultSummary {
+  const recommended = result.candidates.find((candidate) => candidate.id === result.recommendedId);
+  if (recommended === undefined) {
+    return {
+      badge: 'No design',
+      headline: `Readiness ${result.readiness.level}: ${result.readiness.next?.message ?? 'no design yet'}`,
+      satellites: '—',
+      overrides: [],
+    };
+  }
+  const badge = verification === 'verified' ? 'Verified' : verification === 'differs' ? 'Differs' : 'Estimated';
+  return {
+    badge,
+    headline: `${recommended.orbitClass} at ${Math.round(recommended.altitudeKm)} km, ${Math.round(recommended.inclinationDeg)}°`,
+    satellites: `${recommended.planes} × ${recommended.perPlane} = ${recommended.totalSatellites} satellites`,
+    overrides: [],
+  };
+}
+
+/**
+ * The results panel.
+ * @returns the panel
+ */
+export function ResultsPanel() {
+  const inputs = useProject((state) => state.project.inputs);
+  const [result, setResult] = useState<LocalSolveResult>();
+  const [verdict, setVerdict] = useState<'pending' | 'verified' | 'differs'>('pending');
+
+  useEffect(() => {
+    let current = true;
+    void engineClient.solve(inputs).then((solved) => {
+      // A superseded solve must not paint, whichever panel asked for it.
+      if (!current || engineClient.currentGeneration() !== solved.generation) {
+        return;
+      }
+      setResult(solved);
+      setVerdict('pending');
+      void engineClient.verify(solved).then((report) => {
+        if (current && engineClient.currentGeneration() === solved.generation) {
+          setVerdict(report.status === 'pending' ? 'pending' : report.status);
+        }
+      });
+    });
+    return () => {
+      current = false;
+    };
+  }, [inputs]);
+
+  const summary = summarise(result ?? { readiness: { level: 'R0', next: undefined }, candidates: [], recommendedId: '' }, verdict);
+
+  return (
+    <section className="results" aria-labelledby="results-heading" data-testid="results-panel">
+      <h2 className="panel__title" id="results-heading">
+        Result
+      </h2>
+      <p className={`results__badge results__badge--${summary.badge.toLowerCase().replace(' ', '-')}`} data-testid="result-badge">
+        {summary.badge}
+      </p>
+      <p className="results__headline" data-testid="result-headline">
+        {summary.headline}
+      </p>
+      <p className="results__satellites" data-testid="result-satellites">
+        {summary.satellites}
+      </p>
+
+      {result === undefined || result.overrides.length === 0 ? null : (
+        <ul className="results__overrides" data-testid="result-overrides">
+          {result.overrides.map((item) => (
+            <li key={item.ruleId}>
+              <strong>{item.ruleId}</strong> {item.input}: {item.from} → {item.to}. {item.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {result === undefined || result.advice.length === 0 ? null : (
+        <ul className="results__advice" data-testid="result-advice">
+          {result.advice.slice(0, 3).map((card) => (
+            <li key={card.ruleId}>
+              <strong>{card.title}</strong> {card.detail}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
