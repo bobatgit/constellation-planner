@@ -6,10 +6,10 @@ import { useDrawing, type DrawTool } from '../draw/useDrawing';
 const MapView = lazy(() => import('../map/MapView').then((module) => ({ default: module.MapView })));
 import { useResultLayers } from '../map/useResultLayers';
 import { applyTargetDiff, useProject, useProjectApi } from '../state/provider';
+import { Scrubber } from '../time/Scrubber';
 
 /**
- * Centre area: the 2D map with its drawing toolbar, plus the inert time
- * scrubber that Phase 6 fills in.
+ * Centre area: the 2D map with its drawing toolbar and the shared time scrubber.
  * @returns the centre region
  */
 export function CentrePane() {
@@ -50,24 +50,7 @@ export function CentrePane() {
         canRedo={canRedo}
       />
 
-      <div className="scrubber">
-        <label className="scrubber__label" htmlFor="scrubber-time">
-          Time
-        </label>
-        <input
-          id="scrubber-time"
-          className="scrubber__input"
-          type="range"
-          min={0}
-          max={1440}
-          defaultValue={0}
-          disabled
-          aria-describedby="scrubber-hint"
-        />
-        <span id="scrubber-hint" className="scrubber__hint">
-          24 h span, available once a design exists
-        </span>
-      </div>
+      <Scrubber />
     </main>
   );
 }
