@@ -1,6 +1,10 @@
 import type { ProjectInputs } from '@cp/schema';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { useEffect } from 'react';
+import { debounce } from '../engine/debounce';
+
+/** Quiet period before a solve, PRD section 5.1. */
+const SOLVE_DEBOUNCE_MS = 150;
 import { createEngineClient } from '../engine/client';
 
 // This consumer's own client: its generation counter decides its own staleness.
@@ -33,7 +37,8 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
       return;
     }
 
-    void client.solve(inputs).then((result) => {
+    const scheduled = debounce(() => {
+      void client.solve(inputs).then((result) => {
       // A superseded solve must never paint: the generation is the ordering.
       if (client.currentGeneration() !== result.generation) {
         return;
@@ -112,8 +117,11 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
       }
     };
 
-    apply();
-    map.once('idle', apply);
+      apply();
+      map.once('idle', apply);
     });
+    }, SOLVE_DEBOUNCE_MS);
+    scheduled.run();
+    return scheduled.cancel;
   }, [map, inputs]);
 }

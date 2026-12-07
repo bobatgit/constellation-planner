@@ -1,5 +1,9 @@
 import type { LocalSolveResult } from '@cp/engine';
 import { useEffect, useState } from 'react';
+import { debounce } from '../engine/debounce';
+
+/** Quiet period before a solve, PRD section 5.1. */
+const SOLVE_DEBOUNCE_MS = 150;
 import { createEngineClient } from '../engine/client';
 import { useProject } from '../state/provider';
 import './results.css';
@@ -61,21 +65,25 @@ export function ResultsPanel() {
 
   useEffect(() => {
     let current = true;
-    void engineClient.solve(inputs).then((solved) => {
+    const scheduled = debounce(() => {
+      void engineClient.solve(inputs).then((solved) => {
       // A superseded solve must not paint, whichever panel asked for it.
       if (!current || engineClient.currentGeneration() !== solved.generation) {
         return;
       }
       setResult(solved);
       setVerdict('pending');
-      void engineClient.verify(solved).then((report) => {
-        if (current && engineClient.currentGeneration() === solved.generation) {
-          setVerdict(report.status === 'pending' ? 'pending' : report.status);
-        }
+        void engineClient.verify(solved).then((report) => {
+          if (current && engineClient.currentGeneration() === solved.generation) {
+            setVerdict(report.status === 'pending' ? 'pending' : report.status);
+          }
+        });
       });
-    });
+    }, SOLVE_DEBOUNCE_MS);
+    scheduled.run();
     return () => {
       current = false;
+      scheduled.cancel();
     };
   }, [inputs]);
 
