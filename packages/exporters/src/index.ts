@@ -47,3 +47,12 @@ export {
   type KmlPolygon,
   type Ring,
 } from './kmz';
+export {
+  fitAnimatedKml,
+  utf8Bytes,
+  writeAnimatedKml,
+  type AnimatedInput,
+  type AnimatedResult,
+  type AnimatedTrack,
+  type TrackSample,
+} from './kmz-animated';
