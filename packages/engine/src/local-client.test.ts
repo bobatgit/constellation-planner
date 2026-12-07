@@ -101,3 +101,23 @@ describe('a verifying client that never solved', () => {
     expect(report.status).not.toBe('pending');
   });
 });
+
+describe('P3-5: cancel drops a superseded design', () => {
+  it('answers pending for a verification issued after cancel', async () => {
+    const client = new LocalEngineClient(() => '2026-12-07T00:00:00.000Z');
+    const solved = await client.solve(design());
+    client.cancel();
+    // Cancel clears the design behind the badge, so a verification cannot resurrect it.
+    const report = await client.verify(solved);
+    expect(report.status).toBe('pending');
+  });
+
+  it('moves the generation so a stale result cannot match it', async () => {
+    const client = new LocalEngineClient(() => '2026-12-07T00:00:00.000Z');
+    const solved = await client.solve(design());
+    const before = client.currentGeneration();
+    client.cancel();
+    expect(client.currentGeneration()).toBeGreaterThan(before);
+    expect(solved.generation).toBeLessThan(client.currentGeneration());
+  });
+});

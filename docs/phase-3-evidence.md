@@ -238,3 +238,44 @@ Four changes were needed before the interactive path met its budget, and each wa
 | P3-6 budget | 1,000 ms |
 
 The first edit after load pays worker warm-up and is the slowest sample; the median is the figure that describes the app in use, and the test states that rather than taking the best sample. Timing runs inside the page, so Playwright's poll interval cannot inflate it. Parallel browser workers on one host inflate every sample, which is why the number is only meaningful with `--workers=1` or on a quiet runner.
+
+## Third review round, and the gate matrix as it actually stands
+
+A second reviewer pass read the HEAD state of every Phase 3 file. It found five blocking problems; all five are fixed, and the matrix below is its verdict plus the fixes.
+
+| Finding | What was wrong | Fixed |
+| --- | --- | --- |
+| B1 | The verify worker hosts its own engine client, which never solved, so every verification answered `pending` and the badge could never leave Estimated | Verify requests carry the inputs; a test verifies from a client that never solved |
+| B2 | The measured in-view ladder was built from target anchors, so region, polygon and corridor targets skipped it | The measurement comes from the evaluation grid; a polygon test fails on the old behaviour |
+| B3 | The advice delta rebuilt an identical set, so it was always zero and read "+0 satellites" | A delta appears only when the action moves the sweep |
+| B4 | P3-3's property test still allowed a single design | It requires three over the generated scenarios |
+| B5 | P3-7 was claimed with no user-facing path | Overrides carry "Prefer my input", advice cards carry Apply |
+
+Of the important findings, I1 is fixed: Tier 2 compared plane counts and now compares satellites, so a different split of the same count is not a disagreement. I2 to I6 and the minor items are recorded open below rather than fixed, each with what closes it.
+
+| Open finding | Why it matters | Closes when |
+| --- | --- | --- |
+| I2 | Tier 2 samples at most 120 grid points, and PRD 13.1 names 2,000 | The worker runs the full grid and the cost is measured |
+| I3 | Several tests still restate their definition: the windows verdict test, the frontier-length test, the local client's acceptance of `pending` | Each is replaced by a case that can fail |
+| I4 | The coarse pass coarsens the step but not the spacing, so W3.5's "spacing ×4" is unmet | The coarse pass uses a coarser grid too |
+| I5 | C05 resolves a link that "does not close" to the 2,000 km LEO edge, and returns early when the class is `auto` | A link model exists to confirm closure; auto-class inputs are inferred like C10 does |
+| I6 | The PRD 9.1 tabs are inert list items and only three of five advice cards render | Phase 9's interface work, or a decision to render all five |
+| Minor | C11 records an override when there are no targets; `requiredHalfAngleDeg` hardcodes 550 km and a ×4 factor; `ResultSummary.overrides` is dead | A cleanup pass with its own decision |
+
+### Gate matrix, corrected
+
+| Gate | Verdict | Evidence |
+| --- | --- | --- |
+| P3-1 | Pass | 14 conflict fixtures plus ranking flips for C05, C07, C08 and C11 |
+| P3-2 | Pass | Physics never relaxed, C10 by numbers, C04 clamps to the allocation, override fields asserted |
+| P3-3 | Pass | Property test requires 3 designs over 1,000 scenarios; GEO returns one design because a GEO has one geometry, and the test says so |
+| P3-4 | Pass in the engine and now reachable in the app | Tier 2 measures independently, compares satellites, and the design the engine sizes verifies over a day |
+| P3-5 | **Partial** | Cancellation is now tested: a verification after cancel answers pending and the generation moves. The latency half misses PRD 13.1's 100 ms p95: the browser median is 194 ms |
+| P3-6 | Pass | Median of three edits in-page: 194 ms against a 1,000 ms budget |
+| P3-7 | Pass | Engine `preferInput` plus the Prefer my input control on overrides and Apply on advice |
+| P3-8 | Pass | Ten advisor fixtures and 30 clean-design variants |
+| P3-9 | Structural pass, pixel half deferred | Layer counts asserted in the browser; no screenshot comparison exists |
+
+**Why P3-5 is recorded rather than claimed.** Its cancellation half is now tested and green. Its latency half is measured and misses: 194 ms against PRD 13.1's 100 ms p95, with the first edit after load slower still. Claiming the gate would repeat the mistake this phase has already made twice. The 194 ms figure passes P3-6's one-second budget, so the two PRD numbers do not agree with each other, which is itself recorded.
+
+**What closes P3-5's remaining half:** a measured p95 over at least twenty edits, taken on a reference machine from D19, with the worker warm. If it stays above 100 ms, the honest outcome is a decision that PRD 13.1's figure needs the worker model revisited, not a lower bound.
