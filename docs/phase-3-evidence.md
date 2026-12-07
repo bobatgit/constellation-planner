@@ -154,3 +154,16 @@ The six-row table is gone. The ladders, the inclination sets and the sun-synchro
 | A typed altitude no longer replaces every row | `enumerate.test.ts`, "honours a typed altitude and inclination" |
 
 **Still open:** the full 400-geometry ladder and the atlas set wait for the worker and for P2-8. GEO cannot reach three designs, and the test now says so rather than asserting a range the class cannot reach.
+
+## Finding 4 closed: the ranking decides in C05, C08 and C11 (D69)
+
+Five rules ignored `decision.ranking`; three had two real preferences to trade and now ask `givesWay`. C09 and C10 keep one option each because both of their options sit in a single ranking category, which is recorded rather than quietly left.
+
+| Claim | Test that proves it |
+| --- | --- |
+| C05 changes the orbit class when the orbit is ranked lower | `conflicts.test.ts`, "C05 changes the orbit class when the orbit is ranked lower" |
+| C05 raises the terminal class instead when that is ranked lower | `conflicts.test.ts`, "C05 raises the terminal class when the terminal is ranked lower" |
+| C08 raises the altitude when coverage is ranked higher, and warns when it is not | `conflicts.test.ts`, the two C08 ranking tests |
+| C11 fills demand only when demand is ranked lower | `conflicts.test.ts`, the two C11 ranking tests |
+
+**Found while testing:** C05's move to LEO left a MEO altitude behind and C10 reverted the class, so the override achieved nothing. C05 now moves the altitude to the LEO band edge as well and records both overrides.

@@ -546,3 +546,19 @@ Enumeration was a hand-written six-row table. A typed altitude replaced every ro
 **Consequences:**
 - LEO and MEO now offer 3 to 5 designs; GEO offers one, because a GEO has a single geometry and nothing to trade off. The test says that plainly instead of asserting a range the class cannot reach.
 - The full ladder and the full-price enumeration wait for the worker (P2-10, P3-6).
+
+## D69 — The ranking decides what gives way in C05, C08 and C11
+
+**Decided:** 7 December 2026. **By:** lead developer, from PRD 5.3.
+
+PRD 5.3 says the user's ranking decides which preference gives way when two conflict. Only C07 consulted it; five other rules forced a particular change regardless. Three of them have two real preferences to trade, and they now ask `givesWay`:
+
+| Rule | Options | Behaviour now |
+| --- | --- | --- |
+| C05 | Orbit class, or terminal class | The lower-ranked one changes; raising the terminal is now possible |
+| C08 | Raise the altitude, or shorten the minimum contact | The lower-ranked one changes; the other path emits a warning |
+| C11 | Fill per-target demand, or change the throughput basis | Demand is filled only when it is ranked lower; otherwise the rule warns, because the basis cannot be rewritten without a total the inputs do not carry |
+
+**Two rules stay unranked, and the reason is recorded:** C09 (the sun-synchronous toggle fixes the inclination) and C10 (an altitude outside its class range) each have both options inside one ranking category, so no ordering can separate them. They are consistency rules, not trade-offs.
+
+**A rule interaction found by the test:** C05 moving the class to LEO left a MEO altitude behind, and C10 immediately moved the class back, so the override achieved nothing. C05 now also brings the altitude into the LEO band, at the band edge, which is the smallest change that makes the pair feasible, and records that second override.

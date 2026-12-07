@@ -263,15 +263,45 @@ const RULES: Rule[] = [
       if (draft.terminal?.class !== 'handheld') {
         return;
       }
+      // PRD 5.3: the ranking decides which preference gives way. Changing the orbit
+      // class is one option, raising the terminal class is the other.
+      if (givesWay(draft, 'orbit.class', 'terminal.class') === 'orbit.class') {
+        override(overrides, {
+          ruleId: 'C05',
+          input: 'orbit.class',
+          from: draft.orbit.class ?? 'auto',
+          to: 'LEO',
+          reason: 'A handheld direct-to-device link does not close from this orbit class',
+          alternative: 'A larger terminal, or a larger satellite antenna shown as payload growth',
+        });
+        // Moving the class alone would be undone by C10, which keeps the altitude and
+        // the class consistent, so the altitude comes into the LEO band as well. The
+        // band edge is the smallest change that makes the pair feasible.
+        const altitudeKm = draft.orbit.altitudeKm;
+        if (altitudeKm !== undefined && (altitudeKm < 300 || altitudeKm > 2_000)) {
+          override(overrides, {
+            ruleId: 'C05',
+            input: 'orbit.altitudeKm',
+            from: String(altitudeKm),
+            to: '2000',
+            reason: 'The altitude must sit inside the LEO band once the class changes',
+            alternative: 'Keep the altitude and choose a larger terminal instead',
+          });
+          draft.orbit = { ...draft.orbit, class: 'LEO', altitudeKm: 2_000 };
+          return;
+        }
+        draft.orbit = { ...draft.orbit, class: 'LEO' };
+        return;
+      }
       override(overrides, {
         ruleId: 'C05',
-        input: 'orbit.class',
-        from: draft.orbit.class ?? 'auto',
-        to: 'LEO',
-        reason: 'A handheld direct-to-device link does not close from this orbit class',
-        alternative: 'A larger terminal, or a larger satellite antenna shown as payload growth',
+        input: 'terminal.class',
+        from: 'handheld',
+        to: 'portableFlatPanel',
+        reason: 'A handheld direct-to-device link does not close from this orbit class, and the terminal class is ranked lower',
+        alternative: 'Change the orbit class to LEO',
       });
-      draft.orbit = { ...draft.orbit, class: 'LEO' };
+      draft.terminal = { ...draft.terminal, class: 'portableFlatPanel' };
     },
   },
   {
@@ -371,6 +401,14 @@ const RULES: Rule[] = [
           low = middle;
         }
       }
+      // PRD 5.3: raising the altitude and shortening the contact are both
+      // preferences, so the ranking decides which one gives way.
+      if (givesWay(draft, 'orbit.altitudeKm', 'coverage.minContactMin') !== 'orbit.altitudeKm') {
+        warnings.push(
+          `Minimum contact of ${draft.coverage.minContactMin} min exceeds the longest pass of ${longest.toFixed(1)} min at this altitude, and the altitude is ranked higher, so shorten the contact.`,
+        );
+        return;
+      }
       const raised = Math.ceil(high);
       override(overrides, {
         ruleId: 'C08',
@@ -431,7 +469,7 @@ const RULES: Rule[] = [
   },
   {
     id: 'C11',
-    apply: (draft, overrides) => {
+    apply: (draft, overrides, warnings) => {
       const comms = draft.comms;
       if (comms?.throughput?.basis !== 'point') {
         return;
@@ -441,6 +479,15 @@ const RULES: Rule[] = [
         return;
       }
       const each = Math.round(comms.throughput.bps / Math.max(1, draft.targets.length));
+      // PRD 5.3: filling the missing demand and changing the throughput basis are
+      // both preferences. The basis cannot be rewritten without a total the inputs do
+      // not carry, so when it is ranked lower the rule warns instead of inventing one.
+      if (givesWay(draft, 'targets.demand', 'comms.throughput') !== 'targets.demand') {
+        warnings.push(
+          'Throughput is measured per point but per-point demand is missing, and the throughput is ranked higher, so change the basis to a total instead.',
+        );
+        return;
+      }
       override(overrides, {
         ruleId: 'C11',
         input: 'targets.demand',

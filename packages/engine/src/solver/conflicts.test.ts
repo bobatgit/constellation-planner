@@ -215,3 +215,79 @@ describe('C08 reaches the requested contact time, not near it', () => {
     expect(seconds / 60).toBeGreaterThanOrEqual(30);
   });
 });
+
+describe('P3-1: the ranking decides what gives way (PRD 5.3)', () => {
+  const ranking = (order: string[]): ProjectInputs['decision']['ranking'] =>
+    order as ProjectInputs['decision']['ranking'];
+
+  const defaultOrder = ['mustTargets', 'coverageType', 'throughput', 'terminalClass', 'orbitClass', 'frequency', 'shouldTargets'];
+  const orbitFirst = ['mustTargets', 'orbitClass', 'coverageType', 'throughput', 'terminalClass', 'frequency', 'shouldTargets'];
+
+  const d2d = (order: string[]): ProjectInputs => ({
+    ...withComms({ linkType: 'd2d' }),
+    orbit: { class: 'MEO', altitudeKm: 20_200 },
+    terminal: { class: 'handheld' },
+    decision: { ...base().decision, ranking: ranking(order) },
+  });
+
+  it('C05 changes the orbit class when the orbit is ranked lower', () => {
+    const result = resolveConflicts(d2d(defaultOrder));
+    expect(result.overrides.find((item) => item.ruleId === 'C05')?.input).toBe('orbit.class');
+    expect(result.inputs.orbit.class).toBe('LEO');
+    expect(result.inputs.terminal?.class).toBe('handheld');
+  });
+
+  it('C05 raises the terminal class when the terminal is ranked lower', () => {
+    const result = resolveConflicts(d2d(orbitFirst));
+    expect(result.overrides.find((item) => item.ruleId === 'C05')?.input).toBe('terminal.class');
+    expect(result.inputs.terminal?.class).toBe('portableFlatPanel');
+    expect(result.inputs.orbit.class).toBe('MEO');
+  });
+
+  const windows = (order: string[]): ProjectInputs => ({
+    ...base(),
+    coverage: { mode: 'windows', maxGapMin: 30, minContactMin: 40 },
+    orbit: { class: 'LEO', altitudeKm: 300 },
+    minElevationDeg: 10,
+    decision: { ...base().decision, ranking: ranking(order) },
+  });
+
+  it('C08 raises the altitude when the coverage type is ranked higher', () => {
+    const result = resolveConflicts(windows(defaultOrder));
+    const override = result.overrides.find((item) => item.ruleId === 'C08');
+    expect(override?.input).toBe('orbit.altitudeKm');
+    expect(result.inputs.orbit.altitudeKm ?? 0).toBeGreaterThan(300);
+  });
+
+  it('C08 warns instead when the altitude is ranked higher', () => {
+    const result = resolveConflicts(windows(orbitFirst));
+    expect(result.overrides.some((item) => item.ruleId === 'C08')).toBe(false);
+    expect(result.warnings.join(' ')).toMatch(/shorten the contact/i);
+  });
+});
+
+describe('P3-1: the ranking decides the demand-and-basis conflict too', () => {
+  const throughputPoint = (order: string[]): ProjectInputs => ({
+    ...withComms({ throughput: { basis: 'point', bps: 1_000_000 } }),
+    decision: {
+      ...base().decision,
+      ranking: order as ProjectInputs['decision']['ranking'],
+    },
+  });
+
+  it('C11 fills the missing demand when the demand is ranked lower', () => {
+    const result = resolveConflicts(
+      throughputPoint(['mustTargets', 'coverageType', 'throughput', 'terminalClass', 'orbitClass', 'frequency', 'shouldTargets']),
+    );
+    expect(result.overrides.find((item) => item.ruleId === 'C11')?.input).toBe('targets.demand');
+    expect(result.inputs.targets[0]?.demand).toBeDefined();
+  });
+
+  it('C11 warns instead when the throughput is ranked lower', () => {
+    const result = resolveConflicts(
+      throughputPoint(['mustTargets', 'shouldTargets', 'coverageType', 'throughput', 'terminalClass', 'orbitClass', 'frequency']),
+    );
+    expect(result.overrides.some((item) => item.ruleId === 'C11')).toBe(false);
+    expect(result.warnings.join(' ')).toMatch(/change the basis/i);
+  });
+});
