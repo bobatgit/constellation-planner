@@ -24,3 +24,15 @@ export {
   type OemState,
 } from './oem';
 export { csvCell, UTF8_BOM, writeCsv, writeCsvBundle, type CsvTable } from './csv';
+export {
+  buildReport,
+  checkTemplates,
+  literalsIn,
+  resolveTokens,
+  tokensIn,
+  type ReportAudience,
+  type ReportField,
+  type ReportSection,
+  type ReportView,
+  type ResolvedSection,
+} from './report';
