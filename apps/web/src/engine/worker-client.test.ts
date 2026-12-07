@@ -117,3 +117,26 @@ describe('worker lanes', () => {
     await Promise.all([solving, verifying]);
   });
 });
+
+describe('P3-5: a superseded result cannot be painted', () => {
+  it('stamps each result with the generation that produced it', async () => {
+    const fake = new FakeWorker();
+    const client = new WorkerEngineClient(() => fake as unknown as Worker);
+
+    const first = client.solve({ targets: [] } as never);
+    const firstRequest = fake.sent[0] as { id: number };
+    const second = client.solve({ targets: [] } as never);
+    const secondRequest = fake.sent[1] as { id: number };
+
+    // The second solve is current, so a panel must discard anything stamped lower.
+    expect(client.currentGeneration()).toBe(2);
+
+    fake.reply({ id: firstRequest.id, ok: true, value: { generation: 1 } });
+    fake.reply({ id: secondRequest.id, ok: true, value: { generation: 2 } });
+
+    const firstSolved = (await first) as unknown as { generation: number };
+    const secondSolved = (await second) as unknown as { generation: number };
+    expect(firstSolved.generation).not.toBe(client.currentGeneration());
+    expect(secondSolved.generation).toBe(client.currentGeneration());
+  });
+});
