@@ -6,6 +6,7 @@ import { debounce } from '../engine/debounce';
 const SOLVE_DEBOUNCE_MS = 150;
 import { createEngineClient } from '../engine/client';
 import { useProject } from '../state/provider';
+import { tradeoffRows } from './tradeoff';
 import './results.css';
 
 /**
@@ -103,6 +104,34 @@ export function ResultsPanel() {
       <p className="results__satellites" data-testid="result-satellites">
         {summary.satellites}
       </p>
+
+      {result === undefined || result.candidates.length === 0 ? null : (
+        <table className="results__tradeoff" data-testid="result-tradeoff">
+          <caption>Designs compared</caption>
+          <thead>
+            <tr>
+              <th scope="col">Design</th>
+              <th scope="col">Planes and satellites</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tradeoffRows(result).map((row) => (
+              <tr key={row.id} data-selected={row.selected ? 'true' : 'false'}>
+                <td>{row.selected ? row.headline + ' (chosen)' : row.headline}</td>
+                <td>{row.satellites}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {result === undefined || result.warnings.length === 0 ? null : (
+        <ul className="results__warnings" data-testid="result-warnings">
+          {result.warnings.map((warning, index) => (
+            <li key={index}>{warning}</li>
+          ))}
+        </ul>
+      )}
 
       {result === undefined || result.overrides.length === 0 ? null : (
         <ul className="results__overrides" data-testid="result-overrides">

@@ -83,6 +83,8 @@ export {
 export type { CoverageRun, CoverageRunSummary, PointCoverage, WalkerSatellite } from './orbit/coverage-run';
 export { raanForSubPointLon } from './orbit/propagate';
 export { requiredCoveredFraction, searchWindows } from './orbit/windows';
+export { searchContinuous } from './orbit/continuous';
+export type { ContinuousCandidate, ContinuousResult } from './orbit/continuous';
 export type { WindowsCandidate, WindowsResult } from './orbit/windows';
 export {
   ATLAS_LAYOUT,

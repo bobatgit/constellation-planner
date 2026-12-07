@@ -1,5 +1,8 @@
 import type { ProjectInputs, Target } from '@cp/schema';
+import { buildWalker, runCoverage } from '../orbit/coverage-run';
+import { searchContinuous } from '../orbit/continuous';
 import { centralHalfAngleDeg, slantRangeKm } from '../orbit/coverage';
+import type { GridPoint } from '../orbit/grid';
 import { streetsSizing } from '../orbit/sizing';
 
 /**
@@ -115,6 +118,15 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
   }
   const required = requiredHalfAngleDeg(inputs);
 
+  // PRD section 2.2. A continuous request for more than one satellite in view is
+  // measured rather than scaled: no closed-form law maps N to a size, and the
+  // Walker atlas that would answer it is deferred with P2-8.
+  const coverage = inputs.coverage;
+  const continuousN = coverage !== undefined && coverage.mode === 'continuous' ? coverage.nInView : 1;
+  const targetPoints: GridPoint[] = inputs.targets
+    .filter((target): target is typeof target & { position: readonly [number, number] } => 'position' in target)
+    .map((target) => ({ lonLat: [target.position[0], target.position[1]], exact: true }));
+
   // The options come from the inputs first: a specified class filters the table, a
   // typed altitude or inclination replaces the table value, and a locked layout is
   // offered exactly as locked.
@@ -163,9 +175,48 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
     const lockedPlanes = locks.planes;
     const lockedPerPlane = locks.perPlane;
     const sizedTotal = orbit.orbitClass === 'GEO' ? Math.max(1, Math.ceil(inputs.targets.length / 3)) : sizing.total;
-    const planes = lockedPlanes ?? (orbit.orbitClass === 'GEO' ? sizedTotal : sizing.planes);
-    const perPlane = lockedPerPlane ?? (orbit.orbitClass === 'GEO' ? 1 : sizing.perPlane);
-    const total = lockedPlanes !== undefined && lockedPerPlane !== undefined ? lockedPlanes * lockedPerPlane : sizedTotal;
+
+    // Measure the size when more than one satellite must stay in view, unless the
+    // user has locked the layout. The span and step are the D32 coarse settings;
+    // Tier 2 judges the survivor at full settings.
+    let measuredPlanes: number | undefined;
+    let measuredPerPlane: number | undefined;
+    if (continuousN >= 2 && (lockedPlanes === undefined || lockedPerPlane === undefined) && targetPoints.length > 0) {
+      const ladder = searchContinuous(
+        continuousN,
+        (trial) =>
+          runCoverage({
+            satellites: buildWalker({
+              totalSatellites: trial.planes * trial.perPlane,
+              planes: trial.planes,
+              phasing: 1,
+              altitudeKm: orbit.altitudeKm,
+              inclinationDeg: orbit.inclinationDeg,
+            }),
+            points: targetPoints,
+            epochUnixSeconds: 1_797_000_000,
+            spanS: 5_400,
+            stepS: 60,
+            minElevationDeg: mask,
+          }),
+        { maxPlanes: 8, maxPerPlane: 16 },
+      );
+      if (ladder.candidate === undefined) {
+        // No split reached the in-view request at this geometry.
+        continue;
+      }
+      measuredPlanes = ladder.candidate.planes;
+      measuredPerPlane = ladder.candidate.perPlane;
+    }
+
+    const planes = lockedPlanes ?? measuredPlanes ?? (orbit.orbitClass === 'GEO' ? sizedTotal : sizing.planes);
+    const perPlane = lockedPerPlane ?? measuredPerPlane ?? (orbit.orbitClass === 'GEO' ? 1 : sizing.perPlane);
+    const total =
+      measuredPlanes !== undefined && measuredPerPlane !== undefined
+        ? measuredPlanes * measuredPerPlane
+        : lockedPlanes !== undefined && lockedPerPlane !== undefined
+          ? lockedPlanes * lockedPerPlane
+          : sizedTotal;
     candidates.push({
       id: `${orbit.orbitClass}-${orbit.altitudeKm}-${orbit.inclinationDeg}`,
       orbitClass: orbit.orbitClass,

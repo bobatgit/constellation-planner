@@ -1,6 +1,7 @@
 import type { ProjectInputs } from '@cp/schema';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { buildWalker, runCoverage } from '../orbit/coverage-run';
 import {
   buildCandidates,
   dominates,
@@ -145,5 +146,43 @@ describe('candidates follow the inputs', () => {
     const locked = candidates.find((candidate) => candidate.planes === 12 && candidate.perPlane === 2);
     expect(locked).toBeDefined();
     expect(locked?.metrics.satellites).toBe(24);
+  });
+});
+
+describe('coverage type reaches sizing', () => {
+  const base = inputs(48, 10);
+  const points = [{ lonLat: [8.6, 48] as [number, number], exact: true }];
+
+  it('recommends a different design when three satellites must stay in view', () => {
+    const one = selectTradeoffSet({ ...base, coverage: { mode: 'continuous', nInView: 1 } });
+    const three = selectTradeoffSet({ ...base, coverage: { mode: 'continuous', nInView: 3 } });
+    const totalOf = (set: typeof one): number => {
+      const chosen = set.candidates.find((candidate) => candidate.id === set.recommendedId);
+      return chosen === undefined ? 0 : chosen.planes * chosen.perPlane;
+    };
+    // The id encodes orbit geometry, not size, so the size is what proves the request
+    // reached the sizing.
+    expect(`${totalOf(three)}`).not.toBe(`${totalOf(one)}`);
+  });
+
+  it('the three-in-view design really keeps three in view', () => {
+    const three = selectTradeoffSet({ ...base, coverage: { mode: 'continuous', nInView: 3 } });
+    const design = three.candidates.find((c) => c.id === three.recommendedId);
+    expect(design).toBeDefined();
+    const summary = runCoverage({
+      satellites: buildWalker({
+        totalSatellites: design!.planes * design!.perPlane,
+        planes: design!.planes,
+        phasing: 1,
+        altitudeKm: design!.altitudeKm,
+        inclinationDeg: design!.inclinationDeg,
+      }),
+      points,
+      epochUnixSeconds: 1_797_000_000,
+      spanS: 5_400,
+      stepS: 30,
+      minElevationDeg: 10,
+    });
+    expect(summary.worstInView).toBeGreaterThanOrEqual(3);
   });
 });

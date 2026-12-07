@@ -63,3 +63,33 @@
   color: #4a4a4a;
   font-variant-numeric: tabular-nums;
 }
+
+.results__tradeoff {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.results__tradeoff caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 4px;
+}
+
+.results__tradeoff th,
+.results__tradeoff td {
+  text-align: left;
+  padding: 3px 6px 3px 0;
+  border-bottom: 1px solid #e2e2e2;
+}
+
+.results__tradeoff tr[data-selected='true'] {
+  font-weight: 600;
+}
+
+.results__warnings {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: #8a4b00;
+}

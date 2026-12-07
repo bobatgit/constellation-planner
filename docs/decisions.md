@@ -514,3 +514,18 @@ Phase 2 closes at **nine of eleven gates**. Two are deferred rather than met, an
 **Why proceed:** both gates depend on work that belongs elsewhere — a derivation, or a component Phase 3 builds. Holding Phase 3 until they land would stall the whole plan on the slowest item without simplifying it.
 
 **Consequence:** Phase 3 starts with these two recorded as inherited, not forgotten. `atlas-verify.test.ts` keeps refusing to ship a table, and P2-10's benchmark keeps reporting the single-thread baseline so the worker has something to beat.
+
+## D67 — Coverage type reaches sizing by measurement, not by a scaling law
+
+**Decided:** 7 December 2026. **By:** oracle verdict `RESOLVED`, implemented as advised.
+
+A continuous request for N satellites in view must change the design. It did not: `requiredHalfAngleDeg` read only the targets and the elevation mask, so 1-in-view and 3-in-view returned the same sized candidates, and gate P3-3's promise that the coverage type drives the layout was false.
+
+**No analytic law is used.** No closed form maps N to a constellation size in the PRD, in the repo, or in a source we can cite, and the PRD's own method for N-fold Delta sizing is the Walker atlas, which P2-8 defers. A multiplicity factor would be an invented number.
+
+**Decided instead:** the requirement is measured. `searchContinuous` grows a planes-then-per-plane ladder, exactly as `searchWindows` does, and accepts the first constellation whose run reports `worstInView >= N`. Continuous N = 1 keeps the existing streets, ring and GEO path, so the 100 ms p95 path is untouched. Windows mode is not yet wired to `requiredCoveredFraction` and `searchWindows`; that remains open.
+
+**Consequences:**
+- The measured path costs a coverage run per ladder trial. It runs at the D32 coarse settings (epoch `1_797_000_000`, 5,400 s, 60 s step) over the target points, and Tier 2 judges the survivor at full settings.
+- Where the PRD prescribes the atlas for N-fold Delta sizing, this search is a substitute. The disagreement is recorded here and rides on P2-8: when the atlas ships, the Delta path switches to it.
+- A test now asserts both halves: the recommended size changes between 1-in-view and 3-in-view, and the three-in-view design really reports `worstInView >= 3` at 30 s steps.

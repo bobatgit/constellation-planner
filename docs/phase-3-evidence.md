@@ -125,3 +125,18 @@ This pass read the HEAD state of every Phase 3 file rather than the diff (the re
 **Withdrawn claims.** The first review row 3 said the fixed-table finding was "Fixed in `23a2031`: options derive from the inputs". That is not what the code does: a typed altitude replaces each row's value, so a typed 700 km yields five candidates at 700 km. The row is wrong and this paragraph replaces it. Row 6 said C07's no-op was removed; it was removed only below 99.9 and is now removed at 99.9 too.
 
 **Not yet re-reviewed.** The fixes in `e7f9fce` have tests, and `pnpm verify` is green, but no reviewer has read them.
+
+## Finding 1 closed: the coverage type now reaches sizing
+
+The oracle was asked, returned `RESOLVED` on the first attempt, and its design is implemented as D67. `searchContinuous` measures `worstInView >= N` over the target points and drives a planes-then-per-plane ladder for continuous requests above one in view; N = 1 keeps the existing fast path.
+
+| Claim | Test that proves it |
+| --- | --- |
+| 1-in-view and 3-in-view no longer produce the same size | `candidates.test.ts`, "recommends a different design when three satellites must stay in view" |
+| The 3-in-view design really keeps three in view | `candidates.test.ts`, "the three-in-view design really keeps three in view", at 30 s steps |
+
+**Still open from finding 1:** windows mode is not yet wired to `requiredCoveredFraction` and `searchWindows`, and the PRD's atlas path for N-fold Delta sizing remains a substitute riding on P2-8. The `worstInView` measured over target points is not the same quantity as the global-grid measurement, so a verdict and a sizing could still disagree; Tier 2 verification over the same target set is the guard.
+
+## Test reliability observation
+
+`packages/schema/src/project.test.ts` failed once inside a full `pnpm verify` run on 7 December 2026 and passed alone in 8.5 s, then passed in the next full run. The failure looked like a timeout under parallel load rather than a logic error. It is not diagnosed, and it is recorded here so it is not mistaken for a one-off later: if it recurs, the fix belongs to the property test's budget, not to the schema.
