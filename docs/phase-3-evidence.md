@@ -12,6 +12,8 @@ Recorded 6 December 2026. Companion to `docs/phase-3-plan.md`. Rows marked parti
 | W3.1, W3.5, W3.7 | `235c362` | Solve orchestration, Tier 2 check, prefer-my-input |
 | P3-2, P3-5 | `0609096` | Ranking properties proved on real overrides; latency measured |
 | W3.8 | `197da24`, `1d393f6` | Result layers as pure builders, then painted from the solve |
+| W3.8 track layer, debounce | `602c139`, `74e4c05` | Ground track split at the antimeridian; 150 ms solve debounce in both consumers |
+| D36 preview | `ae2aeb4`, `812a262` | previewAdvice computes the delta by re-solving; the panel shows it marked estimated |
 | W3.1 results panel | `a793e9c`, `c962625` | Results panel with the Estimated, Verified and Differs badge; per-consumer clients after a shared counter cancelled the map paint |
 | D12 boundary | `05bb2f4` | LocalEngineClient behind the Phase 0 interface, PRD 11 mapping, generation-based staleness, injected clock |
 | P3-9 structural | `424aaa5` | Browser test that the layers fill from the solve |
@@ -66,8 +68,8 @@ A `reviewer` pass ran over the Phase 3 code. It returned three blocking and seve
 | 4 | C10 reclassifies an altitude under 300 km to GEO | Important | **Fixed** in `08359ec`: any altitude up to 2,000 km infers low Earth orbit, with a 250 km fixture |
 | 5 | C08's altitude raise does not achieve the requested contact time | Important | **Open**: the raise is proportional rather than solved, so a long contact can still fail after the override |
 | 6 | C13 cannot fire for a solver-derived design; C06 changes the link type for every target rather than the one without a gateway | Important | **Partly fixed**: C07's no-op override was removed with finding 2, the other two remain |
-| 7 | Advisor cards are ranked in incomparable units, five triggers are approximations, and the Apply preview with sensitivities from D36 does not exist | Important | **Open** |
-| 8 | The heatmap ramp, the layer name, missing layers, and a main-thread Tier 2 pass | Important | **Partly fixed** in `08359ec`: the ramp is now the Okabe-Ito amber to blue pair, which survives red-green colour blindness, and the layer that drew target service areas is renamed rather than called footprints. Missing layers, and moving the Tier 2 pass off the main thread with a debounce, remain open |
+| 7 | Advisor cards rank incomparable units, five triggers are approximations, and the Apply preview did not exist | Important | **Partly fixed**: the preview now exists and is shown on the card, computed by re-solving rather than guessed. The mixed effect units and the approximations remain |
+| 8 | The heatmap ramp, the layer name, missing layers, and a main-thread Tier 2 pass | Important | **Partly fixed**: ramp, layer name and the ground track layer are done, and the solve is debounced. The gateway layer and moving Tier 2 off the main thread remain open |
 | 9 | Solver output shapes do not fit the PRD 11 results format, and the app calls the solver directly rather than through `EngineClient` (D12) | Important | **Open** |
 | 10 | Four gate tests pass for the wrong reason, and the results panels are missing | Important | **Mostly fixed**: the results panel exists with its badge, overrides, advice and the empty case; the two Tier 2 tests assert the verdict against its own tolerance and an uncovered design. The claim that four tests passed for the wrong reason was not individually re-checked |
 
