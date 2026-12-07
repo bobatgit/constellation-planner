@@ -1,0 +1,65 @@
+.export {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid #e2e2e2;
+}
+
+.export__title {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #555;
+}
+
+.export__button {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.export__button:disabled {
+  color: #888;
+  cursor: default;
+}
+
+.export__problem {
+  margin: 0;
+  color: #8a1c12;
+  font-size: 12px;
+}
+
+.export__files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.export__file {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.export__download {
+  color: #1f4f8b;
+}
+
+.export__size {
+  color: #666;
+  font-variant-numeric: tabular-nums;
+}
+
+.export__warning {
+  color: #8a4b00;
+}

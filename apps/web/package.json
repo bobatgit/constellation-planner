@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@cp/engine": "workspace:*",
+    "@cp/exporters": "workspace:*",
     "@cp/schema": "workspace:*",
     "@turf/area": "^7.5.1",
     "@turf/buffer": "^7.5.1",

@@ -233,6 +233,9 @@ importers:
       '@cp/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@cp/exporters':
+        specifier: workspace:*
+        version: link:../../packages/exporters
       '@cp/schema':
         specifier: workspace:*
         version: link:../../packages/schema
