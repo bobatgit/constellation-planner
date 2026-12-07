@@ -2,6 +2,21 @@
 
 Recorded 6 December 2026, part way through the phase. Companion to `docs/phase-2-plan.md`. Rows marked pending are work not yet done; they are listed so the gap is visible rather than implied away.
 
+## Handover
+
+Read this first; everything below is the detail behind it.
+
+| Gate | State | First concrete step |
+| --- | --- | --- |
+| P2-1, P2-2, P2-3, P2-4, P2-6, P2-7, P2-9, P2-11 | Green | — |
+| P2-5 | Mean elements within 6 km; the literal gate names Orekit | Add a nightly job that downloads Orekit and Hipparchus, compiles a small Java propagator, and writes the same fixture shape as `oracle-mean-elements.json` |
+| P2-8 | Four atlas methods withdrawn | Derive the mid-latitude condition rather than sampling it; the phasing result in D64 shows a row must also name its phasing |
+| P2-10 | ~3× over on one thread at the PRD point count | The missing factor belongs to a worker in the web app, so measure it once Phase 3 has one; do not tune the engine further |
+
+Three numbers to trust, because they were measured rather than estimated: 12–16 ms per Tier 2 step at 500 satellites and 2,000 points, 108 s projected for 24 h before the division hoist and 95 s after, and 6.0 km of mean semi-major-axis agreement at LEO.
+
+Three numbers in this file were once extrapolations and were wrong: the Tier 2 projection (twice) and the atlas row promise. Each is now a measurement with the correction recorded.
+
 ## Commits
 
 | Work package | Commit | Contents |
