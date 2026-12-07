@@ -81,17 +81,19 @@ describe('P5-5: the engine against an independent fine-grained simulation', () =
     horizonS: number;
     arrivalBps: number;
     contacts: ReadonlyArray<{ startS: number; endS: number; capacityBps: number }>;
-  }): { deliveredBits: number; latencyMeanS: number } => {
+  }): { deliveredBits: number; latencyMeanS: number; peakStorageBits: number } => {
     const step = 1;
     const steps = Math.floor(input.horizonS / step);
     const queue: Array<{ arrivedAtS: number; bits: number }> = [];
     let deliveredBits = 0;
     let weighted = 0;
+    let peakStorageBits = 0;
     for (let index = 0; index < steps; index += 1) {
       const now = index * step;
       if (input.arrivalBps > 0) {
         queue.push({ arrivedAtS: now, bits: input.arrivalBps * step });
       }
+      peakStorageBits = Math.max(peakStorageBits, queue.reduce((sum, chunk) => sum + chunk.bits, 0));
       const capacity = input.contacts
         .filter((contact) => now >= contact.startS && now < contact.endS)
         .reduce((sum, contact) => sum + contact.capacityBps * step, 0);
@@ -108,7 +110,7 @@ describe('P5-5: the engine against an independent fine-grained simulation', () =
         }
       }
     }
-    return { deliveredBits, latencyMeanS: deliveredBits === 0 ? 0 : weighted / deliveredBits };
+    return { deliveredBits, latencyMeanS: deliveredBits === 0 ? 0 : weighted / deliveredBits, peakStorageBits };
   };
 
   it('agrees on delivered bits within one percent and latency within one step', () => {
@@ -129,7 +131,11 @@ describe('P5-5: the engine against an independent fine-grained simulation', () =
       const deliveredGap = Math.abs(coarse.deliveredBits - fine.deliveredBits) / fine.deliveredBits;
       expect(deliveredGap).toBeLessThanOrEqual(0.01);
       expect(Math.abs(coarse.latencyMeanS - fine.latencyMeanS)).toBeLessThanOrEqual(input.stepS);
-      expect(Math.abs(coarse.latencyMaxS - fine.latencyMeanS)).toBeLessThanOrEqual(3_600);
+      expect(Math.abs(coarse.latencyMedianS - fine.latencyMeanS)).toBeLessThanOrEqual(input.stepS * 2);
+      expect(coarse.latencyP95S).toBeGreaterThanOrEqual(coarse.latencyMedianS);
+      expect(coarse.latencyMaxS).toBeGreaterThanOrEqual(coarse.latencyP95S);
+      const storageGap = Math.abs(coarse.peakStorageBits - fine.peakStorageBits) / Math.max(1, fine.peakStorageBits);
+      expect(storageGap).toBeLessThanOrEqual(0.01);
     }
   });
 });

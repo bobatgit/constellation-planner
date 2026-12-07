@@ -114,3 +114,29 @@ export { categoryOfInput } from './solver/conflicts';
 export type { SolverOptions, SolverResult, Tier2Check } from './solver/solve';
 export { LocalEngineClient } from './local-client';
 export type { LocalSolveResult } from './local-client';
+
+export {
+  SOLID_STATE_EFFICIENCY,
+  TWT_EFFICIENCY,
+  apertureForGainM,
+  beamAreaKm2,
+  beamCount,
+  dcPowerW,
+  gainForEirpDbi,
+  groundBeamDiameterKm,
+  payloadPower,
+  rfPowerDbW,
+} from './payload/beams';
+export type { PayloadPower } from './payload/beams';
+// eclipseFraction and orbitalPeriodS are already exported from the orbit modules.
+export { criticalBetaDeg, eclipseDurationMin, sunlitFraction } from './payload/eclipse';
+export { MASS_BAND_FRACTION, STANDARD_GRAVITY, busMassKg, massBand, massChain, propellantMassKg } from './payload/mass';
+export type { MassChain, MassChainInput } from './payload/mass';
+export { coverGateways, optimalGatewayCount } from './ground/gateways';
+export type { GatewayCandidate, GatewayPlan } from './ground/gateways';
+export { FEEDER_VISIBILITY_REQUIREMENT, jointFeederVisibility } from './ground/feeder';
+export type { FeederVisibility, FeederVisibilityInput } from './ground/feeder';
+export { simulateStoreForward } from './ground/store-forward';
+export type { ContactWindow, StoreForwardInput, StoreForwardResult } from './ground/store-forward';
+export { dopplerShiftHz, geoLookAngles, oneWayDelayS, rangeRateMs, roundTripDelayS } from './ground/terminal';
+export type { LookAngles } from './ground/terminal';

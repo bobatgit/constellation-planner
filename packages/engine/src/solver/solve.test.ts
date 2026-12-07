@@ -252,3 +252,50 @@ describe('P5-3: a bent-pipe design says when the feeder cannot keep up', () => {
     expect(result.warnings.join(' ')).toMatch(/feeder visibility/i);
   });
 });
+
+describe('P5-3: one gateway per target is enough, and shaped targets are checked', () => {
+  const twoSites = {
+    ...design(),
+    targets: [
+      { id: 'a', name: 'A', kind: 'point' as const, position: [8.6, 47.4] as [number, number], priority: 'must' as const },
+      { id: 'b', name: 'B', kind: 'point' as const, position: [-150, -40] as [number, number], priority: 'must' as const },
+    ],
+    comms: { downlinkMHz: 2_000, linkType: 'bentPipe' as const },
+    ground: {
+      fixed: [
+        [8.6, 47.4] as [number, number],
+        [-150, -40] as [number, number],
+      ],
+    },
+  };
+
+  it('stays quiet when each target has a gateway beside it', () => {
+    // Judging every user-and-gateway pair and taking the worst made this design warn about
+    // the far pair, though each target is served by its own gateway.
+    const result = solve(twoSites, { spanS: 600, stepS: 300 });
+    expect(result.warnings.join(' ')).not.toMatch(/feeder visibility/i);
+  });
+
+  it('checks a corridor target by its path vertices', () => {
+    const corridor = {
+      ...design(),
+      targets: [
+        {
+          id: 'ocean',
+          name: 'Atlantic corridor',
+          kind: 'corridor' as const,
+          path: [
+            [-30, 20],
+            [-29, 21],
+          ] as Array<[number, number]>,
+          widthKm: 50,
+          priority: 'must' as const,
+        },
+      ],
+      comms: { downlinkMHz: 2_000, linkType: 'bentPipe' as const },
+      ground: { fixed: [[-150, -40] as [number, number]] },
+    };
+    const result = solve(corridor, { spanS: 600, stepS: 300 });
+    expect(result.warnings.join(' ')).toMatch(/feeder visibility/i);
+  });
+});

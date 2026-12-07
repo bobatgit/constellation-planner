@@ -1,6 +1,6 @@
 # Phase 5 evidence — Payload, bus, ground segment and terminal
 
-Phase 5 turns a constellation into a satellite: beams and power, eclipse, mass and propellant, gateways, bent-pipe visibility, store-and-forward, and the terminal-facing figures. Four of its eight gates are met at engine level; four are blocked on reference data, recorded under the D79 criterion.
+Phase 5 builds the engine modules that turn a constellation into a satellite: beams and power, eclipse, mass and propellant, gateways, bent-pipe visibility, store-and-forward, and the terminal-facing figures. Three gates are met at engine level, one is partly met with a named artefact, and four are blocked on reference data, all recorded under the D79 criterion. The figures are exported from `@cp/engine`; none of them is rendered in the design sheet yet, which is recorded below rather than claimed.
 
 Last updated after `3bffb7b`. `pnpm verify` green at 671 tests plus three expected failures.
 
@@ -26,7 +26,7 @@ Last updated after `3bffb7b`. `pnpm verify` green at 671 tests plus three expect
 | P5-2 | **Blocked** | The Orekit shadow comparison needs the named harness, which does not exist here. The cylindrical model is implemented and tested against hand-checked values: about 36 percent at beta zero, none beyond the critical beta |
 | P5-3 | **Met at engine level** | `jointFeederVisibility` requires one satellite to see both ends in the same step, and a bent-pipe solve now warns with the measured fraction when it falls below 99.9 percent |
 | P5-4 | **Met** | Greedy cover within 1.3 times a brute-force optimum on twenty seeded fixtures, with unreachable demand reported |
-| P5-5 | **Met** | An independent one-second simulation agrees on delivered bits within one percent and mean latency within one step, over six scenarios |
+| P5-5 | **Partly met, recorded** | The engine now reports bit-weighted median and p95 alongside mean and max, and a 60-times-finer simulation agrees on delivered bits and peak storage within one percent and on the latencies within one step. The gate also asks for an independent *event-driven* simulation; the current comparison shares the arrival-then-drain order, so it can catch step-size error but not model error. That oracle is the named artefact |
 | P5-6 | **Blocked** | The closed forms exist and are tested; the ten-city reference values for the 0.1 percent and 0.05 degree comparison are not in the repository |
 | P5-7 | **Blocked** | The requirement rows with their PRD 3.8 tags are a table that has not been built |
 | P5-8 | **Met** | An ocean corridor with bent-pipe and no gateway fires C06 and switches to store-and-forward; a given gateway leaves the design alone |
@@ -57,3 +57,15 @@ D79's criterion: the reason is absent data, the closing condition names the arte
 | A zero range rate produced a negative zero, which compares as a different value from zero | The Doppler zero test |
 | Store-and-forward charged a delivery one step late relative to the independent simulation | The one-step latency comparison |
 | The store-and-forward peak backlog expectation was one step too high | The hand-worked one-hour gap case |
+
+## The review's three blocking findings
+
+| Finding | What was wrong | Disposition |
+| --- | --- | --- |
+| The gate claim for P5-5 | No median or p95 existed, storage was never compared, and the "independent" oracle was a finer copy of the same algorithm | Median and p95 added and bit-weighted; storage added to the comparison; the true event-driven oracle recorded as the artefact that closes P5-5 |
+| No Phase 5 figure reached the product | The payload and ground modules were not even exported from `@cp/engine`, so nothing in the app could call them, while the headline implied a finished satellite design | Modules exported; headline reworded to what is true; the design-sheet wiring recorded as the next action |
+| The feeder warning was wrong for several gateways | It took the worst user-and-gateway pair, so a design with a gateway beside each target warned about the far pair; and corridor targets were skipped for having no single anchor | Each user point is judged by its best gateway; corridors and polygons contribute their vertices; two tests cover both cases |
+
+## What remains unwired, and what closes it
+
+The engine can size a payload, place gateways, simulate store-and-forward and produce terminal figures, and every one of those is exported. None of it appears on screen: the right panel still lists Payload and bus, Gateways and Terminal as inert labels. Closing condition: the design sheet renders those three outputs from the exported functions, with the SMAD parametrics still absent and therefore shown as unverified, per D79's degraded-state rule.

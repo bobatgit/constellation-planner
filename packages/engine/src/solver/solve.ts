@@ -464,11 +464,8 @@ function feederWarnings(candidate: Candidate, inputs: ProjectInputs, options: So
   if (inputs.comms?.linkType !== 'bentPipe') {
     return [];
   }
-  const sites = [...(inputs.ground?.fixed ?? []), ...(inputs.ground?.candidates ?? [])].slice(0, 4);
-  const users = inputs.targets
-    .filter((target): target is typeof target & { position: readonly [number, number] } => 'position' in target)
-    .map((target) => target.position)
-    .slice(0, 3);
+  const sites = [...(inputs.ground?.fixed ?? []), ...(inputs.ground?.candidates ?? [])].slice(0, 8);
+  const users = inputs.targets.flatMap((target) => targetPointsOf(target)).slice(0, 8);
   if (sites.length === 0 || users.length === 0) {
     return [];
   }
@@ -482,6 +479,10 @@ function feederWarnings(candidate: Candidate, inputs: ProjectInputs, options: So
   const mask = inputs.minElevationDeg ?? 10;
   let worst = 1;
   for (const userPoint of users) {
+    // A target needs one gateway that serves it, not every gateway: judging each pair and
+    // taking the worst made a design with a gateway beside each target warn about the far
+    // pair. Each user point is judged by its best gateway.
+    let bestForUser = 0;
     for (const gatewayPoint of sites) {
       const visibility = jointFeederVisibility({
         satellites,
@@ -492,13 +493,38 @@ function feederWarnings(candidate: Candidate, inputs: ProjectInputs, options: So
         stepS: 60,
         minElevationDeg: mask,
       });
-      worst = Math.min(worst, visibility.fraction);
-      if (worst < FEEDER_VISIBILITY_REQUIREMENT) {
-        return [
-          `Bent-pipe feeder visibility reaches ${(worst * 100).toFixed(2)} percent, below the ${(FEEDER_VISIBILITY_REQUIREMENT * 100).toFixed(1)} percent the design needs; move a gateway or switch to store-and-forward.`,
-        ];
+      bestForUser = Math.max(bestForUser, visibility.fraction);
+      if (bestForUser >= FEEDER_VISIBILITY_REQUIREMENT) {
+        break;
       }
     }
+    worst = Math.min(worst, bestForUser);
+    if (worst < FEEDER_VISIBILITY_REQUIREMENT) {
+      return [
+        `Bent-pipe feeder visibility reaches ${(worst * 100).toFixed(2)} percent, below the ${(FEEDER_VISIBILITY_REQUIREMENT * 100).toFixed(1)} percent the design needs; move a gateway or switch to store-and-forward.`,
+      ];
+    }
+  }
+  return [];
+}
+
+/**
+ * The points a target contributes to the feeder check.
+ *
+ * A corridor is its path vertices and a polygon its ring vertices, so the shipping corridor
+ * from PRD 15.4 is checked rather than skipped for having no single anchor.
+ * @param target the target
+ * @returns its points, empty when the shape has no geometry yet
+ */
+function targetPointsOf(target: ProjectInputs['targets'][number]): Array<[number, number]> {
+  if (target.kind === 'point' || target.kind === 'circle') {
+    return [[target.position[0], target.position[1]]];
+  }
+  if (target.kind === 'corridor') {
+    return target.path.map((point) => [point[0], point[1]]);
+  }
+  if (target.kind === 'polygon') {
+    return target.polygon.flatMap((ring) => ring.map((point) => [point[0], point[1]] as [number, number]));
   }
   return [];
 }

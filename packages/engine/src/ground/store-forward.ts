@@ -41,6 +41,10 @@ export interface StoreForwardResult {
   peakStorageBits: number;
   /** Mean latency of delivered data, seconds. */
   latencyMeanS: number;
+  /** Bit-weighted median latency, seconds. */
+  latencyMedianS: number;
+  /** Bit-weighted 95th percentile latency, seconds. */
+  latencyP95S: number;
   /** Worst latency of delivered data, seconds. */
   latencyMaxS: number;
   /** True when some arrivals were dropped. */
@@ -73,6 +77,9 @@ export function simulateStoreForward(input: StoreForwardInput): StoreForwardResu
   let peakStorageBits = 0;
   let latencyWeightedSum = 0;
   let latencyMaxS = 0;
+  // Every delivery is kept so the median and p95 are bit-weighted rather than step-weighted:
+  // a large delivery that waited a long time must not be hidden by many tiny ones.
+  const deliveries: Array<{ latencyS: number; bits: number }> = [];
 
   for (let step = 0; step < steps; step += 1) {
     const nowS = step * input.stepS;
@@ -113,6 +120,7 @@ export function simulateStoreForward(input: StoreForwardInput): StoreForwardResu
       const latency = nowS - oldest.arrivedAtS;
       latencyWeightedSum += latency * take;
       latencyMaxS = Math.max(latencyMaxS, latency);
+      deliveries.push({ latencyS: latency, bits: take });
       if (oldest.bits <= 0) {
         queue.shift();
       }
@@ -121,11 +129,29 @@ export function simulateStoreForward(input: StoreForwardInput): StoreForwardResu
     peakStorageBits = Math.max(peakStorageBits, queue.reduce((sum, chunk) => sum + chunk.bits, 0));
   }
 
+  const sorted = [...deliveries].sort((a, b) => a.latencyS - b.latencyS);
+  const quantile = (fraction: number): number => {
+    if (sorted.length === 0 || deliveredBits === 0) {
+      return 0;
+    }
+    const target = deliveredBits * fraction;
+    let cumulative = 0;
+    for (const delivery of sorted) {
+      cumulative += delivery.bits;
+      if (cumulative >= target) {
+        return delivery.latencyS;
+      }
+    }
+    return sorted[sorted.length - 1]!.latencyS;
+  };
+
   return {
     deliveredBits,
     droppedBits,
     peakStorageBits,
     latencyMeanS: deliveredBits === 0 ? 0 : latencyWeightedSum / deliveredBits,
+    latencyMedianS: quantile(0.5),
+    latencyP95S: quantile(0.95),
     latencyMaxS,
     overflowed: droppedBits > 0,
   };
