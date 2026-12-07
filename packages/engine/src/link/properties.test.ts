@@ -56,7 +56,9 @@ describe('P4-8: margin does not rise as the elevation mask falls', () => {
       ),
       { numRuns: 10_000, seed: 20261206 },
     );
-  });
+    // Ten thousand cases take about twenty seconds alone and longer beside every other suite;
+    // the budget is stated so a loaded machine cannot report a slow host as a wrong answer.
+  }, 180_000);
 });
 
 describe('P4-8: capacity does not fall as its inputs grow', () => {

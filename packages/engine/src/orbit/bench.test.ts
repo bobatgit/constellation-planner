@@ -52,7 +52,8 @@ describe('performance guards', () => {
     // A loose guard, not the budget: CI runs this beside every other suite, and 217 ms
     // on a shared runner is load, not a regression. A real regression is seconds.
     expect(perRun).toBeLessThan(400);
-  });
+    // A timing guard needs a budget that survives running beside fifty other suites.
+  }, 180_000);
 
 
   it('measures the inverted loop at the PRD point count', { timeout: 900_000 }, () => {
