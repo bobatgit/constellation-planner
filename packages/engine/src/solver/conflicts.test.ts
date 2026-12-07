@@ -291,3 +291,56 @@ describe('P3-1: the ranking decides the demand-and-basis conflict too', () => {
     expect(result.warnings.join(' ')).toMatch(/change the basis/i);
   });
 });
+
+describe('P5-8: an ocean corridor with bent-pipe switches to store-and-forward', () => {
+  it('fires C06 when no gateway site exists', () => {
+    const inputs: ProjectInputs = {
+      ...base(),
+      targets: [
+        {
+          id: 'ocean',
+          name: 'Atlantic corridor',
+          kind: 'corridor',
+          path: [
+            [-30, 20],
+            [-29, 21],
+          ],
+          widthKm: 50,
+          priority: 'must',
+        },
+      ],
+      comms: { downlinkMHz: 2_000, linkType: 'bentPipe' },
+      ground: undefined,
+    };
+    const result = resolveConflicts(inputs);
+    const override = result.overrides.find((item) => item.ruleId === 'C06');
+    expect(override).toBeDefined();
+    expect(override?.to).toBe('storeForward');
+    expect(result.inputs.comms?.linkType).toBe('storeForward');
+    expect(result.warnings.join(' ')).toMatch(/gateway/i);
+  });
+
+  it('leaves a bent-pipe design alone when a gateway is given', () => {
+    const inputs: ProjectInputs = {
+      ...base(),
+      targets: [
+        {
+          id: 'ocean',
+          name: 'Atlantic corridor',
+          kind: 'corridor',
+          path: [
+            [-30, 20],
+            [-29, 21],
+          ],
+          widthKm: 50,
+          priority: 'must',
+        },
+      ],
+      comms: { downlinkMHz: 2_000, linkType: 'bentPipe' },
+      ground: { fixed: [[-29.5, 20.5]] },
+    };
+    const result = resolveConflicts(inputs);
+    expect(result.overrides.some((item) => item.ruleId === 'C06')).toBe(false);
+    expect(result.inputs.comms?.linkType).toBe('bentPipe');
+  });
+});
