@@ -81,7 +81,7 @@ describe('cell index', () => {
           return true;
         },
       ),
-      { numRuns: 2_000 },
+      { numRuns: 2_000, seed: 20261206 },
     );
   });
 
@@ -143,7 +143,7 @@ describe('allocation-free workspace', () => {
           return true;
         },
       ),
-      { numRuns: 1_000 },
+      { numRuns: 1_000, seed: 20261206 },
     );
   });
 

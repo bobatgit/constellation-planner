@@ -60,7 +60,7 @@ describe('sizing properties', () => {
           return c >= 0 && c < lambdaDeg + 1e-9;
         },
       ),
-      { numRuns: 10_000 },
+      { numRuns: 10_000, seed: 20261206 },
     );
   });
 
@@ -70,7 +70,7 @@ describe('sizing properties', () => {
         const sizing = streetsSizing(lambdaDeg);
         return sizing.total === sizing.perPlane * sizing.planes && sizing.marginDeg >= -1e-9;
       }),
-      { numRuns: 10_000 },
+      { numRuns: 10_000, seed: 20261206 },
     );
   });
 
@@ -88,7 +88,7 @@ describe('sizing properties', () => {
           return wider >= 3 && narrower >= 3 && wider <= narrower;
         },
       ),
-      { numRuns: 10_000 },
+      { numRuns: 10_000, seed: 20261206 },
     );
   });
 

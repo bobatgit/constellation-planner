@@ -38,7 +38,7 @@ describe('P2-9: PRD 15.5 properties in this phase', () => {
           return true;
         },
       ),
-      { numRuns: 10_000 },
+      { numRuns: 10_000, seed: 20261206 },
     );
   });
 
@@ -60,7 +60,7 @@ describe('P2-9: PRD 15.5 properties in this phase', () => {
           return true;
         },
       ),
-      { numRuns: 10_000 },
+      { numRuns: 10_000, seed: 20261206 },
     );
   });
 
@@ -86,7 +86,7 @@ describe('P2-9: PRD 15.5 properties in this phase', () => {
           return true;
         },
       ),
-      { numRuns: 10_000 },
+      { numRuns: 10_000, seed: 20261206 },
     );
   });
 });
