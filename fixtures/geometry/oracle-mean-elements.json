@@ -1,0 +1,41 @@
+{
+  "generator": "tools/generators/geometry/make_oracle_mean.py",
+  "note": "Mean elements averaged from the osculating values of a numerical integration.",
+  "stepS": 10.0,
+  "spanS": 86400.0,
+  "cases": [
+    {
+      "name": "LEO",
+      "altitudeKm": 550.0,
+      "inclinationDeg": 53.0,
+      "meanAKm": 6914.959563220893,
+      "meanInclinationDeg": 52.981089038057796,
+      "meanEccentricity": 0.0008901318919396248,
+      "osculatingSpreadAKm": 12.165180369696827,
+      "osculatingSpreadInclinationDeg": 0.03797268897969985,
+      "samples": 1340
+    },
+    {
+      "name": "MEO",
+      "altitudeKm": 23222.0,
+      "inclinationDeg": 56.0,
+      "meanAKm": 29591.441713333264,
+      "meanInclinationDeg": 55.99897662055822,
+      "meanEccentricity": 4.94404830000492e-05,
+      "osculatingSpreadAKm": 3.0619729089157772,
+      "osculatingSpreadInclinationDeg": 0.0019994881820863952,
+      "samples": 1340
+    },
+    {
+      "name": "GEO",
+      "altitudeKm": 35786.0,
+      "inclinationDeg": 5.0,
+      "meanAKm": 42156.996309616916,
+      "meanInclinationDeg": 4.999902034510202,
+      "meanEccentricity": 4.95795640202275e-05,
+      "osculatingSpreadAKm": 0.023870237433584407,
+      "osculatingSpreadInclinationDeg": 0.0001845072516442059,
+      "samples": 1340
+    }
+  ]
+}
