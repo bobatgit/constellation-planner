@@ -574,3 +574,16 @@ Tier 2 sampled 5,400 s at a 300 s step while the engine's own default is 30 s (D
 **Consequences:**
 - The full pass at D32 settings is the 35–45 s path that P2-10 records. On the main thread it would freeze the interface, so the badge must not run it there: the worker from P2-10 and P3-6 is now required, not optional, before Tier 2 can run at production settings in the app.
 - Tests pass explicit small spans and steps, so the suite stays fast while the production default stays correct.
+
+## D71 — The engine runs in a worker, one worker per consumer
+
+**Decided:** 7 December 2026. **By:** lead developer, from the D70 consequence.
+
+With the coarse-then-full schedule, a verification at production settings is the 35–45 s path P2-10 measured. Run on the main thread it freezes the page, so the engine moves off it.
+
+**Decided:**
+- `apps/web/src/engine/solve.worker.ts` hosts one `LocalEngineClient`. The engine stays pure; the worker is a web concern and nothing inside `packages/engine` knows about it.
+- The page talks to it through `WorkerEngineClient`, which keeps the same surface the panels already used: `solve`, `verify`, `currentGeneration`.
+- **One worker per client instance.** Two consumers sharing a worker would share its generation counter, and a solve from one would make the other's result look stale, which is the defect that a shared client caused on the main thread before it was split. The same reasoning holds across a thread boundary.
+- Where `Worker` is undefined, as in unit tests, the client runs the engine inline. No test needs a browser, and no panel knows which path it is on.
+- The message protocol is plain data in `protocol.ts`, so its guards are tested without a worker.
