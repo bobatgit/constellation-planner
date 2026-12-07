@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { openPlaceIndex } from './places.ts';
+import { registerLlmProxy, type ProviderEndpoint } from './llm-proxy.ts';
 import { createRateLimiter, isOriginAllowed, parseAllowedOrigins } from './policy.ts';
 import { expandShortLink } from './shortlink.ts';
 
@@ -35,6 +36,10 @@ export interface RelayConfig {
   allowedOrigins?: string[];
   /** Fixed-window limit per client; defaults to 60 requests a minute. */
   rateLimit?: { limit: number; windowMs: number };
+  /** LLM providers the proxy may reach; defaults to the two URLs in the environment. */
+  llmProviders?: Record<string, ProviderEndpoint>;
+  /** Fetch used by the proxy, injected by tests. */
+  llmFetch?: typeof fetch;
 }
 
 /** Repository root resolved from this file, not from the working directory. */
@@ -127,6 +132,13 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
     });
   });
 
+  // The LLM proxy, PRD 8.1 and D51. It exists only when a provider is configured, so a
+  // deployment without keys cannot accidentally offer a route that forwards nothing.
+  const llmProviders = config.llmProviders ?? providersFromEnvironment();
+  if (Object.keys(llmProviders).length > 0) {
+    registerLlmProxy(app, { providers: llmProviders, ...(config.llmFetch === undefined ? {} : { fetchImpl: config.llmFetch }) });
+  }
+
   // Place search, PRD sections 9.2 and 10.3. The index never leaves the
   // server and a query is never logged, because PRD section 10.4 forbids it.
   const placesFile = config.placesFile ?? process.env['PLACES_INDEX'] ?? path.join(REPO_ROOT, 'data/places.sqlite');
@@ -197,4 +209,25 @@ async function main(): Promise<void> {
 const entry = process.argv[1];
 if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
   await main();
+}
+
+
+/**
+ * Providers named by the environment.
+ *
+ * Only a URL is read from configuration: the key always comes from the caller, so the relay holds
+ * none of its own and cannot spend someone else's quota.
+ * @returns the configured providers
+ */
+function providersFromEnvironment(): Record<string, ProviderEndpoint> {
+  const providers: Record<string, ProviderEndpoint> = {};
+  const openai = process.env['RELAY_LLM_OPENAI_URL'];
+  if (openai !== undefined && openai !== '') {
+    providers['openai'] = { baseUrl: openai, auth: 'bearer' };
+  }
+  const anthropic = process.env['RELAY_LLM_ANTHROPIC_URL'];
+  if (anthropic !== undefined && anthropic !== '') {
+    providers['anthropic'] = { baseUrl: anthropic, auth: 'x-api-key', headers: { 'anthropic-version': '2023-06-01' } };
+  }
+  return providers;
 }

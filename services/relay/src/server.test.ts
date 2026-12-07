@@ -106,3 +106,23 @@ describe('origin allow-list and rate limit', () => {
     expect(text).not.toContain('private-question-text');
   });
 });
+
+describe('LLM proxy registration', () => {
+  const mounts = [{ root: DATA_ROOT, prefix: '/data/' }];
+
+  test('offers the route only when a provider is configured', async () => {
+    app = buildServer({ staticMounts: mounts });
+    const absent = await app.inject({ method: 'POST', url: '/api/llm/openai/gpt-test', payload: {} });
+    expect(absent.statusCode).toBe(404);
+  });
+
+  test('asks for a key once a provider is configured', async () => {
+    app = buildServer({
+      staticMounts: mounts,
+      llmProviders: { openai: { baseUrl: 'https://api.example.test/v1', auth: 'bearer' } },
+      llmFetch: (() => Promise.reject(new Error('must not be called'))) as unknown as typeof fetch,
+    });
+    const response = await app.inject({ method: 'POST', url: '/api/llm/openai/gpt-test', payload: {} });
+    expect(response.statusCode).toBe(401);
+  });
+});
