@@ -273,8 +273,11 @@ export function previewAdvice(
   };
   const before = solve(inputs, options);
   const after = solve(changed, options);
-  const total = (result: SolverResult): number =>
-    result.candidates.find((candidate) => candidate.id === result.recommendedId)?.planes ?? 0;
+  // Satellites, not planes: the card shows a count a reader compares with the design.
+  const total = (result: SolverResult): number => {
+    const recommended = result.candidates.find((candidate) => candidate.id === result.recommendedId);
+    return recommended === undefined ? 0 : recommended.planes * recommended.perPlane;
+  };
   const satellitesBefore = total(before);
   const satellitesAfter = total(after);
   return { satellitesBefore, satellitesAfter, deltaSatellites: satellitesAfter - satellitesBefore };

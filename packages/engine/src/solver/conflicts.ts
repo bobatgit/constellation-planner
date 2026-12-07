@@ -311,7 +311,9 @@ const RULES: Rule[] = [
       }
       const mask = draft.minElevationDeg ?? 10;
       const availability = comms.availabilityPct ?? 99.5;
-      if (mask > 15 || availability < 99.9) {
+      // At exactly 99.9% there is nothing to raise, and an override that writes the
+      // value back would claim a change that never happened.
+      if (mask > 15 || availability <= 99.9) {
         return;
       }
       // The user's ranking decides which of the two gives way, PRD 5.3. Raising the
