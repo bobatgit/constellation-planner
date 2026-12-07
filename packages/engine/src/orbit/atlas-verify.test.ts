@@ -7,29 +7,26 @@ import { altitudeForHalfAngle } from './atlas-build';
 import { buildWalker, runCoverage } from './coverage-run';
 
 /**
- * Gate P2-8, second leg: the committed atlas is checked against a sampler that
- * did not build it.
+ * Gate P2-8, the independent leg: the committed table is judged by a sampler
+ * that did not build it.
  *
- * The builder evaluates each row on 12 points and four instants. This checks the
- * first fifty rows on 60 points over an hour at a two minute step, which is a
- * different grid, a different window and a different step. It is still the same
- * propagator, so it is an independent sampler rather than independent physics.
+ * Two earlier tables were built by sampling and both failed here — the first on
+ * 50 of 50 rows, the second on 5 of 50 at the longitudes between its samples.
+ * The polar table is built from the streets criterion, so this check is a real
+ * test of that criterion rather than a repetition of its own arithmetic.
  */
 
 const ELEVATION_DEG = 8.2;
-
-const TABLE = path.resolve('fixtures/atlas/walker-atlas-v1.cbt1');
+const TABLE = path.resolve('fixtures/atlas/polar-atlas-v1.cbt1');
 const atlas = existsSync(TABLE) ? decodeAtlas(new Uint8Array(readFileSync(TABLE))) : undefined;
 
 /**
- * A denser sample of one latitude bin.
+ * Points across a latitude bin, offset from any lattice the builder used.
  * @param latitudeBinDeg centre of the bin
  * @returns grid points
  */
-function densePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number]; exact: boolean }> {
+function samplePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number]; exact: boolean }> {
   const points: Array<{ lonLat: [number, number]; exact: boolean }> = [];
-  // Deliberately offset from the builder's lattice in both latitude and
-  // longitude, so a row is checked on places it was not decided on.
   for (let latitude = latitudeBinDeg - 2.25; latitude <= latitudeBinDeg + 2.25; latitude += 1.5) {
     for (let longitude = -165; longitude < 180; longitude += 30) {
       points.push({
@@ -41,26 +38,25 @@ function densePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number]; 
   return points;
 }
 
-describe('P2-8: committed atlas against a denser sampler', () => {
+describe('P2-8: polar atlas against an independent sampler', () => {
   it('has no table until one survives this check', () => {
-    // Two commits have now failed here. The first was decided on four instants
-    // and failed 50 of 50 rows; the second used a dense block sampler and failed
-    // 5 of 50 on the points between its longitudes. Nothing is published until a
-    // table survives, and sampling alone may not be enough to produce one.
+    // Three tables have failed here. Two were built by sampling and failed on
+    // the points between their samples; the third was built from the streets
+    // inequality and failed at bin 45 in every row, because that inequality
+    // covers the polar streets and not the mid-latitudes where planes converge.
+    // Nothing ships until a table survives.
     expect(atlas).toBeUndefined();
   });
 
-  it.fails('meets its own in-view promise on 50 rows', { timeout: 600_000 }, () => {
+  it.fails('keeps at least one satellite in view everywhere in each bin', { timeout: 900_000 }, () => {
     if (atlas === undefined) {
-      throw new Error('no atlas table to check');
+      throw new Error('no atlas table');
     }
-    const rows = atlas.rows.slice(0, 50);
     const failures: string[] = [];
-
-    for (const row of rows) {
+    for (const row of atlas.rows) {
       const altitudeKm = altitudeForHalfAngle(row.halfAngleDeg, ELEVATION_DEG);
       if (altitudeKm === undefined) {
-        failures.push(`${row.totalSatellites}/${row.planes} at ${row.halfAngleDeg}: no altitude`);
+        failures.push(`${row.totalSatellites}: no altitude for ${row.halfAngleDeg} deg`);
         continue;
       }
       const satellites = buildWalker({
@@ -72,19 +68,18 @@ describe('P2-8: committed atlas against a denser sampler', () => {
       });
       const summary = runCoverage({
         satellites,
-        points: densePoints(row.latitudeBinDeg),
+        points: samplePoints(row.latitudeBinDeg),
         epochUnixSeconds: 1_797_000_000,
-        spanS: 3_600,
-        stepS: 120,
+        spanS: 5_400,
+        stepS: 90,
         minElevationDeg: ELEVATION_DEG,
       });
       if (summary.worstInView < row.nInView) {
         failures.push(
-          `${row.totalSatellites}/${row.planes} at ${row.inclinationDeg} deg, bin ${row.latitudeBinDeg}, N ${row.nInView}: worst ${summary.worstInView}`,
+          `${row.totalSatellites}/${row.planes} at ${row.halfAngleDeg} deg, bin ${row.latitudeBinDeg}: worst ${summary.worstInView}`,
         );
       }
     }
-
     expect(failures).toEqual([]);
   });
 });
