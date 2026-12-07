@@ -180,3 +180,25 @@ describe('without a design', () => {
     expect(report).toContain('no design yet');
   });
 });
+
+describe('the exporter describes the design it was given', () => {
+  it('writes the supplied element set rather than a reconstruction', () => {
+    const elements = [
+      { id: 'S101', raanDeg: 10, argLatDeg: 20 },
+      { id: 'S102', raanDeg: 30, argLatDeg: 40 },
+    ];
+    const files = buildExportBundle({ ...bundle(true), elements });
+    const tle = files.find((file) => file.name === 'design.tle')?.text ?? '';
+    const line2s = tle.split('\n').filter((line) => line.startsWith('2 '));
+    expect(line2s).toHaveLength(2);
+    // The RAAN field is columns 18 to 25, and the mean anomaly columns 44 to 51.
+    expect(Number(line2s[0]?.slice(17, 25))).toBeCloseTo(10, 3);
+    expect(Number(line2s[1]?.slice(17, 25))).toBeCloseTo(30, 3);
+    expect(Number(line2s[0]?.slice(43, 51))).toBeCloseTo(20, 3);
+  });
+
+  it('falls back to the reconstruction when no elements are supplied', () => {
+    const tle = buildExportBundle(bundle(true)).find((file) => file.name === 'design.tle')?.text ?? '';
+    expect(tle.split('\n').filter((line) => line.startsWith('2 ')).length).toBe(design.totalSatellites);
+  });
+});

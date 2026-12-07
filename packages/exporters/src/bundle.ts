@@ -31,6 +31,14 @@ export interface BundleInput {
   };
   /** Epoch for the exports, Unix seconds. */
   epochUnixSeconds: number;
+  /**
+   * The satellites of the solved design, when the caller has them.
+   *
+   * The exporter must describe the design the user verified, not a reconstruction of it: a phasing factor
+   * chosen here would produce a different RAAN and argument of latitude from the one the solver sized and
+   * the map drew.
+   */
+  elements?: ReadonlyArray<{ id: string; raanDeg: number; argLatDeg: number }>;
   /** Project name, used in file headers and the report title. */
   projectName: string;
 }
@@ -160,20 +168,36 @@ export function buildExportBundle(input: BundleInput): BundleFile[] {
     return files;
   }
 
-  // A TLE describes one satellite; the first of the design is the representative the map also draws.
-  const tle = formatTle({
-    satelliteNumber: 1,
-    epochUnixSeconds: input.epochUnixSeconds,
-    inclinationDeg: design.inclinationDeg,
-    raanDeg: 0,
-    argLatDeg: 0,
-    altitudeKm: design.altitudeKm,
+  // One element set per satellite, since a TLE describes one object and the design has many. The elements
+  // come from the solved design when the caller supplied them; the reconstruction is the fallback, not the
+  // rule, because a phasing factor chosen here would differ from the design the user verified.
+  const elements =
+    input.elements ??
+    buildWalker({
+      totalSatellites: design.planes * design.perPlane,
+      planes: design.planes,
+      phasing: 1,
+      altitudeKm: design.altitudeKm,
+      inclinationDeg: design.inclinationDeg,
+    }).map((satellite) => ({ id: satellite.id, raanDeg: satellite.raanDeg, argLatDeg: satellite.argLatDeg }));
+
+  const tleLines: string[] = [];
+  elements.forEach((element, index) => {
+    const tle = formatTle({
+      satelliteNumber: index + 1,
+      epochUnixSeconds: input.epochUnixSeconds,
+      inclinationDeg: design.inclinationDeg,
+      raanDeg: element.raanDeg,
+      argLatDeg: element.argLatDeg,
+      altitudeKm: design.altitudeKm,
+    });
+    // The checksum is part of the file's contract, so a reader can check the bundle did not corrupt it.
+    if (tleChecksum(tle.line1) !== Number(tle.line1.slice(68)) || tleChecksum(tle.line2) !== Number(tle.line2.slice(68))) {
+      throw new Error('The TLE checksum does not match its own line');
+    }
+    tleLines.push(tle.line1, tle.line2);
   });
-  files.push({ name: 'design.tle', text: `${tle.line1}\n${tle.line2}\n` });
-  // The checksum is part of the file's contract, so a reader can check the bundle did not corrupt it.
-  if (tleChecksum(tle.line1) !== Number(tle.line1.slice(68)) || tleChecksum(tle.line2) !== Number(tle.line2.slice(68))) {
-    throw new Error('The TLE checksum does not match its own line');
-  }
+  files.push({ name: 'design.tle', text: `${tleLines.join('\n')}\n` });
 
   // Six hours of states at sixty seconds, which is the OEM step the plan asks for. The position is ECEF
   // kilometres, not geodetic degrees: an OEM's X, Y and Z are a frame, and a longitude in that field would
