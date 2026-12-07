@@ -63,6 +63,45 @@ export interface SolverOptions {
 const DEFAULT_EPOCH = 1_797_000_000;
 
 /**
+ * A short coverage run for the map's heatmap.
+ *
+ * Separate from any verdict: it is the picture behind the result, sampled over
+ * 5,400 s at 300 s, which is milliseconds rather than the tens of seconds a full
+ * Tier 2 pass costs.
+ * @param candidate the recommended design
+ * @param inputs project inputs
+ * @param options solve options
+ * @returns the points and their coverage, or undefined when there are no points
+ */
+function sampleCoverage(
+  candidate: Candidate,
+  inputs: ProjectInputs,
+  options: SolverOptions,
+): { points: GridPoint[]; coverage: PointCoverage[] } | undefined {
+  const mask = inputs.minElevationDeg ?? 10;
+  const grid = buildGrid(inputs.targets, centralHalfAngleDeg(candidate.altitudeKm, mask));
+  if (grid.points.length === 0) {
+    return undefined;
+  }
+  const points = grid.points.slice(0, 120);
+  const summary = runCoverage({
+    satellites: buildWalker({
+      totalSatellites: candidate.planes * candidate.perPlane,
+      planes: candidate.planes,
+      phasing: 1,
+      altitudeKm: candidate.altitudeKm,
+      inclinationDeg: candidate.inclinationDeg,
+    }),
+    points,
+    epochUnixSeconds: options.epochUnixSeconds ?? DEFAULT_EPOCH,
+    spanS: 5_400,
+    stepS: 300,
+    minElevationDeg: mask,
+  });
+  return { points, coverage: summary.points };
+}
+
+/**
  * Run a full solve.
  * @param inputs current project inputs
  * @param options epoch and Tier 2 sampling
@@ -79,6 +118,7 @@ export function solve(inputs: ProjectInputs, options: SolverOptions = {}): Solve
   // A caller that passes an explicit sampling wants the check inline, which is what the
   // engine tests and the CLI do.
   const inlineSampling = options.spanS !== undefined || options.stepS !== undefined;
+  const mapSample = recommended === undefined ? undefined : sampleCoverage(recommended, resolved.inputs, options);
   const verification = recommended === undefined
     ? { status: 'not-run' as const, tier1Planes: 0, tier2Planes: 0, detail: 'No candidate is available yet.' }
     : inlineSampling
@@ -88,6 +128,10 @@ export function solve(inputs: ProjectInputs, options: SolverOptions = {}): Solve
           tier1Planes: recommended.planes,
           tier2Planes: 0,
           detail: 'Tier 2 runs as a separate step; the client verifies the recommendation after the result is shown.',
+          // The map paints its heatmap from a coverage sample, and it must not wait for
+          // a verdict: this is a short, cheap run for the picture, not a measurement
+          // anyone is judged on.
+          ...(mapSample === undefined ? {} : { sample: mapSample }),
         };
   const advice =
     recommended === undefined
