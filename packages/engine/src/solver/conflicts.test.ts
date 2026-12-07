@@ -151,3 +151,44 @@ describe('P3-1: clean inputs produce no overrides', () => {
     expect(result.overrides).toEqual([]);
   });
 });
+
+describe('P3-1: reordering the ranking flips the outcome', () => {
+  const kaHighAvailability = (ranking: ProjectInputs['decision']['ranking']): ProjectInputs => ({
+    ...withComms({ downlinkMHz: 20_000, availabilityPct: 99.95 }),
+    minElevationDeg: 10,
+    decision: { ...base().decision, ranking },
+  });
+
+  it('makes availability give way when must-cover targets rank first', () => {
+    const inputs = kaHighAvailability([
+      'mustTargets',
+      'coverageType',
+      'throughput',
+      'terminalClass',
+      'orbitClass',
+      'frequency',
+      'shouldTargets',
+    ]);
+    const result = resolveConflicts(inputs);
+    const change = result.overrides.find((item) => item.ruleId === 'C07');
+    expect(change?.input).toBe('comms.availabilityPct');
+  });
+
+  it('makes the elevation mask give way when frequency ranks first', () => {
+    const inputs = kaHighAvailability([
+      'frequency',
+      'mustTargets',
+      'coverageType',
+      'throughput',
+      'terminalClass',
+      'orbitClass',
+      'shouldTargets',
+    ]);
+    const result = resolveConflicts(inputs);
+    // The mask cannot be resized without the rain model, so the engine warns
+    // rather than emitting a no-op override.
+    expect(result.overrides.some((item) => item.ruleId === 'C07')).toBe(false);
+    expect(result.warnings.join(' ')).toContain('rain model');
+    expect(result.inputs.comms?.availabilityPct).toBe(99.95);
+  });
+});

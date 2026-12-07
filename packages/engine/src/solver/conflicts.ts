@@ -1,6 +1,7 @@
 import type { ProjectInputs, Target } from '@cp/schema';
 import { centralHalfAngleDeg, footprintRadiusKm, orbitalPeriodS } from '../orbit/coverage';
 import { geoLambdaDeg } from '../orbit/sizing';
+import type { DEFAULT_RANKING } from '@cp/schema';
 
 /**
  * Conflict engine, PRD sections 5.3 and 5.4.
@@ -109,6 +110,55 @@ function j2NodeRate(altitudeKm: number, inclinationDeg: number): number {
   const a = 6371.0088 + altitudeKm;
   const factor = 1.5 * 1.08263e-3 * (6371.0088 / a) ** 2;
   return Math.abs(-factor * n * Math.cos((inclinationDeg * Math.PI) / 180));
+}
+
+
+/** Category an input belongs to, PRD section 5.3. */
+const CATEGORY_OF: Record<string, (typeof DEFAULT_RANKING)[number]> = {
+  minElevationDeg: 'mustTargets',
+  'targets.position': 'mustTargets',
+  'coverage.mode': 'coverageType',
+  'coverage.nInView': 'coverageType',
+  'coverage.maxGapMin': 'coverageType',
+  'coverage.minContactMin': 'coverageType',
+  'comms.throughput': 'throughput',
+  'comms.users': 'throughput',
+  'terminal.class': 'terminalClass',
+  'orbit.class': 'orbitClass',
+  'orbit.altitudeKm': 'orbitClass',
+  'orbit.inclinationDeg': 'orbitClass',
+  'comms.downlinkMHz': 'frequency',
+  'comms.channelMHz': 'frequency',
+  'comms.availabilityPct': 'frequency',
+  'comms.linkType': 'frequency',
+  'targets.demand': 'shouldTargets',
+};
+
+/**
+ * Rank the user has given a category, lower meaning it gives way first.
+ * @param inputs project inputs
+ * @param category the category
+ * @returns position in the ranking
+ */
+function rankOf(inputs: ProjectInputs, category: (typeof DEFAULT_RANKING)[number]): number {
+  const index = inputs.decision.ranking.indexOf(category);
+  return index < 0 ? 99 : index;
+}
+
+/**
+ * Which of two inputs gives way: the one whose category the user ranked lower.
+ * @param inputs project inputs
+ * @param a first input path
+ * @param b second input path
+ * @returns the input that yields
+ */
+export function givesWay(inputs: ProjectInputs, a: string, b: string): string {
+  const categoryA = CATEGORY_OF[a];
+  const categoryB = CATEGORY_OF[b];
+  if (categoryA === undefined || categoryB === undefined) {
+    return a;
+  }
+  return rankOf(inputs, categoryA) >= rankOf(inputs, categoryB) ? a : b;
 }
 
 /** One rule. */
@@ -250,7 +300,7 @@ const RULES: Rule[] = [
   },
   {
     id: 'C07',
-    apply: (draft, overrides) => {
+    apply: (draft, overrides, warnings) => {
       const comms = draft.comms;
       if (comms === undefined) {
         return;
@@ -264,12 +314,22 @@ const RULES: Rule[] = [
       if (mask > 15 || availability < 99.9) {
         return;
       }
+      // The user's ranking decides which of the two gives way, PRD 5.3. Raising the
+      // mask needs the rain-margin model from Phase 4 to size it, so this branch
+      // warns rather than inventing a number: a no-op override would claim a change
+      // that never happened.
+      if (givesWay(draft, 'minElevationDeg', 'comms.availabilityPct') === 'minElevationDeg') {
+        warnings.push(
+          'The elevation mask is ranked lower, so it should rise for the rain margin; that change is sized once the rain model exists in Phase 4.',
+        );
+        return;
+      }
       override(overrides, {
         ruleId: 'C07',
         input: 'comms.availabilityPct',
         from: String(availability),
         to: '99.9',
-        reason: 'A low mask with high availability in this band needs rain margin above 15 dB',
+        reason: 'Rain margin above 15 dB is needed at this mask and availability, and availability is ranked lower',
         alternative: 'Change band, or raise the elevation mask',
       });
       draft.comms = { ...comms, availabilityPct: 99.9 };
