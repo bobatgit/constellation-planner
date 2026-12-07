@@ -1,5 +1,20 @@
 /**
- * AI package placeholder. The provider interface arrives in Phase 7; this
- * file exists so the workspace shape matches PRD section 10.2 from day one.
+ * The AI package, PRD section 8.1, phase 7.
+ *
+ * The provider interface is the PRD's, verbatim (D49): adapters translate, and the event union
+ * is the one shape every provider emits. Nothing here holds policy — retries, rate limits and
+ * tool execution belong to the relay and the app.
  */
-export const AI_PACKAGE = '@cp/ai';
+
+export type {
+  ChatEvent,
+  ChatMessage,
+  ChatRequest,
+  ChatStopReason,
+  LlmProvider,
+  ModelInfo,
+  ToolCall,
+  ToolDefinition,
+} from './types';
+export { isDoneFrame, parseFrameJson, splitSse, type SseFrame } from './sse';
+export { assistantToolMessage, createOpenAiProvider, type OpenAiOptions } from './providers/openai';
