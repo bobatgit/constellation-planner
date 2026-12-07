@@ -21,7 +21,8 @@
     "bundle": "node tools/scripts/check-bundle.mjs",
     "e2e": "playwright test",
     "verify": "node tools/scripts/run.mjs verify",
-    "clean": "node tools/scripts/run.mjs clean"
+    "clean": "node tools/scripts/run.mjs clean",
+    "check:release": "node tools/scripts/check-release.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
