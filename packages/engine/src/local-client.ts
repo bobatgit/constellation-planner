@@ -142,27 +142,38 @@ export class LocalEngineClient implements EngineClient {
 
   /**
    * Verify the recommended design with Tier 2.
+   *
+   * The inputs are passed explicitly when the verification runs somewhere other than
+   * the client that solved: a second worker hosts its own client, whose pending solve
+   * is always empty. Relying on that state made every verification return `pending`,
+   * so the badge could never leave Estimated.
    * @param result the Tier 1 result to verify
+   * @param inputs the inputs that produced it, when the caller has them
    * @returns the verification report in the PRD 11 shape
    */
-  async verify(result: SolveResult): Promise<VerificationReport> {
+  async verify(result: SolveResult, inputs?: ProjectInputs): Promise<VerificationReport> {
     await Promise.resolve();
-    const pending = this.pending;
-    if (pending === undefined || pending.candidate.id !== result.recommendedId) {
+    const chosen =
+      result.candidates.find((candidate) => candidate.id === result.recommendedId) ?? result.candidates[0];
+    const resolvedInputs = inputs ?? this.pending?.inputs;
+    if (chosen === undefined || resolvedInputs === undefined) {
       return { status: 'pending', checkedAt: this.timestamp(), differences: [] };
+    }
+    if (this.pending !== undefined && this.pending.candidate.id === chosen.id) {
+      this.pending = { ...this.pending, inputs: resolvedInputs };
     }
     this.emit({ stage: 'tier2', fraction: 0.5 });
     const check = verifyWithTier2(
       {
-        id: pending.candidate.id,
-        orbitClass: pending.candidate.orbitClass,
-        altitudeKm: pending.candidate.altitudeKm,
-        inclinationDeg: pending.candidate.inclinationDeg,
-        planes: pending.candidate.planes,
-        perPlane: pending.candidate.perPlane,
-        metrics: { satellites: pending.candidate.totalSatellites, marginDeg: 0, latencyMs: 0 },
+        id: chosen.id,
+        orbitClass: chosen.orbitClass,
+        altitudeKm: chosen.altitudeKm,
+        inclinationDeg: chosen.inclinationDeg,
+        planes: chosen.planes,
+        perPlane: chosen.perPlane,
+        metrics: { satellites: chosen.totalSatellites, marginDeg: 0, latencyMs: 0 },
       },
-      pending.inputs,
+      resolvedInputs,
     );
     this.emit({ stage: 'tier2', fraction: 1 });
     return {

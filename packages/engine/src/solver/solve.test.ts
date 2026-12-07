@@ -222,3 +222,14 @@ describe('P3-4: Tier 2 measures its own plane count', () => {
     expect(check.tier2Planes).toBeGreaterThan(1);
   });
 });
+
+describe('D74: a delta is shown only when the action moves the sweep', () => {
+  it('omits the delta for changes the candidate sweep cannot see', () => {
+    const result = solve(design());
+    for (const card of result.advice) {
+      // A change that cannot reach enumeration rebuilds an identical set, and a +0
+      // would claim the action had been measured when nothing moved.
+      expect(card.deltaSatellites).toBeUndefined();
+    }
+  });
+});

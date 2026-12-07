@@ -411,7 +411,13 @@ function withDeltas(advice: AdviceCard[], inputs: ProjectInputs, set: TradeoffSe
     }
     const preview = selectTradeoffSet(applyAdviceChange(inputs, change));
     const previewCandidate = preview.candidates.find((candidate) => candidate.id === preview.recommendedId);
-    return { ...card, deltaSatellites: totalOf(previewCandidate) - before };
+    const after = totalOf(previewCandidate);
+    // A change the sweep cannot see produces an identical set, and a +0 would claim the
+    // action had been measured when nothing moved. Those cards carry no delta.
+    if (preview.recommendedId === set.recommendedId && after === before) {
+      return card;
+    }
+    return { ...card, deltaSatellites: after - before };
   });
 }
 

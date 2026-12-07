@@ -87,3 +87,17 @@ describe('local engine client', () => {
     expect(stages).toContain('tier2');
   });
 });
+
+describe('a verifying client that never solved', () => {
+  it('verifies when the inputs are passed explicitly', async () => {
+    const solver = new LocalEngineClient(() => '2026-12-07T00:00:00.000Z');
+    const solved = await solver.solve(design());
+
+    // The verifying worker hosts its own client, which never ran a solve. Without the
+    // inputs it could only answer pending, so the badge never left Estimated: the
+    // regression the second review found in the two-lane split.
+    const verifier = new LocalEngineClient(() => '2026-12-07T00:00:00.000Z');
+    const report = await verifier.verify(solved, design());
+    expect(report.status).not.toBe('pending');
+  });
+});

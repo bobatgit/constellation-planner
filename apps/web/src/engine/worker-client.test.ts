@@ -43,7 +43,7 @@ describe('protocol guards', () => {
 
   it('builds requests that carry their kind and payload', () => {
     expect(solveRequest(7, { a: 1 })).toEqual({ id: 7, kind: 'solve', inputs: { a: 1 } });
-    expect(verifyRequest(8, { b: 2 })).toEqual({ id: 8, kind: 'verify', solved: { b: 2 } });
+    expect(verifyRequest(8, { b: 2 }, { c: 3 })).toEqual({ id: 8, kind: 'verify', solved: { b: 2 }, inputs: { c: 3 } });
   });
 });
 
@@ -106,7 +106,7 @@ describe('worker lanes', () => {
     expect(created).toHaveLength(2);
 
     const solving = client.solve({ targets: [] } as never).catch(() => undefined);
-    const verifying = client.verify({} as never).catch(() => undefined);
+    const verifying = client.verify({} as never, { targets: [] } as never).catch(() => undefined);
 
     // Requests keep their lanes: a verification cannot queue an edit behind it.
     expect(created[0]?.sent).toHaveLength(1);

@@ -10,7 +10,7 @@
 /** A request from the page. */
 export type WorkerRequest =
   | { id: number; kind: 'solve'; inputs: unknown }
-  | { id: number; kind: 'verify'; solved: unknown };
+  | { id: number; kind: 'verify'; solved: unknown; inputs: unknown };
 
 /** A successful reply. */
 export interface WorkerSuccess {
@@ -43,10 +43,12 @@ export function solveRequest(id: number, inputs: unknown): WorkerRequest {
  * Build a verify request.
  * @param id request id
  * @param solved the result a solve returned
+ * @param inputs the inputs that produced it, so a second worker can verify without
+ *   having solved
  * @returns the request
  */
-export function verifyRequest(id: number, solved: unknown): WorkerRequest {
-  return { id, kind: 'verify', solved };
+export function verifyRequest(id: number, solved: unknown, inputs: unknown): WorkerRequest {
+  return { id, kind: 'verify', solved, inputs };
 }
 
 /**

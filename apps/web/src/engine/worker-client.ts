@@ -22,9 +22,10 @@ export interface AppEngineClient {
   /**
    * Verify a solved result at full settings.
    * @param solved a result from solve
+   * @param inputs the inputs that produced it, so the verifying lane needs no prior solve
    * @returns the verification report
    */
-  verify(solved: LocalSolveResult): Promise<VerificationReport>;
+  verify(solved: LocalSolveResult, inputs: ProjectInputs): Promise<VerificationReport>;
   /**
    * The generation the last solve was stamped with.
    * @returns the current generation
@@ -73,8 +74,8 @@ export class WorkerEngineClient implements AppEngineClient {
     return this.send<LocalSolveResult>(solveRequest(this.nextId++, inputs));
   }
 
-  verify(solved: LocalSolveResult): Promise<VerificationReport> {
-    return this.send<VerificationReport>(verifyRequest(this.nextId++, solved));
+  verify(solved: LocalSolveResult, inputs: ProjectInputs): Promise<VerificationReport> {
+    return this.send<VerificationReport>(verifyRequest(this.nextId++, solved, inputs));
   }
 
   currentGeneration(): number {

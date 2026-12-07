@@ -82,7 +82,7 @@ export function ResultsPanel() {
       if (target === undefined) {
         return;
       }
-      void engineClient.verify(target).then((report) => {
+      void engineClient.verify(target, inputs).then((report) => {
         if (current && engineClient.currentGeneration() === target.generation) {
           setVerdict(report.status === 'pending' ? 'pending' : report.status);
         }

@@ -30,7 +30,7 @@ async function handle(request: WorkerRequest): Promise<void> {
       scope.postMessage({ id: request.id, ok: true, value: solved });
       return;
     }
-    const report = await client.verify(request.solved as LocalSolveResult);
+    const report = await client.verify(request.solved as LocalSolveResult, request.inputs as ProjectInputs);
     scope.postMessage({ id: request.id, ok: true, value: report });
   } catch (error) {
     scope.postMessage({

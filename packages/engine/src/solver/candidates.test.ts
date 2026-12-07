@@ -212,3 +212,38 @@ describe('P3-3: 3 to 5 designs where the geometry allows', () => {
     expect(set.candidates.length).toBe(1);
   });
 });
+
+describe('P3-3: the coverage type reaches shaped targets too', () => {
+  const polygon: ProjectInputs = {
+    ...inputs(47, 10),
+    targets: [
+      {
+        id: 'area',
+        name: 'Area',
+        kind: 'polygon' as const,
+        polygon: [
+          [
+            [8.4, 47.2],
+            [8.9, 47.2],
+            [8.9, 47.7],
+            [8.4, 47.7],
+            [8.4, 47.2],
+          ],
+        ],
+        priority: 'must' as const,
+      },
+    ],
+  };
+
+  it('sizes differently for three in view over a polygon', () => {
+    const one = selectTradeoffSet({ ...polygon, coverage: { mode: 'continuous', nInView: 1 } });
+    const three = selectTradeoffSet({ ...polygon, coverage: { mode: 'continuous', nInView: 3 } });
+    const totalOf = (set: typeof one): number => {
+      const chosen = set.candidates.find((candidate) => candidate.id === set.recommendedId);
+      return chosen === undefined ? 0 : chosen.planes * chosen.perPlane;
+    };
+    // The measurement comes from the evaluation grid, so a target with no anchor point
+    // still reaches the sizing; before this it silently returned the one-in-view design.
+    expect(totalOf(three)).not.toBe(totalOf(one));
+  });
+});

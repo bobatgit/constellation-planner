@@ -3,7 +3,7 @@ import { buildWalker, runCoverage } from '../orbit/coverage-run';
 import { searchContinuous } from '../orbit/continuous';
 import { enumerateGeometries, spreadGeometries } from '../orbit/enumerate';
 import { centralHalfAngleDeg, slantRangeKm } from '../orbit/coverage';
-import type { GridPoint } from '../orbit/grid';
+import { buildGrid, type GridPoint } from '../orbit/grid';
 import { streetsSizing } from '../orbit/sizing';
 
 /**
@@ -115,9 +115,13 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
   // Walker atlas that would answer it is deferred with P2-8.
   const coverage = inputs.coverage;
   const continuousN = coverage !== undefined && coverage.mode === 'continuous' ? coverage.nInView : 1;
-  const targetPoints: GridPoint[] = inputs.targets
-    .filter((target): target is typeof target & { position: readonly [number, number] } => 'position' in target)
-    .map((target) => ({ lonLat: [target.position[0], target.position[1]], exact: true }));
+  // Region, polygon and corridor targets carry no anchor point, so building the
+  // measurement from target positions skipped them and n-in-view requests over those
+  // shapes returned the one-in-view design. The evaluation grid covers every shape.
+  const targetPoints: GridPoint[] = buildGrid(
+    inputs.targets,
+    centralHalfAngleDeg(550, inputs.minElevationDeg ?? 10),
+  ).points.slice(0, 120);
 
   // The options come from the inputs first: a specified class filters the table, a
   // typed altitude or inclination replaces the table value, and a locked layout is
