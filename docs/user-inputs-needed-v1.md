@@ -50,3 +50,11 @@ Every item is added the moment it is found, with what was tried first. Item 1 ca
 **Why:** a line-item comparison needs the reference line items, and the presets carry the aperture efficiency that the link physics deliberately refuses to default.
 
 **Unblocks:** P4-3, P4-9's cache targets, and the terminal table in Phase 5.
+
+## P4-2 — a checked copy of ITU-R P.618 for the path-reduction model
+
+**Needed:** the P.618 path-reduction model (effective path length, adjustment factor r, the elevation dependence) from a copy of the recommendation that can be checked line by line.
+
+**Why:** P.838 specific attenuation is implemented exactly and tested (`atmosphere/rain.ts`). The P.618 reduction is not, because writing it from memory is how this project has produced invented numbers before. Without it a rain loss cannot be computed, and the module returns `table-missing` rather than a clear-sky zero.
+
+**Unblocks:** the rain line item of P4-3, the availability dependence behind P4-8's rain half, and P4-2's 0.5 dB comparison.
