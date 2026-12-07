@@ -37,6 +37,13 @@ export interface BandSegment {
   epfdLimited: boolean;
   /** The regulation or footnote the row was taken from. */
   source: string;
+  /**
+   * True only when the author checked the cited text. An uncited row may not drive a
+   * regulatory claim: it produces an unverified notice instead, D78.
+   */
+  cited: boolean;
+  /** The footnote that qualifies the row; required when the row is cited. */
+  footnote?: string;
 }
 
 /** The whole table. */
@@ -123,6 +130,14 @@ export function regulatoryWarnings(plan: BandPlan, query: RegulatoryQuery): stri
       `A ${channel} MHz channel at ${query.downlinkMHz} MHz reaches past the top of ${downlink.name}.`,
     );
   }
+  // D78: an uncited row cannot make a regulatory claim. It says so instead, so a reader
+  // can tell a checked band from a remembered one.
+  if (!downlink.cited) {
+    warnings.push(
+      `${downlink.name} allocation row is unverified: its source has not been checked, so no regulatory claim is made about this band.`,
+    );
+    return warnings;
+  }
   if (downlink.pfdLimited) {
     warnings.push(
       `${downlink.name} carries Article 21 power flux density limits; the link must be checked against them before the design is used.`,
@@ -134,4 +149,25 @@ export function regulatoryWarnings(plan: BandPlan, query: RegulatoryQuery): stri
     );
   }
   return warnings;
+}
+
+/**
+ * Problems that keep a band plan from being trusted, D78.
+ *
+ * A cited row without its footnote is rejected because a simplified table that drops
+ * footnotes can be right about the band and wrong about the condition.
+ * @param plan the band plan
+ * @returns one message per problem, empty when the plan is sound
+ */
+export function validateBandPlan(plan: BandPlan): string[] {
+  const problems: string[] = [];
+  for (const segment of plan.segments) {
+    if (segment.source.trim() === '') {
+      problems.push(`${segment.id} has no source.`);
+    }
+    if (segment.cited && (segment.footnote ?? '').trim() === '') {
+      problems.push(`${segment.id} is cited but carries no footnote.`);
+    }
+  }
+  return problems;
 }

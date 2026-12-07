@@ -16,3 +16,13 @@ Items where the work cannot proceed honestly without a human decision. Each row 
 ## How this file is used
 
 Every item is added the moment it is found, with what was tried first. Item 1 came from implementing W2.9's oracle, and it was escalated rather than patched because changing a PRD formula is not mine to decide.
+
+## P4-7 — cited band-plan rows for ITU Regions 1, 2 and 3
+
+**Needed:** a person with access to the ITU Radio Regulations to check each band-plan row against Article 5, its footnotes, Article 21 PFD limits and Article 22 EPFD flags, and to record the citation on the row.
+
+**Why:** D78 allows a hand-encoded subset, but a row may only drive a regulatory warning when it carries a citation a reader can check. Until then every row is `cited: false` and the engine emits an unverified notice instead of an allocation claim.
+
+**Unblocks:** P4-7. The engine logic, its validator and thirteen tests are finished; what is missing is checked data, which advice cannot invent.
+
+**What was tried:** an oracle consultation, verdict `RESOLVED`, recorded in `docs/fusion-log.md` and as D78. The oracle named this exact fact as the only thing it could not supply.

@@ -645,3 +645,15 @@ Measured over ten browser edits after the grid fix: median 197 ms, p95 344 ms, s
 **Decided:** PRD 5.1's debounce governs, because it is what stops a burst of typing from launching a burst of solves, and the 1,000 ms budget in P3-6 is met with room. PRD 13.1's 100 ms is recorded as unreachable while the debounce exists rather than quietly restated as a median.
 
 **Closing condition:** a decision on which PRD number governs the interactive budget, taken with the product owner, or a debounce that is measured to be short enough to leave the 100 ms intact. Until then, P3-5's latency half is recorded as not met.
+
+## D78 — A band row drives a regulatory warning only when it is cited
+
+**Decided:** 7 December 2026. **By:** oracle verdict `RESOLVED`, implemented as advised.
+
+The band plan's source is the ITU Radio Regulations, which is not in the repository, and inventing frequencies is the failure this project has already been punished by. The question was whether P4-7 needs the full Article 5 table or can be met honestly without it.
+
+**Decided:** a hand-encoded, cited subset. P4-7's wording is "correct for allocation cases in Regions 1, 2 and 3", and the fixtures define those cases. Each row carries `source`, `cited` and, when cited, a `footnote`; `validateBandPlan` rejects a cited row with no footnote, because a simplified table that drops footnotes can be right about the band and wrong about the condition. Rows must be per-region, since Region 2's Ku and DBS segmentation differs from Regions 1 and 3.
+
+**The rule that keeps it honest:** an uncited row may not drive a regulatory claim. `regulatoryWarnings` emits an unverified notice for such a row and returns, so nothing cites Article 21 or 22 on the strength of a remembered number.
+
+**Consequence:** P4-7 stays open until cited rows exist. Its closing condition is a table whose rows carry checked citations, built by a person with access to the regulations; the engine side is finished and tested.

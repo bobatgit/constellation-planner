@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { regulatoryWarnings, segmentForDownlink, segmentsFor, type BandPlan } from './index';
+import { regulatoryWarnings, segmentForDownlink, segmentsFor, validateBandPlan, type BandPlan } from './index';
 
 /**
  * Gate P4-7: the allocation and flag checks, tested against a labelled fixture table.
@@ -21,6 +21,8 @@ const plan: BandPlan = {
       pfdLimited: true,
       epfdLimited: false,
       source: 'fixture, not a regulation',
+      cited: true,
+      footnote: 'fixture footnote',
     },
     {
       id: 'fixture-l-fss-all',
@@ -33,6 +35,8 @@ const plan: BandPlan = {
       pfdLimited: false,
       epfdLimited: true,
       source: 'fixture, not a regulation',
+      cited: true,
+      footnote: 'fixture footnote',
     },
   ],
 };
@@ -87,5 +91,34 @@ describe('P4-7: regulatory warnings', () => {
     // The fixture's L segment is clean apart from its EPFD flag, which is reported by
     // the flag test above; nothing here is about allocation.
     expect(warnings.every((warning) => warning.includes('Article 22'))).toBe(true);
+  });
+});
+
+describe('D78: an uncited row makes no regulatory claim', () => {
+  const [first] = plan.segments;
+  const { footnote: droppedFootnote, ...uncitedBase } = first!;
+  void droppedFootnote;
+  const uncited: BandPlan = { segments: [{ ...uncitedBase, cited: false }] };
+
+  it('warns that the row is unverified instead of citing an article', () => {
+    const warnings = regulatoryWarnings(uncited, { region: 'R1', uplinkMHz: 27_500, downlinkMHz: 17_300 }).join(' ');
+    expect(warnings).toMatch(/unverified/);
+    expect(warnings).not.toMatch(/Article 21/);
+  });
+
+  it('rejects a cited row that carries no footnote', () => {
+    const { footnote: alsoDropped, ...brokenBase } = first!;
+    void alsoDropped;
+    const broken: BandPlan = { segments: [{ ...brokenBase, cited: true }] };
+    expect(validateBandPlan(broken).join(' ')).toMatch(/no footnote/);
+  });
+
+  it('rejects a row with no source at all', () => {
+    const broken: BandPlan = { segments: [{ ...first!, source: '   ' }] };
+    expect(validateBandPlan(broken).join(' ')).toMatch(/no source/);
+  });
+
+  it('accepts the fixture plan', () => {
+    expect(validateBandPlan(plan)).toEqual([]);
   });
 });

@@ -33,3 +33,17 @@ Every `oracle` consultation and every `fusion_reason` use is recorded here, per 
 **Decision.** D68.
 
 **Outcome.** LEO and MEO offer 3 to 5 designs; GEO offers one and the test says why. The 10,000-run schema property test also failed twice for a budget reason, not a flake; it now carries an explicit 180 s budget.
+
+### 2026-12-07 — Phase 4: where the band plan comes from
+
+**Blocker.** The band plan table must carry Article 5 allocations, Article 21 PFD limits and Article 22 EPFD flags per region, but the ITU Radio Regulations are not in the repository, and inventing rows is the exact failure this project has already paid for twice.
+
+**Oracle attempts.** One. Verdict on the first reply: `RESOLVED`. The answer ruled that P4-7 tests allocation *cases*, so a cited hand-encoded subset is acceptable, and that honesty does not depend on licensed access but on citation discipline: a row drives a warning if and only if it carries a checkable citation, with a mandatory footnote, per region.
+
+**`fusion_reason`.** Not needed.
+
+**Decision.** D78.
+
+**Change made.** `packages/engine/src/bands/index.ts`: `cited` and `footnote` fields, `validateBandPlan`, and an unverified notice instead of an Article claim for an uncited row. Thirteen tests cover the lookups, the warnings and the citation rules.
+
+**Person-blocker.** The oracle asked one fact the repository cannot answer: can a person consult the Radio Regulations to check the rows? Recorded in `docs/user-inputs-needed-v1.md`. P4-7 stays open until those cited rows exist; the engine side is finished.
