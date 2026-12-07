@@ -9,7 +9,7 @@ Read this first; everything below is the detail behind it.
 | Gate | State | First concrete step |
 | --- | --- | --- |
 | P2-1, P2-2, P2-3, P2-4, P2-6, P2-7, P2-9, P2-11 | Green | — |
-| P2-5 | Mean elements within 6 km; the literal gate names Orekit | Add a nightly job that downloads Orekit and Hipparchus, compiles a small Java propagator, and writes the same fixture shape as `oracle-mean-elements.json` |
+| P2-5 | Propagator within 20 km of numerical J2 over 24 h | Open; a real definition gap, not a defect in the arithmetic | Three independent measurements agree that the numerical mean motion at LEO exceeds PRD 4.5's `u̇` by **0.132%**: positions differ by 857.8 km over 24 h, unwrapped phase by 858.2 km, and equator-crossing intervals — which use only the sign of z and no reference direction — give a ratio of 1.00132 with a spread of 0.000 s. MEO is 0.008% and GEO is zero. Part of the LEO gap is the difference between an **anomalistic** and a **nodal** rate, about 0.05% for this orbit, which PRD 4.5 does not state. Mean elements still agree within 6 km, so the model is right about geometry and ambiguous about period |
 | P2-8 | Four atlas methods withdrawn | Derive the mid-latitude condition rather than sampling it; the phasing result in D64 shows a row must also name its phasing |
 | P2-10 | ~3× over on one thread at the PRD point count | The missing factor belongs to a worker in the web app, so measure it once Phase 3 has one; do not tune the engine further |
 

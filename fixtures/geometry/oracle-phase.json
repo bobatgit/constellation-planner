@@ -1,0 +1,31 @@
+{
+  "generator": "tools/generators/geometry/make_oracle_phase.py",
+  "note": "Total unwrapped in-plane phase over one day, from a numerical integration.",
+  "stepS": 5.0,
+  "cases": [
+    {
+      "name": "LEO",
+      "altitudeKm": 550.0,
+      "inclinationDeg": 53.0,
+      "spanS": 86400.0,
+      "totalPhaseRad": 94.92143553993985,
+      "revolutions": 15.10721567156014
+    },
+    {
+      "name": "MEO",
+      "altitudeKm": 23222.0,
+      "inclinationDeg": 56.0,
+      "spanS": 86400.0,
+      "totalPhaseRad": 10.71627530827171,
+      "revolutions": 1.7055481868450673
+    },
+    {
+      "name": "GEO",
+      "altitudeKm": 35786.0,
+      "inclinationDeg": 5.0,
+      "spanS": 86400.0,
+      "totalPhaseRad": 6.30268815271596,
+      "revolutions": 1.0031039742714716
+    }
+  ]
+}

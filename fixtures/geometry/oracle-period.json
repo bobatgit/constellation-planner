@@ -1,0 +1,35 @@
+{
+  "generator": "tools/generators/geometry/make_oracle_period.py",
+  "note": "Mean nodal period from equator crossings, which needs no reference direction.",
+  "stepS": 2.0,
+  "spanS": 172800.0,
+  "cases": [
+    {
+      "name": "LEO",
+      "altitudeKm": 550.0,
+      "inclinationDeg": 53.0,
+      "crossings": 30,
+      "meanPeriodS": 5719.050386360259,
+      "meanMotionRadS": 0.0010986413622381733,
+      "spreadS": 2.7739384677261114e-05
+    },
+    {
+      "name": "MEO",
+      "altitudeKm": 23222.0,
+      "inclinationDeg": 56.0,
+      "crossings": 3,
+      "meanPeriodS": 50658.55115066067,
+      "meanMotionRadS": 0.00012403010280521304,
+      "spreadS": 4.147295840084553e-10
+    },
+    {
+      "name": "GEO",
+      "altitudeKm": 35786.0,
+      "inclinationDeg": 5.0,
+      "crossings": 2,
+      "meanPeriodS": 86132.61701336001,
+      "meanMotionRadS": 7.294780450250342e-05,
+      "spreadS": 0.0
+    }
+  ]
+}
