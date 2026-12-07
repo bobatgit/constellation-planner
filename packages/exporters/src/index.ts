@@ -57,3 +57,4 @@ export {
   type TrackSample,
 } from './kmz-animated';
 export { PAGE, renderReportSvg, wrapText, type ReportRenderOptions } from './report-render';
+export { buildExportBundle, type BundleFile, type BundleInput } from './bundle';
