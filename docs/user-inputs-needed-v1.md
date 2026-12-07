@@ -78,3 +78,13 @@ Every item is added the moment it is found, with what was tried first. Item 1 ca
 **Why:** MapLibre GL JS v6 requires WebGL2 and throws without it. The globe's half of the requirement is met and tested; the map's half cannot be met by this library. Coding cannot settle which cost to take.
 
 **Unblocks:** P6-5's second half, recorded as D80.
+
+## P7-3 and P7-6 — a live provider and key for the evaluation runs
+
+**Needed:** an account and key for at least one of the three adapters, and a decision on which model the evaluation runs use, so the 40-prompt suite (P7-3) and the ten-design challenge assessment (P7-6) can be executed.
+
+**Why:** both gates measure what a model produces. The scoring machinery is built and tested — schema validity, field-level exactness, provenance flags and checklist coverage — but a score needs an answer, and nothing in the repository can stand in for one.
+
+**Unblocks:** P7-3 and P7-6. Also P7-4 and P7-7 end to end, once the role execution layer calls a real provider.
+
+**What was tried:** three adapters built against injected streams, so the whole pipeline is exercised without a key; the remaining gap is a key, not code.

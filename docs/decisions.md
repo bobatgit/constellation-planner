@@ -720,3 +720,35 @@ PRD 13.4 says that with WebGL2 disabled the user gets a clear message and "the 2
 **Not decided here:** whether the product should ship a raster fallback map, pin an older library with a WebGL1 path, or amend PRD 13.4's wording. That is a product choice with a cost on each side, and it is recorded in `docs/user-inputs-needed-v1.md` rather than made unilaterally.
 
 **Closing condition:** that product choice, after which either a fallback renderer is built or the PRD's sentence is corrected.
+
+## D49 — The PRD 8.1 provider interface is used verbatim; adapters translate only
+
+**Decided:** 6 December 2026, in the Phase 7 plan, recorded here on 7 December when the same gap was noticed as for D45 to D48.
+
+**Why:** four providers with four dialects would otherwise leak their quirks into the application. One interface, one event union for text, tool calls, tool results, usage, errors and done, and one tool-call shape mean the contract suite and the app see the same thing whoever answered.
+
+**Consequence:** three adapters (OpenAI-compatible, Anthropic, Gemini) emit one `ChatEvent` union. The contract matrix runs against an injected fetch rather than a listening mock server; that deviation from the plan's wording is recorded in the phase evidence rather than glossed.
+
+## D50 — Provenance compares dimension-matched claims and flags, never deletes
+
+**Decided:** 6 December 2026, in the Phase 7 plan, recorded here on 7 December.
+
+**Why:** a pattern-based check flags every date, version and unit as a lie, and a checker that cries wolf is ignored. A number is a claim only when the engine has a field of the same dimension; then it must agree within one percent. Unmatched numbers are left alone.
+
+**Consequence:** the checker flags fifty seeded disagreements and none of fifty correct values in the same shape. Flagged text is kept in the response and reported with the engine's own figure.
+
+## D51 — The relay limits and allows origins in memory, and forwards keys without keeping them
+
+**Decided:** 6 December 2026, in the Phase 7 plan, recorded here on 7 December.
+
+**Why:** "stores nothing" is a property, not a sentiment. A fixed window needs one number per client rather than a list of timestamps; a static allow-list needs no database; a key is forwarded in a header and dropped with the response.
+
+**Consequence:** the limiter and the allow-list are pure functions with their own tests, the proxy drops the caller's own credential headers, and a response never contains the key. A correction found by a browser test: a same-origin request sends `Origin` too, so same-origin must be recognised without configuration, or a fail-closed list breaks the app it serves.
+
+## D52 — Evals score structured fields only
+
+**Decided:** 6 December 2026, in the Phase 7 plan, recorded here on 7 December.
+
+**Why:** comparing prose rewards phrasing and punishes harmless rewording, so a suite built that way fails for the wrong reason and passes for the wrong reason. Schema validity, exact field values, provenance flags and unapproved tool calls are the things a regression actually changes.
+
+**Consequence:** `scoreSuite` reports schema-valid and field-exact rates and the failing cases with their reasons. A nightly live run is a signal, not a gate, because a model's variance must not fail a build.
