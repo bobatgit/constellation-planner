@@ -497,3 +497,20 @@ P2-5 is therefore read as a mean-element comparison, which is the only reading u
 **Why the equatorial rate does not contradict this:** at the equator the mean angular rate measures 1.099522e-3 rad/s, matching `n(1 + 3·J2·(R/a)²)` to six significant figures, while PRD 4.5 gives `n(1 + 4.5·J2·(R/a)²)`. The two describe different quantities: the first is the rate of the true angle, the second the rate of a mean element. Neither is wrong; the PRD simply does not say which, and the gate's position tolerance only works with the second.
 
 **Consequence:** P2-5 passes on the mean-element reading, recorded here rather than assumed. If the PRD owner intends the true-angle rate, the coefficient in PRD 4.5 needs correcting and the gate needs a tolerance that a true-angle model can meet; that is a PRD change and is not made here.
+
+---
+
+## D66 — Phase 2 hands over with P2-8 and P2-10 open
+
+**Decided:** 6 December 2026. **By:** lead developer, on the instruction of the product owner.
+
+Phase 2 closes at **nine of eleven gates**. Two are deferred rather than met, and the reason differs for each.
+
+| Gate | Why it is deferred | What closes it |
+| --- | --- | --- |
+| P2-8 | Seven atlas builds were withdrawn (D64). Sampling certified the promise at one density and broke it at another, so no build has been shown right. The remaining route is a mid-latitude derivation, which is research rather than an iteration | A covering derivation that does not depend on sample positions, then one table built from it and checked |
+| P2-10 | Tier 2 projects to 35–45 s against a 10 s budget on one thread. Three loop shapes converge there, and the missing factor of three belongs to a worker in the web app, not to the pure engine | The Phase 3 worker, measured on the reference machines (D19) |
+
+**Why proceed:** both gates depend on work that belongs elsewhere — a derivation, or a component Phase 3 builds. Holding Phase 3 until they land would stall the whole plan on the slowest item without simplifying it.
+
+**Consequence:** Phase 3 starts with these two recorded as inherited, not forgotten. `atlas-verify.test.ts` keeps refusing to ship a table, and P2-10's benchmark keeps reporting the single-thread baseline so the worker has something to beat.
