@@ -11,7 +11,7 @@ Last updated after `4d37ad5`. `pnpm verify` green locally at 857 tests plus thre
 | W7.1 Providers | `ai/src/types.ts` (PRD 8.1 verbatim), `ai/src/sse.ts` (frame splitter), `ai/src/providers/{openai,anthropic,gemini}.ts`, and the shared `contract.test.ts` | sse 7, openai 11, anthropic 8, gemini 9, contract 15 |
 | W7.2 Relay | `relay/src/policy.ts` (fixed window, origin allow-list), `relay/src/llm-proxy.ts`, wiring in `server.ts` | policy 10, proxy 9, server 11 |
 | W7.3 Keys | `ai/src/keys.ts`: memory by default, device only on request, erasure rules | 10 |
-| W7.4 Tools | `ai/src/tools.ts`: the six PRD 8.3 tools, engine-backed, only a proposal has an effect | 10 |
+| W7.4 Tools | `ai/src/tools.ts`: the six PRD 8.3 tools, engine-backed, only a proposal has an effect; `ai/src/run.ts` executes them | 10, run 7 |
 | W7.5 Roles | `ai/src/roles.ts`: the ten-item challenge checklist and the patch gate | 9 |
 | W7.6 Guardrails | `ai/src/provenance.ts` (dimension matching), `ai/src/injection.ts` (data blocks, and only the user may make a request actionable) | provenance 12, injection 11 |
 | W7.7 Consent | `ai/src/consent.ts`: the share summary is generated from the request | 10 |
@@ -24,10 +24,10 @@ Last updated after `4d37ad5`. `pnpm verify` green locally at 857 tests plus thre
 | P7-1 | **Met, with a recorded deviation** | `providers/contract.test.ts` runs one suite — text streaming, tool call, HTTP failure, malformed frame, cancel — against all three adapters, five cases each. The plan words it as "mock servers"; the suite uses an injected fetch with real `ReadableStream` bodies, which exercises the same parsing without listening sockets. The deviation is recorded rather than glossed |
 | P7-2 | **Met** | A fixed window refuses past its limit with `Retry-After`, an unlisted cross-origin request is refused, same-origin is recognised without configuration, request logging is off, the logger redacts `authorization` and `x-api-key`, and a response never contains the caller's key |
 | P7-3 | **Blocked** | The scoring machinery is built and tested. The 40-prompt suite needs a live model, which needs a key and a provider the repository does not have |
-| P7-4 | **Partial** | Every tool that answers goes through the engine or the application, and `propose_patch` returns a proposal without touching anything. The role execution layer that would display a suggestion and re-run it is not wired, so no displayed suggestion exists to check yet |
+| P7-4 | **Met at engine level** | `runRole` is the layer: a proposal is schema-checked and then re-run through the solver, and only that engine answer becomes a suggestion. A typo'd field is refused and recorded rather than shown |
 | P7-5 | **Met** | Fifty seeded disagreements across five dimensions are all flagged with the field they disputed; fifty correct values in the same shape are flagged none |
 | P7-6 | **Blocked** | The checklist and its coverage measure are built and tested. Ten designs assessed by a live model are needed for the gate itself |
-| P7-7 | **Partial** | The scan, the data block and the "only the user's words make a request actionable" rule are built and tested. The end-to-end fixture set that drives a role with hostile imported text needs the role execution layer |
+| P7-7 | **Met at engine level** | The scan and the data block are built, and the runner refuses every tool call when the user typed nothing, so imported text cannot become a call or a patch. Two tests drive a hostile import through a scripted provider and assert nothing ran |
 | P7-8 | **Met** | The panel reports itself off with a reason for each case, in the order that matters, and two browser tests show the sizing flow working with the assistant off |
 
 ## What closes each open gate
@@ -36,7 +36,7 @@ Last updated after `4d37ad5`. `pnpm verify` green locally at 857 tests plus thre
 | --- | --- |
 | P7-3 | A provider and key for the evaluation run, then a 40-prompt suite scored by `scoreSuite` at 100 percent schema-valid and at least 90 percent field-exact |
 | P7-6 | The same access, then ten designs assessed for checklist coverage at 90 percent |
-| P7-4 and P7-7 | The role execution layer: prompts, a tool loop, and the suggestion path that re-runs every proposal through the engine. This is work, not data, and it is the next phase-7 increment |
+| P7-4 and P7-7 | **Closed at engine level** by `run.ts`: the prompts, the bounded tool loop, the refusal path and the suggestion path that re-runs every proposal. What remains for both is a live provider to drive them, which is the same person-blocker as P7-3 and P7-6 |
 
 ## Person-blockers
 
