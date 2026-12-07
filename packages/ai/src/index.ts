@@ -73,3 +73,4 @@ export {
   type EvalCase,
   type SuiteScore,
 } from './evals';
+export { runRole, startMessages, toolsForRole, type RunningRole, type RunOptions, type RunResult, type Suggestion } from './run';
