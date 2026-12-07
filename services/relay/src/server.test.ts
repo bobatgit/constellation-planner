@@ -38,3 +38,71 @@ describe('relay service', () => {
     expect(response.statusCode).toBe(404);
   });
 });
+
+describe('origin allow-list and rate limit', () => {
+  const mounts = [{ root: DATA_ROOT, prefix: '/data/' }];
+
+  test('refuses an origin that is not configured', async () => {
+    app = buildServer({ staticMounts: mounts, allowedOrigins: ['https://ok.test'] });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/healthz',
+      headers: { origin: 'https://evil.test' },
+    });
+    expect(response.statusCode).toBe(403);
+  });
+
+  test('answers an allowed origin with the CORS header and varies by origin', async () => {
+    app = buildServer({ staticMounts: mounts, allowedOrigins: ['https://ok.test'] });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/healthz',
+      headers: { origin: 'https://ok.test' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['access-control-allow-origin']).toBe('https://ok.test');
+    expect(String(response.headers['vary'])).toMatch(/origin/i);
+  });
+
+  test('answers a preflight before the limit is consulted', async () => {
+    app = buildServer({
+      staticMounts: mounts,
+      allowedOrigins: ['https://ok.test'],
+      rateLimit: { limit: 1, windowMs: 60_000 },
+    });
+    const preflight = await app.inject({
+      method: 'OPTIONS',
+      url: '/healthz',
+      headers: { origin: 'https://ok.test' },
+    });
+    expect(preflight.statusCode).toBe(204);
+    expect(String(preflight.headers['access-control-allow-methods'])).toMatch(/POST/);
+    // The preflight did not consume the single allowed request.
+    const first = await app.inject({ method: 'GET', url: '/healthz' });
+    expect(first.statusCode).toBe(200);
+  });
+
+  test('refuses a request past the limit and says when to retry', async () => {
+    app = buildServer({ staticMounts: mounts, rateLimit: { limit: 2, windowMs: 60_000 } });
+    expect((await app.inject({ method: 'GET', url: '/healthz' })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/healthz' })).statusCode).toBe(200);
+    const third = await app.inject({ method: 'GET', url: '/healthz' });
+    expect(third.statusCode).toBe(429);
+    expect(third.headers['retry-after']).toBeDefined();
+    expect(Number(third.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  test('never echoes a key or a body in a response', async () => {
+    app = buildServer({ staticMounts: mounts });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/does-not-exist',
+      headers: { 'x-api-key': 'secret-key-value', authorization: 'Bearer secret-token-value' },
+      payload: { prompt: 'private-question-text' },
+    });
+    const text = response.body;
+    expect(text).not.toContain('secret-key-value');
+    expect(text).not.toContain('secret-token-value');
+    expect(text).not.toContain('private-question-text');
+  });
+});

@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { openPlaceIndex } from './places.ts';
+import { createRateLimiter, isOriginAllowed, parseAllowedOrigins } from './policy.ts';
 import { expandShortLink } from './shortlink.ts';
 
 /**
@@ -30,6 +31,10 @@ export interface RelayConfig {
   placesFile?: string;
   /** Fetch used by the short-link route, injected by tests. */
   expandFetch?: typeof fetch;
+  /** Origins allowed to call the API; defaults to `RELAY_ALLOWED_ORIGINS`. */
+  allowedOrigins?: string[];
+  /** Fixed-window limit per client; defaults to 60 requests a minute. */
+  rateLimit?: { limit: number; windowMs: number };
 }
 
 /** Repository root resolved from this file, not from the working directory. */
@@ -63,6 +68,38 @@ export function buildServer(config: RelayConfig = {}): FastifyInstance {
       level: process.env['LOG_LEVEL'] ?? 'info',
       redact: ['req.headers.authorization', 'req.headers["x-api-key"]'],
     },
+  });
+
+  // D51: an in-memory fixed window and a static allow-list, so the relay stores no history and
+  // fails closed on an origin it was not configured for.
+  const allowedOrigins = config.allowedOrigins ?? parseAllowedOrigins(process.env['RELAY_ALLOWED_ORIGINS']);
+  const limiter = createRateLimiter(config.rateLimit?.limit ?? 60, config.rateLimit?.windowMs ?? 60_000);
+
+  app.addHook('onRequest', async (request, reply) => {
+    const origin = request.headers.origin;
+    if (origin !== undefined) {
+      if (!isOriginAllowed(origin, allowedOrigins)) {
+        await reply.code(403).send({ error: 'origin not allowed' });
+        return;
+      }
+      void reply.header('access-control-allow-origin', origin);
+      void reply.header('vary', 'origin');
+      if (request.method === 'OPTIONS') {
+        void reply
+          .header('access-control-allow-methods', 'GET,POST,OPTIONS')
+          .header('access-control-allow-headers', 'content-type,authorization,x-api-key,x-provider-key')
+          .header('access-control-max-age', '600');
+        await reply.code(204).send();
+        return;
+      }
+    }
+
+    const decision = limiter.take(request.ip, Date.now());
+    void reply.header('x-ratelimit-remaining', String(decision.remaining));
+    if (!decision.allowed) {
+      void reply.header('retry-after', String(decision.retryAfterS));
+      await reply.code(429).send({ error: 'rate limited' });
+    }
   });
 
   const version = config.version ?? '0.0.0';

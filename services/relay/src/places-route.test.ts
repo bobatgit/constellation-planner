@@ -68,7 +68,9 @@ describe('place search route', () => {
     }
   });
   it('answers inside 100 ms at p95 through the route', async () => {
-    const app = buildServer({ placesFile: INDEX });
+    // Two hundred requests through one route would hit the relay's own limit and measure 429s
+    // instead of the route. The limiter has its own tests; this one measures latency.
+    const app = buildServer({ placesFile: INDEX, rateLimit: { limit: 10_000, windowMs: 60_000 } });
     try {
       const queries = ['zurich', 'munchen', 'bern', 'basel', 'wien', 'paris', 'milano', 'roma', 'berlin', 'prague'];
       const timings: number[] = [];
