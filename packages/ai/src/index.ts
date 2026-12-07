@@ -53,3 +53,4 @@ export {
   type PatchCheck,
   type RoleId,
 } from './roles';
+export { createKeyStore, REMEMBER_WARNING, type KeyStorage, type KeyStore } from './keys';
