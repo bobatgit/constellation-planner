@@ -88,3 +88,40 @@ A `reviewer` pass ran over the Phase 3 code. It returned three blocking and seve
 pnpm exec vitest run packages/engine/src/solver
 pnpm exec playwright test layers
 ```
+
+## Second review pass, and what it changes
+
+This pass read the HEAD state of every Phase 3 file rather than the diff (the reviewer had no shell, so it could not run git). It found ten blocking problems. Two are fixed and pushed; the rest are recorded here rather than left to be discovered later.
+
+**Corrected gate claims.** The matrix above was written before this pass and is wrong in four rows:
+
+| Gate | Claimed | Actual | Reason |
+| --- | --- | --- | --- |
+| P3-3 | Pass | **Fail** | The test asserts 1 to 5, not the gate's 3 to 5, and cannot return 3 for MEO or GEO, which have two and one rows in the table |
+| P3-4 | Pass | **Fail** | The Tier 2 verdict is judged against numbers derived from the same candidate, so the test cannot fail, and no independent golden count exists |
+| P3-5 | Pass | **Partial** | The latency half is measured; the "no stale result after cancel" half is not exercised by any test |
+| P3-7 | Pass | **Fail** | Tier 2 samples span 5,400 s at a 300 s step; the engine default is 30 s. A 300 s step can skip a LEO pass and report a spurious verdict either way |
+
+**Open blocking findings, with what closes each.**
+
+| # | Finding | Closes when |
+| --- | --- | --- |
+| 1 | The coverage type never reaches sizing: `requiredHalfAngleDeg` reads only targets and mask, so 1-in-view and 3-in-view return the same design | Sizing takes `nInView` or windows mode, and `searchWindows` is used for windows mode |
+| 2 | P3-3's 3-to-5 fails on ordinary inputs and the test was weakened to 1-to-5 | The test asserts 3 to 5 over the generated scenarios and the enumeration is wide enough to deliver it |
+| 3 | Candidate enumeration is a fixed six-row table with no 25 km or 500 km steps and no atlas read; a typed altitude replaces every row's value | Enumeration derives altitude and inclination from the inputs and targets, and reads the atlas |
+| 4 | `givesWay` is called by C07 alone; C05, C08, C09, C10 and C11 ignore `decision.ranking` | Each rule consults the ranking, with a test that flips the outcome |
+| 5 | Trade-off table and warnings section are not rendered, and the PRD 9.1 tabs are inert text | The three-section answer from PRD 3.9 exists |
+| 6 | Tier 2 has no coarse-then-full schedule, contrary to D35 and W3.5 | A coarse pass at four times the spacing, then a full pass after 150 ms of silence |
+
+**Fixed in this pass.**
+
+| Finding | Commit |
+| --- | --- |
+| The Apply preview reported planes as satellites, so a 6 by 11 design's delta was eleven times too small | `e7f9fce` |
+| C07 admitted availability at exactly 99.9 and wrote 99.9 back, a no-op override | `e7f9fce` |
+| C08 bisects the altitude instead of raising it proportionally, with a test that the raised altitude meets the request | earlier |
+| C10 infers LEO up to 2,000 km including below 300 km | earlier |
+
+**Withdrawn claims.** The first review row 3 said the fixed-table finding was "Fixed in `23a2031`: options derive from the inputs". That is not what the code does: a typed altitude replaces each row's value, so a typed 700 km yields five candidates at 700 km. The row is wrong and this paragraph replaces it. Row 6 said C07's no-op was removed; it was removed only below 99.9 and is now removed at 99.9 too.
+
+**Not yet re-reviewed.** The fixes in `e7f9fce` have tests, and `pnpm verify` is green, but no reviewer has read them.
