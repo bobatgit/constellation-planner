@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useStore } from 'zustand';
+import { useProject } from '../state/provider';
 import { clockStore } from './clockStore';
 import './time.css';
 
@@ -23,6 +25,13 @@ export function Scrubber() {
   const spanS = useStore(clockStore, (state) => state.spanS);
   const instant = useStore(clockStore, (state) => state.instantUnixSeconds());
   const setOffsetS = useStore(clockStore, (state) => state.setOffsetS);
+  const coverageMode = useProject((state) => state.project.inputs.coverage?.mode ?? 'continuous');
+
+  // The span follows the design, PRD 4.5: a revisit requirement may need three days, a
+  // continuous one a single day. The clock is told, rather than guessing from the input.
+  useEffect(() => {
+    clockStore.getState().setMode(coverageMode === 'windows' ? 'windows' : 'continuous');
+  }, [coverageMode]);
 
   return (
     <div className="scrubber" data-testid="scrubber">
