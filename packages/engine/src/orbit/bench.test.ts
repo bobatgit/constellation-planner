@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runCoverageInverted } from './coverage-inverted';
 import { buildWalker, runCoverage } from './coverage-run';
 import { buildGrid } from './grid';
 import { centralHalfAngleDeg } from './coverage';
@@ -49,6 +50,47 @@ describe('performance guards', () => {
       buildGrid([target], 5);
     });
     expect(perRun).toBeLessThan(200);
+  });
+
+
+  it('compares the inverted loop with the direct one at 500 satellites', { timeout: 900_000 }, () => {
+    const satellites = buildWalker({ totalSatellites: 500, planes: 25, phasing: 1, altitudeKm: 550, inclinationDeg: 86 });
+    const points = Array.from({ length: 200 }, (_, index) => ({
+      lonLat: [((index * 47) % 360) - 180, ((index * 17) % 140) - 70] as [number, number],
+      exact: false,
+    }));
+    const run = {
+      satellites,
+      points,
+      epochUnixSeconds: 1_797_000_000,
+      spanS: 600,
+      stepS: 120,
+      minElevationDeg: 10,
+    };
+
+    const median = (work: () => unknown): number => {
+      const samples: number[] = [];
+      for (let batch = 0; batch < 3; batch += 1) {
+        const started = performance.now();
+        work();
+        samples.push(performance.now() - started);
+      }
+      samples.sort((a, b) => a - b);
+      return samples[1] as number;
+    };
+
+    const direct = median(() => runCoverage({ ...run, strategy: 'brute' }));
+    const inverted = median(() => runCoverageInverted(run));
+    console.log(
+      'bench: 500 sats, 200 points, 10 min -> direct ' +
+        direct.toFixed(0) +
+        ' ms, inverted ' +
+        inverted.toFixed(0) +
+        ' ms (' +
+        (direct / Math.max(inverted, 1)).toFixed(2) +
+        'x)',
+    );
+    expect(inverted).toBeLessThan(direct * 2);
   });
 
   it('runs a small Tier 2 case and reports its rate', () => {

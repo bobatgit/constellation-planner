@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runCoverageInverted } from './coverage-inverted';
 import { buildWalker, elevationDeg, runCoverage, separationDeg } from './coverage-run';
 import { raanForSubPointLon } from './propagate';
 
@@ -120,6 +121,25 @@ describe('coverage run', () => {
       const brute = runCoverage({ ...shared, strategy: 'brute' });
       expect(JSON.stringify(indexed), strategy).toBe(JSON.stringify(brute));
     }
+  });
+
+  it('agrees with the inverted loop on every field', () => {
+    const satellites = buildWalker({ totalSatellites: 24, planes: 4, phasing: 1, altitudeKm: 1200, inclinationDeg: 60 });
+    const points = [point(8, 47), point(-70, -30), point(150, 70), point(0, 0)];
+    const shared = {
+      satellites,
+      points,
+      epochUnixSeconds: 1_797_000_000,
+      spanS: 3_600,
+      stepS: 120,
+      minElevationDeg: 10,
+    };
+    const direct = runCoverage({ ...shared, strategy: 'brute' });
+    const inverted = runCoverageInverted(shared);
+    expect(JSON.stringify(inverted.points)).toBe(JSON.stringify(direct.points));
+    expect(inverted.worstGapS).toBeCloseTo(direct.worstGapS, 9);
+    expect(inverted.meanCoveredFraction).toBeCloseTo(direct.meanCoveredFraction, 9);
+    expect(inverted.worstInView).toBe(direct.worstInView);
   });
 
   it('is deterministic', () => {
