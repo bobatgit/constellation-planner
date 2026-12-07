@@ -36,3 +36,11 @@ export {
   type EngineField,
   type ProvenanceReport,
 } from './provenance';
+export {
+  asDataBlock,
+  mayAct,
+  scanForInjection,
+  type DataBlock,
+  type InjectionMatch,
+  type InjectionScan,
+} from './injection';
