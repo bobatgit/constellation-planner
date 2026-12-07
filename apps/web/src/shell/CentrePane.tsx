@@ -6,6 +6,7 @@ import { useDrawing, type DrawTool } from '../draw/useDrawing';
 const MapView = lazy(() => import('../map/MapView').then((module) => ({ default: module.MapView })));
 import { useResultLayers } from '../map/useResultLayers';
 import { applyTargetDiff, useProject, useProjectApi } from '../state/provider';
+import { GlobePane } from '../globe/GlobePane';
 import { Scrubber } from '../time/Scrubber';
 
 /**
@@ -50,6 +51,7 @@ export function CentrePane() {
         canRedo={canRedo}
       />
 
+      <GlobePane />
       <Scrubber />
     </main>
   );
