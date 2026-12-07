@@ -1,4 +1,4 @@
-import { type LocalSolveResult } from '@cp/engine';
+import { categoryOfInput, type LocalSolveResult } from '@cp/engine';
 import { useEffect, useState } from 'react';
 import { debounce } from '../engine/debounce';
 
@@ -15,7 +15,7 @@ const SOLVE_DEBOUNCE_MS = 150;
  */
 const VERIFY_DEBOUNCE_MS = 1_000;
 import { createEngineClient } from '../engine/client';
-import { useProject } from '../state/provider';
+import { useProject, useProjectApi } from '../state/provider';
 import { tradeoffRows } from './tradeoff';
 import './results.css';
 
@@ -71,6 +71,38 @@ const engineClient = createEngineClient();
  */
 export function ResultsPanel() {
   const inputs = useProject((state) => state.project.inputs);
+  const store = useProjectApi();
+
+  /**
+   * Move a ranked category to the top and solve again, PRD 5.3 and 9.4.
+   * @param category the category the user prefers
+   */
+  const prefer = (category: Parameters<typeof engineClient.preferInput>[1]): void => {
+    void engineClient.preferInput(inputs, category).then((preferred) => {
+      store.getState().update((draft) => {
+        draft.inputs.decision.ranking = preferred.inputs.decision.ranking;
+      });
+    });
+  };
+
+  /**
+   * Apply an advice card's change, PRD 6.2.
+   * @param change the card's change
+   */
+  const apply = (change: NonNullable<LocalSolveResult['advice'][number]['change']>): void => {
+    store.getState().update((draft) => {
+      if (change.input === 'orbit.family') {
+        draft.inputs.orbit.family = change.to as typeof draft.inputs.orbit.family;
+      } else if (change.input === 'comms.availabilityPct' && draft.inputs.comms !== undefined) {
+        draft.inputs.comms.availabilityPct = Number(change.to);
+      } else if (change.input === 'comms.throughputBasis') {
+        const throughput = draft.inputs.comms?.throughput;
+        if (throughput !== undefined) {
+          throughput.basis = change.to as typeof throughput.basis;
+        }
+      }
+    });
+  };
   const [result, setResult] = useState<LocalSolveResult>();
   const [verdict, setVerdict] = useState<'pending' | 'verified' | 'differs'>('pending');
 
@@ -155,11 +187,24 @@ export function ResultsPanel() {
 
       {result === undefined || result.overrides.length === 0 ? null : (
         <ul className="results__overrides" data-testid="result-overrides">
-          {result.overrides.map((item) => (
-            <li key={item.ruleId}>
-              <strong>{item.ruleId}</strong> {item.input}: {item.from} → {item.to}. {item.reason}
-            </li>
-          ))}
+          {result.overrides.map((item) => {
+            const category = categoryOfInput(item.input);
+            return (
+              <li key={item.ruleId}>
+                <strong>{item.ruleId}</strong> {item.input}: {item.from} → {item.to}. {item.reason}
+                {category === undefined ? null : (
+                  <button
+                    type="button"
+                    className="results__prefer"
+                    data-testid={'prefer-' + item.ruleId}
+                    onClick={() => prefer(category)}
+                  >
+                    Prefer my input
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -168,6 +213,16 @@ export function ResultsPanel() {
           {result.advice.slice(0, 3).map((card) => (
             <li key={card.ruleId}>
               <strong>{card.title}</strong> {card.detail}
+              {card.change === undefined ? null : (
+                <button
+                  type="button"
+                  className="results__apply"
+                  data-testid={'apply-' + card.ruleId}
+                  onClick={() => apply(card.change!)}
+                >
+                  Apply
+                </button>
+              )}
               {card.deltaSatellites === undefined ? null : (
                 <span className="results__delta" data-testid={'advice-delta-' + card.ruleId}>
                   {' '}

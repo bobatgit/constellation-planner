@@ -63,7 +63,9 @@ describe('P3-3: Pareto properties over 1,000 scenarios', () => {
             expect(buildCandidates(inputs(latitude, mask))).toEqual([]);
             return true;
           }
-          expect(set.candidates.length).toBeGreaterThanOrEqual(1);
+          // The gate asks for 3 to 5 designs, and the ladders now cover LEO, MEO and
+          // GEO, so the generated scenarios must reach three rather than merely one.
+          expect(set.candidates.length).toBeGreaterThanOrEqual(3);
           expect(set.candidates.length).toBeLessThanOrEqual(5);
           expect(set.candidates[0]?.id).toBe(set.recommendedId);
           return true;

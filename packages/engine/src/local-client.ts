@@ -15,7 +15,7 @@ import type { PointCoverage } from './orbit/coverage-run';
 import type { GridPoint } from './orbit/grid';
 import type { AdviceCard } from './solver/advice';
 import type { Candidate } from './solver/candidates';
-import { solve as solveEngine, verifyWithTier2 } from './solver/solve';
+import { preferInput as preferInputEngine, solve as solveEngine, verifyWithTier2 } from './solver/solve';
 import type { Readiness } from './readiness';
 
 /**
@@ -138,6 +138,22 @@ export class LocalEngineClient implements EngineClient {
       overrides: engine.overrides,
       ...(engine.verification.sample === undefined ? {} : { sample: engine.verification.sample }),
     };
+  }
+
+  /**
+   * Move a ranking category to the top and solve again, PRD 5.3 and 9.4.
+   * @param inputs current inputs
+   * @param category the category the user prefers
+   * @returns the inputs with the new ranking and the solve that follows
+   */
+  async preferInput(
+    inputs: ProjectInputs,
+    category: ProjectInputs['decision']['ranking'][number],
+  ): Promise<{ inputs: ProjectInputs; result: LocalSolveResult }> {
+    await Promise.resolve();
+    const preferred = preferInputEngine(inputs, category);
+    const result = await this.solve(preferred.inputs);
+    return { inputs: preferred.inputs, result };
   }
 
   /**

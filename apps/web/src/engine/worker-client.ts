@@ -1,6 +1,6 @@
 import type { LocalSolveResult, VerificationReport } from '@cp/engine';
 import type { ProjectInputs } from '@cp/schema';
-import { isWorkerResponse, solveRequest, verifyRequest, type WorkerRequest } from './protocol';
+import { isWorkerResponse, preferRequest, solveRequest, verifyRequest, type WorkerRequest } from './protocol';
 
 /**
  * The engine client the page uses, D71.
@@ -26,6 +26,17 @@ export interface AppEngineClient {
    * @returns the verification report
    */
   verify(solved: LocalSolveResult, inputs: ProjectInputs): Promise<VerificationReport>;
+  /**
+   * Move a ranking category to the top and solve again, PRD 5.3.
+   * @param inputs current inputs
+   * @param category the category the user prefers
+   * @returns the new inputs and the solve that follows
+   */
+  preferInput(
+    inputs: ProjectInputs,
+    category: ProjectInputs['decision']['ranking'][number],
+  ): Promise<{ inputs: ProjectInputs; result: LocalSolveResult }>;
+
   /**
    * The generation the last solve was stamped with.
    * @returns the current generation
@@ -76,6 +87,15 @@ export class WorkerEngineClient implements AppEngineClient {
 
   verify(solved: LocalSolveResult, inputs: ProjectInputs): Promise<VerificationReport> {
     return this.send<VerificationReport>(verifyRequest(this.nextId++, solved, inputs));
+  }
+
+  preferInput(
+    inputs: ProjectInputs,
+    category: ProjectInputs['decision']['ranking'][number],
+  ): Promise<{ inputs: ProjectInputs; result: LocalSolveResult }> {
+    return this.send<{ inputs: ProjectInputs; result: LocalSolveResult }>(
+      preferRequest(this.nextId++, inputs, category),
+    );
   }
 
   currentGeneration(): number {

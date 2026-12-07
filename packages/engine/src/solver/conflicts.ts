@@ -579,3 +579,16 @@ export function ruleIds(): string[] {
 export function footprintRadiusFor(altitudeKm: number, minElevationDeg: number): number {
   return footprintRadiusKm(centralHalfAngleDeg(altitudeKm, minElevationDeg));
 }
+
+/**
+ * The ranking category an input belongs to, PRD 5.3.
+ *
+ * The override log names the input it changed; the "Prefer my input" action needs the
+ * category that input is ranked in, so this exposes the mapping instead of leaving the
+ * UI to invent one.
+ * @param input the dotted input name, for example `orbit.class`
+ * @returns the category, or undefined when the input is not ranked
+ */
+export function categoryOfInput(input: string): (typeof DEFAULT_RANKING)[number] | undefined {
+  return CATEGORY_OF[input];
+}

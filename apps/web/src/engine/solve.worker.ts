@@ -30,8 +30,16 @@ async function handle(request: WorkerRequest): Promise<void> {
       scope.postMessage({ id: request.id, ok: true, value: solved });
       return;
     }
-    const report = await client.verify(request.solved as LocalSolveResult, request.inputs as ProjectInputs);
-    scope.postMessage({ id: request.id, ok: true, value: report });
+    if (request.kind === 'verify') {
+      const report = await client.verify(request.solved as LocalSolveResult, request.inputs as ProjectInputs);
+      scope.postMessage({ id: request.id, ok: true, value: report });
+      return;
+    }
+    const preferred = await client.preferInput(
+      request.inputs as ProjectInputs,
+      request.category as ProjectInputs['decision']['ranking'][number],
+    );
+    scope.postMessage({ id: request.id, ok: true, value: preferred });
   } catch (error) {
     scope.postMessage({
       id: request.id,
