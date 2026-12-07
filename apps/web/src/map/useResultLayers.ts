@@ -1,6 +1,8 @@
 import type { ProjectInputs } from '@cp/schema';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { useEffect } from 'react';
+import { useStore } from 'zustand';
+import { clockStore } from '../time/clockStore';
 import { debounce } from '../engine/debounce';
 
 /** Quiet period before a solve, PRD section 5.1. */
@@ -10,7 +12,7 @@ import { createEngineClient } from '../engine/client';
 
 // This consumer's own client: its generation counter decides its own staleness.
 const client = createEngineClient();
-import { coverageCollection, serviceAreaCollection, trackCollection } from './layers';
+import { coverageCollection, satelliteCollection, serviceAreaCollection, trackCollection } from './layers';
 
 /**
  * Result layers on the map, PRD section 9.2.
@@ -25,6 +27,7 @@ import { coverageCollection, serviceAreaCollection, trackCollection } from './la
 const FOOTPRINTS = 'result-serviceAreas';
 const COVERAGE = 'result-coverage';
 const TRACK = 'result-track';
+const SATELLITES = 'result-satellites';
 const HALF_DEGREE = Math.PI / 180;
 
 /**
@@ -34,6 +37,10 @@ const HALF_DEGREE = Math.PI / 180;
  * @returns nothing
  */
 export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): void {
+  // The map follows the same clock as the globe, D47. Without this the two views disagree
+  // the moment the scrubber moves, which is exactly what the decision exists to prevent.
+  const offsetS = useStore(clockStore, (state) => state.offsetS);
+
   useEffect(() => {
     if (map === undefined) {
       return;
@@ -82,7 +89,7 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
                 raanDeg: 0,
                 argLatDeg: 0,
               },
-              1_797_000_000,
+              1_797_000_000 + offsetS,
               5_400,
               60,
             ),
@@ -156,5 +163,48 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
     }, SOLVE_DEBOUNCE_MS);
     scheduled.run();
     return scheduled.cancel;
-  }, [map, inputs]);
+  }, [map, inputs, offsetS]);
+
+  // Satellite points at the clock instant: the same values the globe draws.
+  useEffect(() => {
+    if (map === undefined) {
+      return;
+    }
+    let cancelled = false;
+    void client
+      .positionsFor(inputs, offsetS)
+      .then((positions) => {
+        if (cancelled) {
+          return;
+        }
+        const collection = satelliteCollection(positions);
+        const paint = (): void => {
+          if (!map.isStyleLoaded()) {
+            return;
+          }
+          try {
+            if (map.getSource(SATELLITES) === undefined) {
+              map.addSource(SATELLITES, { type: 'geojson', data: collection });
+              map.addLayer({
+                id: `${SATELLITES}-points`,
+                type: 'circle',
+                source: SATELLITES,
+                paint: { 'circle-radius': 2.5, 'circle-color': '#2b6cb0' },
+              });
+            } else {
+              void (map.getSource(SATELLITES) as GeoJSONSource).setData(collection);
+            }
+            map.getContainer().dataset['satelliteFeatures'] = String(collection.features.length);
+          } catch {
+            // A style reload removes sources; the next frame adds them again.
+          }
+        };
+        paint();
+        map.once('idle', paint);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [map, inputs, offsetS]);
 }

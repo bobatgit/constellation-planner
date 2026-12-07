@@ -7,6 +7,7 @@ import {
   coverageColour,
   coverageCollection,
   serviceAreaCollection,
+  satelliteCollection,
   trackCollection,
 } from './layers';
 
@@ -163,5 +164,30 @@ describe('ground track', () => {
 
   it('returns nothing for a single point', () => {
     expect(trackCollection([{ t: 0, latDeg: 0, lonDeg: 0 }], 'LEO').features).toHaveLength(0);
+  });
+});
+
+describe('satellite points', () => {
+  it('makes one point per satellite, carrying its plane', () => {
+    const collection = satelliteCollection([
+      { id: 'S101', plane: 0, lonDeg: 8.6, latDeg: 47.4 },
+      { id: 'S102', plane: 0, lonDeg: 9.1, latDeg: 47.9 },
+    ]);
+    expect(collection.features).toHaveLength(2);
+    expect(collection.features[0]?.geometry.type).toBe('Point');
+    expect(collection.features[0]?.properties['plane']).toBe(0);
+  });
+
+  it('rounds coordinates to five decimals', () => {
+    const collection = satelliteCollection([{ id: 'S1', plane: 1, lonDeg: 8.123456789, latDeg: 47.987654321 }]);
+    const geometry = collection.features[0]?.geometry;
+    if (geometry?.type !== 'Point') {
+      throw new Error('expected a point');
+    }
+    expect(geometry.coordinates).toEqual([8.12346, 47.98765]);
+  });
+
+  it('returns nothing for no satellites', () => {
+    expect(satelliteCollection([]).features).toHaveLength(0);
   });
 });

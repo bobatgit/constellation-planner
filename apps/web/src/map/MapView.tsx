@@ -64,14 +64,28 @@ export function MapView({ onReady }: MapViewProps = {}) {
       // Vite cannot resolve the worker bundled next to maplibre-gl, so it is
       // copied into the public folder before dev and build.
       setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
-      const created = new Map({
-        container: element,
-        style: buildMapStyle(url),
-        center: [8.6, 47.37],
-        zoom: 6,
-        maxZoom: VIEW_MAX_ZOOM,
-        attributionControl: false,
-      });
+      // MapLibre GL JS v6 needs WebGL2 and throws without it. A browser that cannot provide a
+      // context must see why, rather than an unhandled rejection and an empty pane.
+      let created: Map;
+      try {
+        created = new Map({
+          container: element,
+          style: buildMapStyle(url),
+          center: [8.6, 47.37],
+          zoom: 6,
+          maxZoom: VIEW_MAX_ZOOM,
+          attributionControl: false,
+        });
+      } catch (error) {
+        if (!cancelled) {
+          setFailure(
+            `This browser cannot create a WebGL2 context, which the map needs to draw. ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
+        return;
+      }
       map = created;
       created.addControl(new AttributionControl({ compact: false }), 'bottom-right');
       created.addControl(new NavigationControl({ showCompass: false }), 'top-right');
@@ -99,7 +113,7 @@ export function MapView({ onReady }: MapViewProps = {}) {
       <div ref={container} className="map__canvas" />
       {failure === undefined ? null : (
         <div className="map__error" role="alert" data-testid="map-error">
-          <p className="map__error-title">The map file could not be loaded</p>
+          <p className="map__error-title">The map could not be drawn</p>
           <p className="map__error-detail">{failure}</p>
         </div>
       )}

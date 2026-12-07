@@ -15,7 +15,8 @@ export interface LayerFeature {
   type: 'Feature';
   geometry:
     | { type: 'Polygon'; coordinates: Array<Array<[number, number]>> }
-    | { type: 'LineString'; coordinates: Array<[number, number]> };
+    | { type: 'LineString'; coordinates: Array<[number, number]> }
+    | { type: 'Point'; coordinates: [number, number] };
   properties: Record<string, string | number>;
 }
 
@@ -205,4 +206,30 @@ export function trackCollection(
     });
   }
   return { type: 'FeatureCollection', features };
+}
+
+
+/**
+ * Satellite positions as points, D47.
+ *
+ * The map draws the same instant the globe does, so a user comparing the two sees one
+ * constellation rather than two computations. Plane index travels with each point so a viewer
+ * can colour by plane without a second lookup.
+ * @param positions satellite positions at the clock instant
+ * @returns a feature collection of points
+ */
+export function satelliteCollection(
+  positions: ReadonlyArray<{ id: string; plane: number; lonDeg: number; latDeg: number }>,
+): LayerCollection {
+  return {
+    type: 'FeatureCollection',
+    features: positions.map((position) => ({
+      type: 'Feature' as const,
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [Number(position.lonDeg.toFixed(5)), Number(position.latDeg.toFixed(5))] as [number, number],
+      },
+      properties: { id: position.id, plane: position.plane },
+    })),
+  };
 }
