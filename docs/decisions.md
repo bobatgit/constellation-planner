@@ -205,7 +205,11 @@ The table loader runs in a worker, in Node and, from V2, in Rust. A 60-line FIPS
 
 ## D17 — The relay turns off request logging
 
-NaN
+**Decided:** 6 December 2026, in the Phase 0 plan; the body was lost when this file was edited and is restored on 7 December.
+
+**Why:** PRD 10.4 forbids request bodies, keys and search queries in logs. A relay that logs what it forwards is a record of every user's questions and every user's key, which is the opposite of what a stateless relay is for.
+
+**Consequence:** Fastify's `disableRequestLogging` is on, the logger redacts `authorization`, `x-api-key` and `x-provider-key`, and the only warning the proxy writes names the provider and nothing else. The gap the Phase 7 review found: no test or scan inspects log output, so the "no keys in logs" half rests on inspection rather than evidence.
 
 ---
 

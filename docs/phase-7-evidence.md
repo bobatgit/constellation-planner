@@ -8,8 +8,8 @@ Last updated after `4d37ad5`. `pnpm verify` green locally at 857 tests plus thre
 
 | Work package | Artifact | Tests |
 | --- | --- | --- |
-| W7.1 Providers | `ai/src/types.ts` (PRD 8.1 verbatim), `ai/src/sse.ts` (frame splitter), `ai/src/providers/{openai,anthropic,gemini}.ts` | sse 6, openai 11, anthropic 7, gemini 8 |
-| W7.2 Relay | `relay/src/policy.ts` (fixed window, origin allow-list), `relay/src/llm-proxy.ts`, wiring in `server.ts` | policy 6, proxy 8, server 7 |
+| W7.1 Providers | `ai/src/types.ts` (PRD 8.1 verbatim), `ai/src/sse.ts` (frame splitter), `ai/src/providers/{openai,anthropic,gemini}.ts`, and the shared `contract.test.ts` | sse 7, openai 11, anthropic 8, gemini 9, contract 15 |
+| W7.2 Relay | `relay/src/policy.ts` (fixed window, origin allow-list), `relay/src/llm-proxy.ts`, wiring in `server.ts` | policy 10, proxy 9, server 11 |
 | W7.3 Keys | `ai/src/keys.ts`: memory by default, device only on request, erasure rules | 10 |
 | W7.4 Tools | `ai/src/tools.ts`: the six PRD 8.3 tools, engine-backed, only a proposal has an effect | 10 |
 | W7.5 Roles | `ai/src/roles.ts`: the ten-item challenge checklist and the patch gate | 9 |
@@ -21,7 +21,7 @@ Last updated after `4d37ad5`. `pnpm verify` green locally at 857 tests plus thre
 
 | Gate | Status | Evidence or missing artefact |
 | --- | --- | --- |
-| P7-1 | **Met, with a recorded deviation** | The contract matrix runs for three adapters over streaming, tool calls, errors, malformed arguments and cancel. The plan words it as "mock servers"; the matrix uses an injected fetch with real `ReadableStream` bodies, so it exercises the same parsing without listening sockets. The deviation is recorded rather than glossed |
+| P7-1 | **Met, with a recorded deviation** | `providers/contract.test.ts` runs one suite — text streaming, tool call, HTTP failure, malformed frame, cancel — against all three adapters, five cases each. The plan words it as "mock servers"; the suite uses an injected fetch with real `ReadableStream` bodies, which exercises the same parsing without listening sockets. The deviation is recorded rather than glossed |
 | P7-2 | **Met** | A fixed window refuses past its limit with `Retry-After`, an unlisted cross-origin request is refused, same-origin is recognised without configuration, request logging is off, the logger redacts `authorization` and `x-api-key`, and a response never contains the caller's key |
 | P7-3 | **Blocked** | The scoring machinery is built and tested. The 40-prompt suite needs a live model, which needs a key and a provider the repository does not have |
 | P7-4 | **Partial** | Every tool that answers goes through the engine or the application, and `propose_patch` returns a proposal without touching anything. The role execution layer that would display a suggestion and re-run it is not wired, so no displayed suggestion exists to check yet |
@@ -51,3 +51,26 @@ D49 to D52 were recorded in `docs/decisions.md` during this phase; they had live
 - **No key on the device by default.** Remembering is opt-in, the warning says what it exposes, and choosing not to remember erases a key that was remembered before.
 - **No keys in logs or responses.** The proxy drops the caller's own credential headers, so a page cannot smuggle a second key upstream, and a failing upstream error is reported without the key in it.
 - **No prose comparison in the evals.** A suite that compares sentences fails for rewording and passes for the wrong answer.
+
+## The review's findings and what changed
+
+| Finding | What was wrong | Disposition |
+| --- | --- | --- |
+| B1 | The evidence said one contract suite covered three adapters; only per-dialect files existed, and cancel and malformed frames were tested for OpenAI alone | A shared suite now runs five cases against all three adapters |
+| I1 | The patch guard was strict only at the top level, so a typo'd nested field parsed to an empty object and passed | The guard compares the paths offered with the paths the schema kept, at any depth |
+| I2 | Provenance took the first field of a dimension, so two counts in one sentence made the second look like a lie | A claim agrees with any field of its dimension; the nearest is named only when none agrees |
+| I3 | Remembered state lived in a set that a reload emptied, so the erasure rule left a stored key behind | The state is read from storage; two tests build a fresh store over the same storage |
+| I4 | The rate limit counted map tiles and JavaScript chunks, because the hook ran before the static mount | It applies to `/api/` only, and a test proves a static file is served past the API limit |
+| I5 | Gemini tool results sent a call id where the function name belongs | The transcript carries the function name, and the adapter uses it |
+| I6 | Two results from a parallel call became consecutive user turns, which the Messages API rejects | They accumulate into one user turn |
+| I7 | The redact list did not name `x-provider-key`, the header a caller's key arrives in | It does now |
+| Minor | CRLF frames never split; a prototype member in the provider path produced a 500 | Both fixed, with tests |
+
+## Open findings, recorded rather than fixed
+
+| Finding | Why it matters | Closes when |
+| --- | --- | --- |
+| I8 | The proxy and the origin list are configured only by environment variables that appear in no compose file or document, so a deployed relay never offers `/api/llm` | The variables are documented in the runbook and set in `compose.yaml` |
+| I9 | PRD 8.4's primary invented-number control — the field-token renderer — does not exist, nor does the 20,000-token input cap, the single retry with the error, or the sharing drawer and key dialog the plan names | Those four are built; until then W7.6 and W7.7 are partly done, not complete |
+| I10 | `scoreSuite` scores schema validity and exact fields; D52 also asks for the provenance flag count and unapproved tool calls | Both are added to the scorer |
+| Minor | No test inspects log output, so "no keys in logs" rests on inspection; `trustProxy` is not set; consent is scoped by a display label; tool calls are not validated or wrapped; three unit files lack the `@gate-P7` tag; `@cp/engine` is declared and unused | Each is a small, separate change; they are listed here so none is mistaken for done |
