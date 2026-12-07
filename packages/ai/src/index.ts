@@ -28,3 +28,11 @@ export {
   type ToolName,
   type ToolResult,
 } from './tools';
+export {
+  checkProvenance,
+  withinOnePercent,
+  type Claim,
+  type Dimension,
+  type EngineField,
+  type ProvenanceReport,
+} from './provenance';
