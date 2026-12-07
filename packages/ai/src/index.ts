@@ -64,3 +64,12 @@ export {
   type ShareLine,
   type ShareRequest,
 } from './consent';
+export {
+  readPath,
+  scoreCase,
+  scoreSuite,
+  valueMatches,
+  type CaseScore,
+  type EvalCase,
+  type SuiteScore,
+} from './evals';
