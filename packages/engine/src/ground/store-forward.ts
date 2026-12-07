@@ -108,7 +108,9 @@ export function simulateStoreForward(input: StoreForwardInput): StoreForwardResu
       oldest.bits -= take;
       remaining -= take;
       deliveredBits += take;
-      const latency = nowS + input.stepS - oldest.arrivedAtS;
+      // Charged at the start of the step, so the figure is the wait a user sees rather
+      // than that wait plus one sampling interval.
+      const latency = nowS - oldest.arrivedAtS;
       latencyWeightedSum += latency * take;
       latencyMaxS = Math.max(latencyMaxS, latency);
       if (oldest.bits <= 0) {

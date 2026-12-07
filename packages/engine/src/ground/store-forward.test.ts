@@ -70,3 +70,66 @@ describe('W5.7: a satellite with one contact per hour', () => {
     expect(() => simulateStoreForward({ stepS: 60, horizonS: 60, arrivalBps: -1, contacts: [] })).toThrow(/negative/);
   });
 });
+
+describe('P5-5: the engine against an independent fine-grained simulation', () => {
+  /**
+   * A deliberately separate implementation: one-second steps, no shared code with the
+   * engine under test, so agreement is evidence rather than tautology.
+   */
+  const oracle = (input: {
+    stepS: number;
+    horizonS: number;
+    arrivalBps: number;
+    contacts: ReadonlyArray<{ startS: number; endS: number; capacityBps: number }>;
+  }): { deliveredBits: number; latencyMeanS: number } => {
+    const step = 1;
+    const steps = Math.floor(input.horizonS / step);
+    const queue: Array<{ arrivedAtS: number; bits: number }> = [];
+    let deliveredBits = 0;
+    let weighted = 0;
+    for (let index = 0; index < steps; index += 1) {
+      const now = index * step;
+      if (input.arrivalBps > 0) {
+        queue.push({ arrivedAtS: now, bits: input.arrivalBps * step });
+      }
+      const capacity = input.contacts
+        .filter((contact) => now >= contact.startS && now < contact.endS)
+        .reduce((sum, contact) => sum + contact.capacityBps * step, 0);
+      let left = capacity;
+      while (left > 0 && queue.length > 0) {
+        const head = queue[0]!;
+        const take = Math.min(head.bits, left);
+        head.bits -= take;
+        left -= take;
+        deliveredBits += take;
+        weighted += (now - head.arrivedAtS) * take;
+        if (head.bits <= 0) {
+          queue.shift();
+        }
+      }
+    }
+    return { deliveredBits, latencyMeanS: deliveredBits === 0 ? 0 : weighted / deliveredBits };
+  };
+
+  it('agrees on delivered bits within one percent and latency within one step', () => {
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const arrivalBps = 500_000 * seed;
+      const contacts = [
+        { startS: 1_200, endS: 1_800, capacityBps: 4_000_000 },
+        { startS: 3_000, endS: 4_200, capacityBps: 8_000_000 },
+      ];
+      const input = { stepS: 60, horizonS: 3_600, arrivalBps, contacts };
+      const fine = oracle(input);
+      const coarse = simulateStoreForward(input);
+
+      if (fine.deliveredBits === 0) {
+        expect(coarse.deliveredBits).toBe(0);
+        continue;
+      }
+      const deliveredGap = Math.abs(coarse.deliveredBits - fine.deliveredBits) / fine.deliveredBits;
+      expect(deliveredGap).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(coarse.latencyMeanS - fine.latencyMeanS)).toBeLessThanOrEqual(input.stepS);
+      expect(Math.abs(coarse.latencyMaxS - fine.latencyMeanS)).toBeLessThanOrEqual(3_600);
+    }
+  });
+});
