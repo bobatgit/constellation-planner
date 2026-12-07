@@ -90,7 +90,7 @@ tools/generators/
   walker/          brute-force atlas generator, quantised output
   geometry/        extended with oracle cases from Orekit
   oracles/         Orekit harness, numerical J2 reference
-fixtures/geometry/ golden-geometry.json and per-gate oracle JSON
+fixtures/geometry/ coverage-golden.json, oracle-j2.json, oracle-rates.json, oracle-mean-elements.json and coverage-oracle.json. `golden-geometry.json` is the Phase 0 generator's file and stays untouched
 fixtures/atlas/    atlas spot-check samples
 fixtures/coverage/ reference coverage statistics for 10 scenarios
 ```
@@ -190,7 +190,7 @@ Each package ends with `pnpm verify` green, a checkpoint commit, and the gates i
 
 | Gate | PRD pass criterion (PRD 14, Phase 2) | Implementation | Source |
 | --- | --- | --- | --- |
-| P2-1 | Golden geometry values within 10⁻⁶ relative of the oracle | Closed-form comparison against `fixtures/geometry/golden-geometry.json` | PRD 13.2, 15.3 |
+| P2-1 | Golden geometry values within 10⁻⁶ relative of the oracle | Closed-form comparison against `fixtures/geometry/coverage-golden.json` | PRD 13.2, 15.3 |
 | P2-2 | Iridium-like case: global, N = 1, 780 km, ε = 8.2°, polar gives 6 planes × 11 = 66 | Streets of coverage on the golden input | PRD 15.3 |
 | P2-3 | Equatorial ring, 8,062 km, ε = 10°, continuous to ±45° gives 6 satellites | Ring sizing formula | PRD 4.4, 15.3 |
 | P2-4 | Three GEO slots 120° apart, ε = 10° cover all longitudes to ±50.4° (±0.2°) | GEO slot visibility | PRD 4.4, 15.3 |
@@ -228,7 +228,7 @@ Measured on the reference machines recorded in D19, never on the 12-core develop
 ## 10. Exit checklist
 
 1. P2-1 to P2-11 pass, tagged `@gate-P2`, with evidence in `docs/phase-2-evidence.md`.
-2. Every geometry value in PRD 15.3 is present in `fixtures/geometry/golden-geometry.json` and matched.
+2. Every geometry value in PRD 15.3 is present in `fixtures/geometry/coverage-golden.json` and matched. (`golden-geometry.json` is the Phase 0 generator's file, compared byte for byte by `check-fixtures.mjs`; the Phase 2 values were kept separate so that check keeps working.)
 3. The atlas table loads through `packages/tables` and passes its checksum.
 4. `pnpm verify` green; engine purity still holds.
 5. The nightly Orekit job is green, and its result is quoted in the evidence file.

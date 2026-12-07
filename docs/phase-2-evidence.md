@@ -63,7 +63,7 @@ Checked against `docs/phase-2-plan.md` section 10, item by item. A checklist tha
 | # | Item | State |
 | --- | --- | --- |
 | 1 | P2-1 to P2-11 pass with evidence | **Not met**: 8 pass; P2-5, P2-8 and P2-10 are open |
-| 2 | PRD 15.3 geometry values in `fixtures/geometry/golden-geometry.json` and matched | **Conflict, not a failure**: that file belongs to the Phase 0 generator and is compared byte for byte by `check-fixtures.mjs`. The Phase 2 values live in `fixtures/geometry/coverage-golden.json` and are matched to 10⁻⁶. Either the plan wording or the file name must change; the values themselves are covered |
+| 2 | PRD 15.3 geometry values in the golden fixture and matched | **Met after a wording fix**: the plan named `golden-geometry.json`, which belongs to the Phase 0 generator and is compared byte for byte. The plan now names `coverage-golden.json`, where the values actually live, and they match to 10⁻⁶ |
 | 3 | The atlas table loads through `packages/tables` and passes its checksum | **Not met**: four tables were built and withdrawn, so there is no table to load |
 | 4 | `pnpm verify` green; engine purity holds | Met |
 | 5 | Nightly Orekit job green, quoted here | **Not met**: no Orekit harness exists |
