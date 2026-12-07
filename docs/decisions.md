@@ -461,4 +461,9 @@ Three tables were built and all three were withdrawn after failing an independen
 
 **Decision:** no further atlas table is produced by sampling. A row promises coverage "everywhere in a bin", and sampling can never establish that; increasing density only moves the blind spot. The remaining paths are the full Adams–Rider derivation, which accounts for latitude-dependent plane convergence, or a simulation data job whose build cost accepts dense verification.
 
+**Follow-up experiment (same day):** two things were tested against the criterion.
+
+- **Phasing is not incidental.** 48 satellites in 6 planes reaches one in view at `F = 5` while `F = 0…4` reach zero on the same points and times. A criterion-derived row must therefore name the phasing it assumes, or it describes a constellation nobody flies.
+- **The inequality is necessary, not sufficient.** 24 satellites in 4 planes and 36 in 4 planes reach zero in view at bin 45 for *every* phasing tested, so satisfying the bound does not by itself produce coverage at mid-latitudes.
+
 **Consequence:** P2-8 stays open, `atlas-verify.test.ts` refuses to let any table ship, and the builder arithmetic in `atlas-polar.ts` is kept because a correct derivation would reuse it. The verifier records all three failures so they cannot be quietly forgotten.
