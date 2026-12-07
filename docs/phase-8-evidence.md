@@ -22,7 +22,7 @@ Last updated after `0a263a7`. `pnpm verify` green locally at 975 tests plus thre
 | --- | --- | --- |
 | P8-1 | **Writer met, harness blocked** | The TLE has fixed-width lines with checksums computed over the first sixty-eight characters, and the elements are the design's mean elements with the mean anomaly carrying argument of latitude. The gate asks for validation by python-sgp4, which needs the harness and its dependency; the writer's own round trip and checksums are tested |
 | P8-2 | **Writers met, validation blocked** | Both formats are written from the same states, the header states the J2 model, and the positions are ECEF kilometres with velocity by finite difference. CCSDS schema validation and the Orekit comparison need the harness |
-| P8-3 | **Partial, two reasons** | The KML carries no time element, and coarsening keeps rings closed. Two things are missing: a zip writer, so the bundle writes `design.kml` rather than a text file wearing `.kmz`; and, as the review found, the first version emitted `<PolygonStyle>`, which is not a KML 2.2 element at all. That is now `<PolyStyle>`, but no schema validates the output because the repository has no `.xsd` |
+| P8-3 | **Partial, one reason** | The KML carries no time element, coarsening keeps rings closed, and the bundle now writes a real archive: a store-only zip holding `doc.kml`, checked against the published CRC32 vector. Two things the review found are fixed with it: `<PolygonStyle>` was not a KML 2.2 element and is now `<PolyStyle>`, and the `.kmz` name no longer hides a bare text file. What remains is validation: there is no `.xsd` in the repository, so nothing checks the output against the schema |
 | P8-4 | **Met at writer level** | The animated writer computes the byte size before returning and widens the stride, then thins footprints, until the file fits the budget; the result reports that it was coarsened. The 50 MB case on a real 24 hour span needs the full-size run |
 | P8-5 | **Open** | The import contract is recorded in D54 and the coarsening that protects it is tested, but the limit itself is a fact about Google Earth's importer, which no test here can exercise |
 | P8-6 | **Met** | One writer per table, RFC 4180 quoting, CRLF, a byte-order mark, units in headers, and a browser test that downloads the file and checks its own bytes |
@@ -34,8 +34,8 @@ Last updated after `0a263a7`. `pnpm verify` green locally at 975 tests plus thre
 | --- | --- |
 | P8-1 | The python-sgp4 harness in CI, then the 10 km agreement across a set of designs |
 | P8-2 | The CCSDS schema file and the Orekit harness, then the state comparison |
-| P8-3 | A zip writer, so the bundle produces a real `.kmz` rather than a bare KML |
-| P8-4 and P8-5 | The zip writer, then a 24 hour animated export measured against 50 MB with the coarsening path exercised |
+| P8-3 | The OGC KML 2.2 schema in the repository, and a test that validates the written document against it |
+| P8-4 and P8-5 | A 24 hour animated export measured against 50 MB with the coarsening path exercised, now that the archive exists |
 | P8-7 (sections) | The design, link and appendix sections from PRD 12, and a PDF writer: the report is SVG pages, not a PDF |
 
 ## Defects found in my own work
@@ -60,11 +60,10 @@ D79 lets a phase close when every gate is met, or blocked where the reason is da
 
 | Item | Why it is work, not data |
 | --- | --- |
-| A zip writer | A KMZ is a zip archive; the writers produce KML text |
 | python-sgp4 harness | `tools/generators/pyproject.toml` already pins `sgp4`; the harness script does not exist |
 | Orekit and CCSDS harness | The XSD and the harness in `tools/generators/` are absent; the dependency is pinned |
 | Feature budget applied | `coarsenToBudget` has no caller and budgets vertices where PRD 12.2 budgets features |
-| The remaining report sections | Design, link and appendix, from the same engine fields |
+| The appendix section | Design and coverage are written; the appendix and the link section are not |
 | A 24 hour animated export run | The writer fits a budget; nobody has run it at full size |
 
 ## The review's findings

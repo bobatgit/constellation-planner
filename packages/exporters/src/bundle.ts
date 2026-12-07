@@ -110,6 +110,20 @@ function reportSections(input: BundleInput): ReportSection[] {
           : 'The recommended design uses {{design.totalSatellites}} satellites in {{design.planes}} planes of {{design.perPlane}}, at {{orbit.altitudeKm}} and {{orbit.inclinationDeg}}.',
     },
   ];
+  if (input.design !== undefined) {
+    sections.push(
+      {
+        id: 'design',
+        heading: 'Design',
+        body: 'The constellation flies at {{orbit.altitudeKm}} with an inclination of {{orbit.inclinationDeg}}, in {{design.planes}} planes of {{design.perPlane}} satellites.',
+      },
+      {
+        id: 'coverage',
+        heading: 'Coverage',
+        body: 'The design serves {{project.targets}} targets with {{design.totalSatellites}} satellites.',
+      },
+    );
+  }
   return sections;
 }
 
