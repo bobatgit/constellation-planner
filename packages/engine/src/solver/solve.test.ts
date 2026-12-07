@@ -1,7 +1,7 @@
 import type { ProjectInputs } from '@cp/schema';
 import { describe, expect, it } from 'vitest';
 import { advise } from './advice';
-import { preferInput, previewAdvice, solve, verifyWithTier2 } from './solve';
+import { needsFullPass, preferInput, previewAdvice, solve, verifyWithTier2 } from './solve';
 
 /**
  * Gates P3-4, P3-6 and P3-7: a solve runs from the inputs alone, the Tier 2 check
@@ -145,7 +145,9 @@ describe('C13 fires on the finished design, not only on locks', () => {
       ...design(),
       locks: { planes: 200, perPlane: 60, altitudeKm: 550, inclinationDeg: 53 },
     };
-    const result = solve(inputs);
+    // Twelve thousand satellites at D32's full sampling would take far longer than a
+    // unit test may; the warning is about the count, not the sampling.
+    const result = solve(inputs, { spanS: 600, stepS: 300 });
     expect(result.warnings.join(' ')).toContain('10,000');
   });
 });
@@ -166,5 +168,19 @@ describe('D36: an action can be previewed before the click', () => {
     const card = advise({ inputs }).find((item) => item.ruleId === 'G08');
     expect(card).toBeDefined();
     expect(previewAdvice(inputs, card!)).toBeUndefined();
+  });
+});
+
+describe('D35: the coarse pass cannot decide a verdict on its own', () => {
+  it('skips the full pass only when the coarse pass finds nothing in view', () => {
+    expect(needsFullPass(0, 120, 30)).toBe(false);
+  });
+
+  it('runs the full pass when the coarse pass saw something', () => {
+    expect(needsFullPass(1, 120, 30)).toBe(true);
+  });
+
+  it('runs nothing twice when the two steps are the same', () => {
+    expect(needsFullPass(2, 30, 30)).toBe(false);
   });
 });

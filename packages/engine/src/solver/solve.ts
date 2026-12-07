@@ -52,9 +52,11 @@ export interface Tier2Check {
 export interface SolverOptions {
   /** Epoch in Unix seconds; defaults to the PRD reference epoch. */
   epochUnixSeconds?: number;
-  /** Span and step for the Tier 2 check, kept small for interactive use. */
+  /** Span and step for the Tier 2 check. The step is the full pass; defaults are D32's 86,400 s and 30 s. */
   spanS?: number;
   stepS?: number;
+  /** Step for the coarse pass; defaults to four times the full step, per D35. */
+  coarseStepS?: number;
 }
 
 const DEFAULT_EPOCH = 1_797_000_000;
@@ -131,16 +133,26 @@ export function verifyWithTier2(
     altitudeKm: candidate.altitudeKm,
     inclinationDeg: candidate.inclinationDeg,
   });
-  const summary = runCoverage({
-    satellites,
-    points: grid.points.slice(0, 120),
-    epochUnixSeconds: options.epochUnixSeconds ?? DEFAULT_EPOCH,
-    spanS: options.spanS ?? 5_400,
-    stepS: options.stepS ?? 300,
-    minElevationDeg: mask,
-  });
+  // D35 and W3.5: a coarse pass first, then a full pass. A 300 s step at LEO can skip
+  // a whole pass, which produced both spurious agreement and spurious disagreement.
+  // The full step is the engine default from D32.
+  const points = grid.points.slice(0, 120);
+  const spanS = options.spanS ?? 86_400;
+  const fullStepS = options.stepS ?? 30;
+  const coarseStepS = Math.min(options.coarseStepS ?? fullStepS * 4, spanS);
+  const run = (stepS: number) =>
+    runCoverage({
+      satellites,
+      points,
+      epochUnixSeconds: options.epochUnixSeconds ?? DEFAULT_EPOCH,
+      spanS,
+      stepS,
+      minElevationDeg: mask,
+    });
 
-  const sample = { points: grid.points.slice(0, 120), coverage: summary.points };
+  const coarse = run(coarseStepS);
+  const summary = needsFullPass(coarse.worstInView, coarseStepS, fullStepS) ? run(fullStepS) : coarse;
+  const sample = { points, coverage: summary.points };
 
   // Windows mode is judged on the gap and the contact time, not on in-view counts:
   // PRD 5.2 asks for a maximum gap, so an in-view test would badge a design
@@ -281,4 +293,23 @@ export function previewAdvice(
   const satellitesBefore = total(before);
   const satellitesAfter = total(after);
   return { satellitesBefore, satellitesAfter, deltaSatellites: satellitesAfter - satellitesBefore };
+}
+
+/**
+ * Whether a full pass must follow the coarse one, D35 and W3.5.
+ *
+ * A coarse pass that finds nothing in view settles the verdict: no plane count
+ * rescues an uncovered point, so the full pass is skipped. Every other case is
+ * judged on the full pass, because a coarse step can also miss a pass and report
+ * agreement that the full pass does not confirm.
+ * @param coarseWorstInView worst in-view count from the coarse pass
+ * @param coarseStepS coarse step in seconds
+ * @param fullStepS full step in seconds
+ * @returns true when the full pass must run
+ */
+export function needsFullPass(coarseWorstInView: number, coarseStepS: number, fullStepS: number): boolean {
+  if (coarseWorstInView === 0) {
+    return false;
+  }
+  return coarseStepS !== fullStepS;
 }

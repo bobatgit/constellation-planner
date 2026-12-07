@@ -167,3 +167,15 @@ Five rules ignored `decision.ranking`; three had two real preferences to trade a
 | C11 fills demand only when demand is ranked lower | `conflicts.test.ts`, the two C11 ranking tests |
 
 **Found while testing:** C05's move to LEO left a MEO altitude behind and C10 reverted the class, so the override achieved nothing. C05 now moves the altitude to the LEO band edge as well and records both overrides.
+
+## Finding 6 closed in the engine: the coarse-then-full schedule exists (D70)
+
+Tier 2 sampled 5,400 s at 300 s, while the engine default is 30 s, so a LEO pass could be skipped and either verdict could be spurious. The check now runs a coarse pass at four times the full step and then the full pass; the defaults are D32's 86,400 s and 30 s. A coarse pass that finds nothing in view settles the verdict without the expensive run.
+
+| Claim | Test that proves it |
+| --- | --- |
+| Only an uncovered coarse pass skips the full pass | `solve.test.ts`, "skips the full pass only when the coarse pass finds nothing in view" |
+| A covered coarse pass always triggers the full pass | `solve.test.ts`, "runs the full pass when the coarse pass saw something" |
+| The full pass is not run twice at the same step | `solve.test.ts`, "runs nothing twice when the two steps are the same" |
+
+**Consequence that changes the phase plan:** at D32 settings the full pass is the 35–45 s path P2-10 measured. It cannot run on the main thread without freezing the interface, so the worker is now required before the app can verify at production settings. P3-7 is met in the engine and unmet in the app until that worker exists.

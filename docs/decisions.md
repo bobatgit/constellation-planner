@@ -562,3 +562,15 @@ PRD 5.3 says the user's ranking decides which preference gives way when two conf
 **Two rules stay unranked, and the reason is recorded:** C09 (the sun-synchronous toggle fixes the inclination) and C10 (an altitude outside its class range) each have both options inside one ranking category, so no ordering can separate them. They are consistency rules, not trade-offs.
 
 **A rule interaction found by the test:** C05 moving the class to LEO left a MEO altitude behind, and C10 immediately moved the class back, so the override achieved nothing. C05 now also brings the altitude into the LEO band, at the band edge, which is the smallest change that makes the pair feasible, and records that second override.
+
+## D70 — Tier 2 runs a coarse pass, then a full pass
+
+**Decided:** 7 December 2026. **By:** lead developer, from D35 and plan W3.5.
+
+Tier 2 sampled 5,400 s at a 300 s step while the engine's own default is 30 s (D32). A 300 s step can skip a LEO pass entirely, which produced both spurious agreement and spurious disagreement, and P3-7 claims a full pass.
+
+**Decided:** a coarse pass at four times the full step, then a full pass. Defaults follow D32: 86,400 s span and 30 s full step, so the coarse step is 120 s. The verdict is taken from the full pass in every case except one: a coarse pass that finds nothing in view settles it as a disagreement, because no plane count rescues an uncovered point, and that saves the expensive pass on the designs that fail worst.
+
+**Consequences:**
+- The full pass at D32 settings is the 35–45 s path that P2-10 records. On the main thread it would freeze the interface, so the badge must not run it there: the worker from P2-10 and P3-6 is now required, not optional, before Tier 2 can run at production settings in the app.
+- Tests pass explicit small spans and steps, so the suite stays fast while the production default stays correct.
