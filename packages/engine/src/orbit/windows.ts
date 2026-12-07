@@ -51,7 +51,7 @@ export interface WindowsResult {
 export function searchWindows(
   required: number,
   evaluate: (candidate: WindowsCandidate) => CoverageRunSummary | undefined,
-  options: { maxPlanes?: number; maxPerPlane?: number } = {},
+  options: { maxPlanes?: number; maxPerPlane?: number; maxGapMin?: number } = {},
 ): WindowsResult {
   const maxPlanes = options.maxPlanes ?? 12;
   const maxPerPlane = options.maxPerPlane ?? 24;
@@ -66,15 +66,20 @@ export function searchWindows(
       if (perPlane > maxPerPlane) {
         continue;
       }
-      // Only consider a split where the planes are no larger than the ring order.
-      if (perPlane < planes && planes > 1) {
-        continue;
-      }
       tried += 1;
       const summary = evaluate({ planes, perPlane });
-      if (summary !== undefined && summary.meanCoveredFraction >= required) {
-        return { candidate: { planes, perPlane }, required, tried };
+      if (summary === undefined) {
+        continue;
       }
+      // The fraction bound is necessary but not sufficient, so the actual gap is
+      // also required before a candidate is offered to the user.
+      if (summary.meanCoveredFraction < required) {
+        continue;
+      }
+      if (options.maxGapMin !== undefined && summary.worstGapS > options.maxGapMin * 60) {
+        continue;
+      }
+      return { candidate: { planes, perPlane }, required, tried };
     }
   }
 
