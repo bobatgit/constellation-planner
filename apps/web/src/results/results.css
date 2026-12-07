@@ -58,3 +58,8 @@
 .results__advice li {
   margin-bottom: 0.25rem;
 }
+
+.results__delta {
+  color: #4a4a4a;
+  font-variant-numeric: tabular-nums;
+}

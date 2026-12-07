@@ -1,4 +1,4 @@
-import type { LocalSolveResult } from '@cp/engine';
+import { previewAdvice, type LocalSolveResult } from '@cp/engine';
 import { useEffect, useState } from 'react';
 import { debounce } from '../engine/debounce';
 
@@ -116,11 +116,23 @@ export function ResultsPanel() {
 
       {result === undefined || result.advice.length === 0 ? null : (
         <ul className="results__advice" data-testid="result-advice">
-          {result.advice.slice(0, 3).map((card) => (
-            <li key={card.ruleId}>
-              <strong>{card.title}</strong> {card.detail}
-            </li>
-          ))}
+          {result.advice.slice(0, 3).map((card) => {
+            // D36: the delta is computed by the engine before the click, and shown
+            // only when the action makes a concrete change.
+            const preview = previewAdvice(inputs, card);
+            return (
+              <li key={card.ruleId}>
+                <strong>{card.title}</strong> {card.detail}
+                {preview === undefined ? null : (
+                  <span className="results__delta" data-testid={'advice-delta-' + card.ruleId}>
+                    {' '}
+                    Δ {preview.deltaSatellites >= 0 ? '+' : ''}
+                    {preview.deltaSatellites} satellites (estimated)
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
