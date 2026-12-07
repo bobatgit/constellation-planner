@@ -2,6 +2,7 @@ import type { ProjectInputs } from '@cp/schema';
 import { centralHalfAngleDeg } from '../orbit/coverage';
 import { buildGrid, type GridPoint } from '../orbit/grid';
 import type { PointCoverage } from '../orbit/coverage-run';
+import { FEEDER_VISIBILITY_REQUIREMENT, jointFeederVisibility } from '../ground/feeder';
 import { searchContinuous } from '../orbit/continuous';
 import { buildWalker, runCoverage } from '../orbit/coverage-run';
 import { computeReadiness, type Readiness } from '../readiness';
@@ -150,11 +151,13 @@ export function solve(inputs: ProjectInputs, options: SolverOptions = {}): Solve
       ? [`The design exceeds 10,000 satellites (${recommended.planes * recommended.perPlane}); capacity drivers are shown instead.`]
       : [];
 
+  const feeder = recommended === undefined ? [] : feederWarnings(recommended, resolved.inputs, options);
+
   return {
     readiness,
     inputs: resolved.inputs,
     overrides: resolved.overrides,
-    warnings: [...resolved.warnings, ...oversized],
+    warnings: [...resolved.warnings, ...oversized, ...feeder],
     candidates: set.candidates,
     recommendedId: set.recommendedId,
     verification,
@@ -444,4 +447,58 @@ export function needsFullPass(coarseWorstInView: number, coarseStepS: number, fu
     return false;
   }
   return coarseStepS !== fullStepS;
+}
+
+/**
+ * Warn when a bent-pipe design cannot see both ends of the link often enough, P5-3.
+ *
+ * The check is geometric: one satellite must be above the mask at the user point and at a
+ * gateway in the same step. It runs over a short span at the D32 coarse step, and stops at
+ * the first pair that already fails rather than measuring every pair.
+ * @param candidate the recommended design
+ * @param inputs project inputs
+ * @param options solve options
+ * @returns one warning when the requirement is missed, otherwise an empty list
+ */
+function feederWarnings(candidate: Candidate, inputs: ProjectInputs, options: SolverOptions): string[] {
+  if (inputs.comms?.linkType !== 'bentPipe') {
+    return [];
+  }
+  const sites = [...(inputs.ground?.fixed ?? []), ...(inputs.ground?.candidates ?? [])].slice(0, 4);
+  const users = inputs.targets
+    .filter((target): target is typeof target & { position: readonly [number, number] } => 'position' in target)
+    .map((target) => target.position)
+    .slice(0, 3);
+  if (sites.length === 0 || users.length === 0) {
+    return [];
+  }
+  const satellites = buildWalker({
+    totalSatellites: candidate.planes * candidate.perPlane,
+    planes: candidate.planes,
+    phasing: 1,
+    altitudeKm: candidate.altitudeKm,
+    inclinationDeg: candidate.inclinationDeg,
+  });
+  const mask = inputs.minElevationDeg ?? 10;
+  let worst = 1;
+  for (const userPoint of users) {
+    for (const gatewayPoint of sites) {
+      const visibility = jointFeederVisibility({
+        satellites,
+        userPoint,
+        gatewayPoint,
+        epochUnixSeconds: options.epochUnixSeconds ?? DEFAULT_EPOCH,
+        spanS: 3_600,
+        stepS: 60,
+        minElevationDeg: mask,
+      });
+      worst = Math.min(worst, visibility.fraction);
+      if (worst < FEEDER_VISIBILITY_REQUIREMENT) {
+        return [
+          `Bent-pipe feeder visibility reaches ${(worst * 100).toFixed(2)} percent, below the ${(FEEDER_VISIBILITY_REQUIREMENT * 100).toFixed(1)} percent the design needs; move a gateway or switch to store-and-forward.`,
+        ];
+      }
+    }
+  }
+  return [];
 }

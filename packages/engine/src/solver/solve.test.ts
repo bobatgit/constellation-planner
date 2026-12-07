@@ -234,3 +234,21 @@ describe('D74: a delta is shown only when the action moves the sweep', () => {
     }
   });
 });
+
+describe('P5-3: a bent-pipe design says when the feeder cannot keep up', () => {
+  const bentPipe = (site: [number, number]) => ({
+    ...design(),
+    comms: { downlinkMHz: 2_000, linkType: 'bentPipe' as const },
+    ground: { fixed: [site] },
+  });
+
+  it('stays quiet when the gateway sits under the user point', () => {
+    const result = solve(bentPipe([8.6, 47.4]), { spanS: 600, stepS: 300 });
+    expect(result.warnings.join(' ')).not.toMatch(/feeder visibility/i);
+  });
+
+  it('warns when the gateway is half a world away', () => {
+    const result = solve(bentPipe([-150, -40]), { spanS: 600, stepS: 300 });
+    expect(result.warnings.join(' ')).toMatch(/feeder visibility/i);
+  });
+});
