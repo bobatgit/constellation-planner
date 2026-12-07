@@ -126,6 +126,11 @@ describe('P3-1: each rule fires on its fixture', () => {
     expect(result.inputs.orbit.class).toBe('MEO');
   });
 
+  it('C10 keeps a sub-300 km altitude in low Earth orbit', () => {
+    const result = resolveConflicts({ ...base(), orbit: { class: 'MEO' as const, altitudeKm: 250 } });
+    expect(result.inputs.orbit.class).toBe('LEO');
+  });
+
   it('C11 splits throughput evenly when per-point demand is missing', () => {
     const result = resolveConflicts(
       withComms({ throughput: { bps: 1e6, basis: 'point' } }),

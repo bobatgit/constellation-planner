@@ -2,7 +2,7 @@ import { solve } from '@cp/engine';
 import type { ProjectInputs } from '@cp/schema';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { useEffect } from 'react';
-import { coverageCollection, footprintCollection } from './layers';
+import { coverageCollection, serviceAreaCollection } from './layers';
 
 /**
  * Result layers on the map, PRD section 9.2.
@@ -37,7 +37,7 @@ export function useResultLayers(map: Map | undefined, inputs: ProjectInputs): vo
     const footprints =
       recommended === undefined
         ? { type: 'FeatureCollection' as const, features: [] }
-        : footprintCollection(
+        : serviceAreaCollection(
             inputs.targets,
             Math.max(
               1,

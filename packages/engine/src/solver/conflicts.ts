@@ -391,14 +391,11 @@ const RULES: Rule[] = [
       if (altitude === undefined || orbitClass === 'auto') {
         return;
       }
-      const inLeo = altitude >= 300 && altitude <= 2000;
-      const inMeo = altitude > 2000 && altitude < 35_000;
-      const inGeo = altitude >= 35_000;
-      const consistent = (orbitClass === 'LEO' && inLeo) || (orbitClass === 'MEO' && inMeo) || (orbitClass === 'GEO' && inGeo);
-      if (consistent) {
+      const inferredClass: 'LEO' | 'MEO' | 'GEO' = altitude <= 2000 ? 'LEO' : altitude < 35_000 ? 'MEO' : 'GEO';
+      if (orbitClass === inferredClass) {
         return;
       }
-      const inferred = inLeo ? 'LEO' : inMeo ? 'MEO' : 'GEO';
+      const inferred = inferredClass;
       override(overrides, {
         ruleId: 'C10',
         input: 'orbit.class',

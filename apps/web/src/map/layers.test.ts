@@ -1,7 +1,7 @@
 import type { PointCoverage } from '@cp/engine';
 import type { Target } from '@cp/schema';
 import { describe, expect, it } from 'vitest';
-import { anchorOf, circleRing, coverageColour, coverageCollection, footprintCollection } from './layers';
+import { anchorOf, circleRing, coverageColour, coverageCollection, serviceAreaCollection } from './layers';
 
 /**
  * The layer builders are pure, so their output is checked exactly rather than
@@ -86,19 +86,19 @@ describe('anchors', () => {
 
 describe('coverage colour', () => {
   it('runs from red at zero to green at one', () => {
-    expect(coverageColour(0)).toBe('rgb(198, 40, 40)');
-    expect(coverageColour(1)).toBe('rgb(27, 94, 32)');
+    expect(coverageColour(0)).toBe('rgb(230, 159, 0)');
+    expect(coverageColour(1)).toBe('rgb(0, 114, 178)');
   });
 
   it('clamps outside the range', () => {
-    expect(coverageColour(-1)).toBe('rgb(198, 40, 40)');
-    expect(coverageColour(2)).toBe('rgb(27, 94, 32)');
+    expect(coverageColour(-1)).toBe('rgb(230, 159, 0)');
+    expect(coverageColour(2)).toBe('rgb(0, 114, 178)');
   });
 });
 
 describe('collections', () => {
   it('makes one footprint per target', () => {
-    const collection = footprintCollection([target], 20, candidate);
+    const collection = serviceAreaCollection([target], 20, candidate);
     expect(collection.features).toHaveLength(1);
     expect(collection.features[0]?.properties['design']).toBe('LEO-550');
   });
@@ -110,7 +110,7 @@ describe('collections', () => {
     ];
     const collection = coverageCollection(points, [stats(1, 0), stats(0.5, 600)], 0.5);
     expect(collection.features).toHaveLength(2);
-    expect(collection.features[0]?.properties['colour']).toBe('rgb(27, 94, 32)');
+    expect(collection.features[0]?.properties['colour']).toBe('rgb(0, 114, 178)');
     expect(collection.features[1]?.properties['maxGapS']).toBe(600);
   });
 

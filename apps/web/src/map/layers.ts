@@ -25,9 +25,14 @@ export interface LayerCollection {
   features: LayerFeature[];
 }
 
-/** Colour ramp endpoints for covered fraction, from red to green. */
-const LOW = [198, 40, 40] as const;
-const HIGH = [27, 94, 32] as const;
+/**
+ * Colour ramp endpoints for covered fraction: amber at zero to blue at one.
+ *
+ * The Okabe-Ito pair is used because a red to green ramp is unreadable for
+ * red-green colour blindness, and coverage is the one thing this map exists to show.
+ */
+const LOW = [230, 159, 0] as const;
+const HIGH = [0, 114, 178] as const;
 
 /**
  * Colour for a covered fraction, interpolated between two endpoints.
@@ -95,13 +100,18 @@ export function anchorOf(target: Target): [number, number] {
 }
 
 /**
- * Satellite footprints as one collection, PRD 9.2.
+ * Service areas: the ground area each target needs covered, drawn at the design's
+ * footprint radius, PRD 9.2.
+ *
+ * These are not satellite footprints. Satellite positions and their moving
+ * footprints arrive with the globe in Phase 6; naming this layer after them was
+ * wrong, so it is renamed here.
  * @param targets the project targets
  * @param halfAngleDeg satellite half-angle at the mask
  * @param candidate the design being shown
  * @returns a feature collection
  */
-export function footprintCollection(
+export function serviceAreaCollection(
   targets: readonly Target[],
   halfAngleDeg: number,
   candidate: Candidate,
