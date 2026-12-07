@@ -28,8 +28,10 @@ const atlas = existsSync(TABLE) ? decodeAtlas(new Uint8Array(readFileSync(TABLE)
  */
 function densePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number]; exact: boolean }> {
   const points: Array<{ lonLat: [number, number]; exact: boolean }> = [];
-  for (let latitude = latitudeBinDeg - 3; latitude <= latitudeBinDeg + 3; latitude += 1.5) {
-    for (let longitude = -180; longitude < 180; longitude += 30) {
+  // Deliberately offset from the builder's lattice in both latitude and
+  // longitude, so a row is checked on places it was not decided on.
+  for (let latitude = latitudeBinDeg - 2.25; latitude <= latitudeBinDeg + 2.25; latitude += 1.5) {
+    for (let longitude = -165; longitude < 180; longitude += 30) {
       points.push({
         lonLat: [longitude, Math.max(-89.9, Math.min(89.9, latitude))],
         exact: false,
@@ -41,8 +43,10 @@ function densePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number]; 
 
 describe('P2-8: committed atlas against a denser sampler', () => {
   it('has no table until one survives this check', () => {
-    // The first committed table failed this check on 50 of 50 rows and was
-    // withdrawn; nothing is published until a builder produces rows that pass.
+    // Two commits have now failed here. The first was decided on four instants
+    // and failed 50 of 50 rows; the second used a dense block sampler and failed
+    // 5 of 50 on the points between its longitudes. Nothing is published until a
+    // table survives, and sampling alone may not be enough to produce one.
     expect(atlas).toBeUndefined();
   });
 

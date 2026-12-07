@@ -73,6 +73,39 @@ These are small enough to commit and are rebuilt by hand when their source chang
 
 Each builder prints what it wrote. The expected values in these fixtures come from the coordinate or the reference library that produced the string, never from a number typed by hand.
 
+## 5. Walker atlas slice
+
+The atlas answers one question per row: for this many satellites in this plane
+split at this inclination, how large a footprint keeps N in view over a latitude
+bin? The full PRD table covers totals 1–300, which is a data job; a committed
+slice keeps the pipeline honest.
+
+| Item | Value |
+| --- | --- |
+| Builder | `packages/engine/src/orbit/atlas-generate.test.ts` with `ATLAS_BUILD=1` |
+| Wrapper | `node tools/scripts/build-atlas.mjs` |
+| Output | `fixtures/atlas/walker-atlas-v1.cbt1` plus `.manifest.json` |
+| Sampling | five latitudes per bin, twelve longitudes, one hour at a 120 s step |
+| Expected time | Several minutes, because each row scans half-angles |
+
+The manifest carries the row count, byte size, SHA-256 and the sampling used. The
+normal test run decodes the committed table and checks its checksum; it does not
+rebuild it.
+
+**A row must survive verification before it ships, and two tables have not.**
+`atlas-verify.test.ts` re-evaluates fifty rows on a different lattice — offset in
+latitude and longitude from the builder's — and asserts the in-view promise.
+
+The first table, decided on four instants, failed 50 of 50 rows. The second used a
+dense block sampler and failed 5 of 50 on the points *between* its longitudes: a
+plane gap about 15° wide falls between samples every 30°. Both were deleted.
+
+**The lesson is about method, not density.** Sampling cannot support an
+"everywhere in the bin" promise; the PRD section 4.4 size comes from the
+streets-of-coverage and ring criteria, which are geometric rather than sampled. A
+future atlas should be built from those criteria, and the sampler should be the
+independent check on the result, not the thing that decides it.
+
 ## Rules
 
 - Never commit either output; `.gitignore` covers `data/` and `*.pmtiles`.

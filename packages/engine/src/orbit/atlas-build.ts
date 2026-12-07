@@ -18,16 +18,16 @@ import { EARTH_RADIUS_KM } from './constants';
 const MAX_HALF_ANGLE_DEG = 80;
 
 /** Sampled longitudes per latitude row. */
-const LONGITUDES_DEG = [0, 90, 180, 270];
+const LONGITUDE_STEP_DEG = 30;
 
 /** Sampled latitudes inside a bin, relative to its centre. */
-const LATITUDE_OFFSETS_DEG = [-2, 0, 2];
+const LATITUDE_OFFSETS_DEG = [-3, -1.5, 0, 1.5, 3];
 
 /** Sampling window for a row. */
-const WINDOW_S = 1_800;
+const WINDOW_S = 3_600;
 
 /** Sampling step for a row. */
-const STEP_S = 600;
+const STEP_S = 120;
 
 const DEG = Math.PI / 180;
 
@@ -65,7 +65,7 @@ export function binPoints(latitudeBinDeg: number): GridPoint[] {
   const points: GridPoint[] = [];
   for (const offset of LATITUDE_OFFSETS_DEG) {
     const lat = Math.max(-89.9, Math.min(89.9, latitudeBinDeg + offset));
-    for (const lon of LONGITUDES_DEG) {
+    for (let lon = 0; lon < 360; lon += LONGITUDE_STEP_DEG) {
       points.push({ lonLat: [lon, lat], exact: false });
     }
   }
