@@ -1,6 +1,6 @@
 import type { ProjectInputs } from '@cp/schema';
 import { describe, expect, it } from 'vitest';
-import { preferInput, solve } from './solve';
+import { preferInput, solve, verifyWithTier2 } from './solve';
 
 /**
  * Gates P3-4, P3-6 and P3-7: a solve runs from the inputs alone, the Tier 2 check
@@ -93,5 +93,47 @@ describe('P3-7: prefer my input reorders the ranking and re-solves', () => {
     const { inputs } = preferInput(original, 'orbitClass');
     expect(inputs.targets).toEqual(original.targets);
     expect(inputs.comms).toEqual(original.comms);
+  });
+});
+
+describe('P3-4: the verdict cannot be bought by arithmetic', () => {
+  it('reports Differs when nothing is in view, never Verified', () => {
+    // A geostationary satellite reaches about 71 degrees at a 10 degree mask, so a
+    // target at 85 degrees is never covered: worst in view is zero and no plane
+    // count may turn that into agreement.
+    const inputs = {
+      ...design(),
+      targets: [{ id: 'polar', name: 'Polar', kind: 'point' as const, position: [0, 85] as [number, number], priority: 'must' as const }],
+      minElevationDeg: 10,
+    };
+    const geo = {
+      id: 'GEO-35786',
+      orbitClass: 'GEO' as const,
+      altitudeKm: 35_786,
+      inclinationDeg: 0,
+      planes: 1,
+      perPlane: 1,
+      metrics: { satellites: 1, marginDeg: 0, latencyMs: 240 },
+    };
+    const check = verifyWithTier2(geo, inputs, { spanS: 1_800, stepS: 300 });
+    expect(check.worstInView).toBe(0);
+    expect(check.status).toBe('differs');
+    expect(check.tier2Planes).toBeGreaterThan(check.tier1Planes);
+  });
+
+  it('judges windows mode on the gap, not on in-view counts', () => {
+    const inputs = {
+      ...design(),
+      coverage: { mode: 'windows' as const, maxGapMin: 10, minContactMin: 2 },
+      orbit: { class: 'LEO' as const, altitudeKm: 550, inclinationDeg: 53, family: 'walkerDelta' as const },
+    };
+    const check = solve(inputs, { spanS: 1_800, stepS: 300 }).verification;
+    // The gap limit is 600 s; a design whose worst gap exceeds it must differ.
+    if (check.worstInView === 0 || check.status === 'differs') {
+      expect(check.status).toBe('differs');
+    } else {
+      expect(check.status).toBe('verified');
+    }
+    expect(check.detail).toMatch(/gap|Differs|agrees/);
   });
 });

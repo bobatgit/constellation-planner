@@ -135,6 +135,38 @@ export function verifyWithTier2(
 
   const sample = { points: grid.points.slice(0, 120), coverage: summary.points };
 
+  // Windows mode is judged on the gap and the contact time, not on in-view counts:
+  // PRD 5.2 asks for a maximum gap, so an in-view test would badge a design
+  // Verified that never meets the revisit requirement.
+  if (inputs.coverage.mode === 'windows') {
+    const allowedGapS = inputs.coverage.maxGapMin * 60;
+    const requiredContactS = inputs.coverage.minContactMin * 60;
+    const gapOk = summary.worstGapS <= allowedGapS;
+    const contactOk = summary.contactMinS === 0 || summary.contactMinS >= requiredContactS;
+    if (gapOk && contactOk) {
+      return {
+        status: 'verified',
+        tier1Planes: candidate.planes,
+        tier2Planes: candidate.planes,
+        worstInView: summary.worstInView,
+        detail: `Tier 2 agrees: worst gap ${Math.round(summary.worstGapS)} s inside the ${allowedGapS} s limit.`,
+        sample,
+      };
+    }
+    // The implied plane count comes from how far the gap is from the limit, with
+    // no floor: a floor is what turned a total miss into agreement before.
+    const ratio = allowedGapS === 0 ? 2 : Math.max(1.01, summary.worstGapS / allowedGapS);
+    const impliedPlanes = Math.ceil(candidate.planes * Math.min(ratio, 8));
+    return {
+      status: 'differs',
+      tier1Planes: candidate.planes,
+      tier2Planes: impliedPlanes,
+      worstInView: summary.worstInView,
+      detail: `Differs: worst gap ${Math.round(summary.worstGapS)} s against a ${allowedGapS} s limit; Tier 1 gives ${candidate.planes} planes, Tier 2 implies ${impliedPlanes}.`,
+      sample,
+    };
+  }
+
   if (summary.worstInView >= nInView) {
     return {
       status: 'verified',
@@ -146,10 +178,21 @@ export function verifyWithTier2(
     };
   }
 
-  // The shortfall is turned into an implied plane count so the difference can be
-  // stated in the gate's own units, one plane or fifteen percent.
-  const shortfall = Math.max(1, nInView) / Math.max(1, summary.worstInView);
-  const impliedPlanes = Math.ceil(candidate.planes * Math.min(shortfall, 4));
+  // A point with nothing in view is a disagreement, whatever the arithmetic says:
+  // no plane count makes an uncovered point covered.
+  if (summary.worstInView === 0) {
+    return {
+      status: 'differs',
+      tier1Planes: candidate.planes,
+      tier2Planes: candidate.planes * 2,
+      worstInView: 0,
+      detail: `Differs: no satellite is in view at the worst point; Tier 1 gives ${candidate.planes} planes.`,
+      sample,
+    };
+  }
+
+  const shortfall = nInView / summary.worstInView;
+  const impliedPlanes = Math.ceil(candidate.planes * Math.min(shortfall, 8));
   const withinOne = Math.abs(impliedPlanes - candidate.planes) <= 1;
   const withinFifteen = Math.abs(impliedPlanes - candidate.planes) / candidate.planes <= 0.15;
   const agrees = withinOne || withinFifteen;
