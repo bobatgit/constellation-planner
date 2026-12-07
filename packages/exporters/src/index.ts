@@ -36,3 +36,14 @@ export {
   type ReportView,
   type ResolvedSection,
 } from './report';
+export {
+  coarsenRing,
+  coarsenToBudget,
+  escapeKml,
+  vertexCount,
+  writeKml,
+  type KmlInput,
+  type KmlLine,
+  type KmlPolygon,
+  type Ring,
+} from './kmz';
