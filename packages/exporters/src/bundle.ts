@@ -11,6 +11,7 @@ import { buildWalker, positionEci } from '@cp/engine';
 import { writeCsvBundle, type CsvTable } from './csv';
 import { writeKml, type KmlInput } from './kmz';
 import { writeOemKvn, writeOemXml, type OemState } from './oem';
+import { buildZip, utf8 } from './zip';
 import { buildReport, type ReportField, type ReportSection } from './report';
 import { renderReportSvg } from './report-render';
 import { formatTle, tleChecksum } from './tle';
@@ -38,8 +39,10 @@ export interface BundleInput {
 export interface BundleFile {
   /** File name, with its extension. */
   name: string;
-  /** Its text. */
+  /** Its text, for the text formats. Empty when the file is binary. */
   text: string;
+  /** Its bytes, for an archive. Absent for a text file. */
+  bytes?: Uint8Array;
   /** True when the writer had to give something up to fit a limit. */
   coarsened?: boolean;
   /** A sentence shown with the file when it was coarsened. */
@@ -226,7 +229,12 @@ export function buildExportBundle(input: BundleInput): BundleFile[] {
         }),
       })),
   };
-  files.push({ name: 'design.kml', text: writeKml(kml) });
+  // A KMZ is a zip archive holding doc.kml, so that is what is written: a bare KML named .kmz would be a
+  // file that promises an archive and is not one.
+  const kmlText = writeKml(kml);
+  files.push({ name: 'doc.kml', text: kmlText });
+  const archive = buildZip([{ name: 'doc.kml', data: utf8(kmlText) }]);
+  files.push({ name: 'design.kmz', text: '', bytes: archive });
 
   return files;
 }

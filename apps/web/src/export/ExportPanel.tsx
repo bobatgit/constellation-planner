@@ -78,7 +78,11 @@ export function ExportPanel() {
       setPrepared(
         files.map((file) => ({
           file,
-          url: URL.createObjectURL(new Blob([file.text], { type: 'text/plain;charset=utf-8' })),
+          url: URL.createObjectURL(
+            file.bytes === undefined
+              ? new Blob([file.text], { type: 'text/plain;charset=utf-8' })
+              : new Blob([file.bytes.slice().buffer], { type: 'application/vnd.google-earth.kmz' }),
+          ),
         })),
       );
     } catch (error) {
@@ -119,7 +123,9 @@ export function ExportPanel() {
               <a className="export__download" href={url} download={file.name} data-testid={`export-${file.name}`}>
                 {file.name}
               </a>
-              <span className="export__size">{formatBytes(new TextEncoder().encode(file.text).length)}</span>
+              <span className="export__size">
+                {formatBytes(file.bytes === undefined ? new TextEncoder().encode(file.text).length : file.bytes.length)}
+              </span>
               {file.warning === undefined ? null : <span className="export__warning">{file.warning}</span>}
             </li>
           ))}

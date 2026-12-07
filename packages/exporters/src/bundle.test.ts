@@ -57,13 +57,22 @@ describe('the files', () => {
     expect(names).toContain('design.tle');
     expect(names).toContain('design.oem');
     expect(names).toContain('design.xml');
-    expect(names).toContain('design.kml');
+    expect(names).toContain('doc.kml');
+    expect(names).toContain('design.kmz');
   });
 
   it('writes no empty file', () => {
     for (const file of files) {
-      expect(file.text.length).toBeGreaterThan(0);
+      const size = file.bytes === undefined ? file.text.length : file.bytes.length;
+      expect(size).toBeGreaterThan(0);
     }
+  });
+
+  it('writes the KMZ as an archive rather than as text', () => {
+    const kmz = files.find((file) => file.name === 'design.kmz');
+    expect(kmz?.bytes).toBeDefined();
+    expect(kmz?.text).toBe('');
+    expect([...(kmz?.bytes ?? []).slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 
   it('writes no file whose extension claims a format it is not', () => {
@@ -138,7 +147,7 @@ describe('the OEM in the bundle', () => {
 });
 
 describe('the KML in the bundle', () => {
-  const kml = buildExportBundle(bundle(true)).find((file) => file.name === 'design.kml')?.text ?? '';
+  const kml = buildExportBundle(bundle(true)).find((file) => file.name === 'doc.kml')?.text ?? '';
 
   it('has no time element, because it is the static export', () => {
     expect(kml).not.toContain('<TimeStamp');
@@ -162,7 +171,8 @@ describe('without a design', () => {
   it('omits the design-dependent files rather than writing them empty', () => {
     expect(names).not.toContain('design.tle');
     expect(names).not.toContain('design.oem');
-    expect(names).not.toContain('design.kml');
+    expect(names).not.toContain('doc.kml');
+    expect(names).not.toContain('design.kmz');
   });
 
   it('says in the report that there is no design yet', () => {
