@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useStore } from 'zustand';
 import { buildExportBundle, type BundleFile } from '@cp/exporters';
 import { createEngineClient } from '../engine/client';
 import { useProject } from '../state/provider';
+import { clockStore } from '../time/clockStore';
 import './export.css';
 
 /**
@@ -14,9 +16,6 @@ import './export.css';
 
 /** One client per consumer, D12 and D71. */
 const engineClient = createEngineClient();
-
-/** The engine's reference epoch, D32. */
-const EPOCH = 1_797_000_000;
 
 /** A prepared file with a downloadable address. */
 interface Prepared {
@@ -44,6 +43,8 @@ function formatBytes(bytes: number): string {
 export function ExportPanel() {
   const inputs = useProject((state) => state.project.inputs);
   const projectName = useProject((state) => state.project.meta.name);
+  // The export describes the instant on the scrubber, not a fixed one: D47's clock is the single source.
+  const epochUnixSeconds = useStore(clockStore, (state) => state.instantUnixSeconds());
   const [prepared, setPrepared] = useState<Prepared[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -68,7 +69,7 @@ export function ExportPanel() {
                 totalSatellites: design.totalSatellites,
               },
             }),
-        epochUnixSeconds: EPOCH,
+        epochUnixSeconds,
         projectName: projectName === '' ? 'Constellation' : projectName,
       });
       for (const earlier of prepared) {
@@ -86,6 +87,15 @@ export function ExportPanel() {
       setBusy(false);
     }
   }, [inputs, prepared, projectName]);
+
+  useEffect(() => {
+    // Revoke on unmount as well as on re-prepare: an object URL keeps its blob alive until it is freed.
+    return () => {
+      for (const item of prepared) {
+        URL.revokeObjectURL(item.url);
+      }
+    };
+  }, [prepared]);
 
   return (
     <section className="export" aria-labelledby="export-heading" data-testid="export-panel">

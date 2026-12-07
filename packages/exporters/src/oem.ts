@@ -72,6 +72,8 @@ export function writeOemKvn(input: OemInput): string {
     'TIME_SYSTEM = UTC',
     `START_TIME = ${first.epochIso}`,
     `STOP_TIME = ${last.epochIso}`,
+    'INTERPOLATION = HERMITE',
+    'INTERPOLATION_DEGREE = 3',
     ...comments.map((comment) => `COMMENT ${comment}`),
     'META_STOP',
     '',
@@ -147,7 +149,7 @@ export function writeOemXml(input: OemInput): string {
 ${comments.map((comment) => `          <COMMENT>${escapeXml(comment)}</COMMENT>`).join('\n')}
         </metadata>
         <data>
-          <comment>${escapeXml(FORCE_MODEL_COMMENT)}</comment>
+          <COMMENT>${escapeXml(FORCE_MODEL_COMMENT)}</COMMENT>
 ${body}
         </data>
       </segment>

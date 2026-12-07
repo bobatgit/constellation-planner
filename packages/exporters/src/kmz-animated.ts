@@ -120,9 +120,9 @@ export function writeAnimatedKml(input: AnimatedInput, stride: number): string {
       </LineStyle>
     </Style>
     <Style id="polygon">
-      <PolygonStyle>
+      <PolyStyle>
         <fill>1</fill>
-      </PolygonStyle>
+      </PolyStyle>
     </Style>
 ${tracks}
 ${footprints}

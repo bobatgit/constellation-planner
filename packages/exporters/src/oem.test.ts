@@ -32,6 +32,11 @@ describe('KVN', () => {
     expect(kvn).toContain('J2');
   });
 
+  it('declares the interpolation the format requires', () => {
+    expect(kvn).toContain('INTERPOLATION = HERMITE');
+    expect(kvn).toContain('INTERPOLATION_DEGREE = 3');
+  });
+
   it('writes one line per state, each with nine fields', () => {
     // A state line is the only kind that begins with an epoch and carries seven fields.
     const stateLines = kvn
@@ -80,7 +85,8 @@ describe('XML', () => {
   });
 
   it('states the force model in the data block', () => {
-    expect(xml).toContain('<comment>Force model:');
+    // CCSDS uses uppercase COMMENT in the data block, as it does in metadata.
+    expect(xml).toContain('<COMMENT>Force model:');
   });
 
   it('refuses a single state', () => {

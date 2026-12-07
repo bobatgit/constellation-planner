@@ -756,3 +756,35 @@ PRD 13.4 says that with WebGL2 disabled the user gets a clear message and "the 2
 **Why:** comparing prose rewards phrasing and punishes harmless rewording, so a suite built that way fails for the wrong reason and passes for the wrong reason. Schema validity, exact field values, provenance flags and unapproved tool calls are the things a regression actually changes.
 
 **Consequence:** `scoreSuite` reports schema-valid and field-exact rates and the failing cases with their reasons. A nightly live run is a signal, not a gate, because a model's variance must not fail a build.
+
+## D53 — Report numbers are engine-field tokens; templates carry no literals
+
+**Decided:** 6 December 2026, in the Phase 8 plan, recorded here on 7 December when the same gap was found as for D45–D48 and D49–D52.
+
+**Why:** a report is the artefact that leaves the building, and a number typed into a template is an invented figure wearing a PDF. Binding every figure to an engine field means a wrong number in a report is a wrong number in the engine, where it can be found and fixed.
+
+**Consequence:** `resolveTokens` refuses an unknown path instead of leaving a blank, and `checkTemplates` reports any template that carries a literal outside its tokens. One defect of my own was caught this way: a "document" file that was plain text with a `.docx.txt` name.
+
+## D54 — Static KMZ coarsening order: footprint vertices, then distant footprints, then tracks
+
+**Decided:** 6 December 2026, in the Phase 8 plan, recorded here on 7 December.
+
+**Why:** the import limit is a hard stop, so something must be given up. Footprints are already coarse shapes; footprints outside the service region matter least; ground tracks are what a reader follows.
+
+**Consequence:** `coarsenToBudget` follows that order and keeps rings closed. It is not yet applied to the shipped file, and it budgets vertices where PRD 12.2 budgets features; both are open.
+
+## D55 — TLE mean elements at the design epoch, with mean anomaly carrying the argument of latitude
+
+**Decided:** 6 December 2026, in the Phase 8 plan, recorded here on 7 December.
+
+**Why:** a TLE assumes an ellipse with a perigee, and this application's designs are circular. Emitting the argument of latitude as the mean anomaly, with zero eccentricity and perigee, is what makes the agreement achievable rather than lucky.
+
+**Consequence:** the writer emits one element set per satellite, each with checksums over the first sixty-eight characters, and a reader round-trips the elements.
+
+## D56 — The animated KMZ widens its step and coarsens before writing, never after
+
+**Decided:** 6 December 2026, in the Phase 8 plan, recorded here on 7 December.
+
+**Why:** a file discovered to be over the limit after it is written fails in the user's hands. Computing the size from the text and thinning until it fits makes the limit a property of the writer.
+
+**Consequence:** `fitAnimatedKml` returns the size, the stride and whether anything was given up. The warning has no path into the dialog yet, which is recorded as open.

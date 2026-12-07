@@ -71,3 +71,18 @@ describe('the bundle', () => {
     expect(files.get('targets.csv')?.startsWith(UTF8_BOM)).toBe(true);
   });
 });
+
+describe('P8-6: a written number reads back as the same number', () => {
+  it('survives a parse of its own text', () => {
+    const values = [0, 1, -1, 47.37, -122.4194, 1e-6, 35_786, 0.1 + 0.2];
+    const text = writeCsv({
+      name: 'numbers',
+      headers: ['value'],
+      rows: values.map((value) => [value]),
+    });
+    const rows = text.replace(UTF8_BOM, '').split('\r\n').filter((line) => line !== '').slice(1);
+    rows.forEach((row, index) => {
+      expect(Number(row)).toBe(values[index]);
+    });
+  });
+});

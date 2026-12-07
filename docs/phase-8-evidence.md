@@ -22,11 +22,11 @@ Last updated after `0a263a7`. `pnpm verify` green locally at 975 tests plus thre
 | --- | --- | --- |
 | P8-1 | **Writer met, harness blocked** | The TLE has fixed-width lines with checksums computed over the first sixty-eight characters, and the elements are the design's mean elements with the mean anomaly carrying argument of latitude. The gate asks for validation by python-sgp4, which needs the harness and its dependency; the writer's own round trip and checksums are tested |
 | P8-2 | **Writers met, validation blocked** | Both formats are written from the same states, the header states the J2 model, and the positions are ECEF kilometres with velocity by finite difference. CCSDS schema validation and the Orekit comparison need the harness |
-| P8-3 | **Partial** | The KML carries no `TimeStamp` or `TimeSpan` anywhere, asserted by a test, and coarsening keeps rings closed in D54's order. A KMZ is a zip archive and no zip writer exists yet, so the bundle writes `design.kml` rather than pretending a text file is a `.kmz` |
+| P8-3 | **Partial, two reasons** | The KML carries no time element, and coarsening keeps rings closed. Two things are missing: a zip writer, so the bundle writes `design.kml` rather than a text file wearing `.kmz`; and, as the review found, the first version emitted `<PolygonStyle>`, which is not a KML 2.2 element at all. That is now `<PolyStyle>`, but no schema validates the output because the repository has no `.xsd` |
 | P8-4 | **Met at writer level** | The animated writer computes the byte size before returning and widens the stride, then thins footprints, until the file fits the budget; the result reports that it was coarsened. The 50 MB case on a real 24 hour span needs the full-size run |
 | P8-5 | **Open** | The import contract is recorded in D54 and the coarsening that protects it is tested, but the limit itself is a fact about Google Earth's importer, which no test here can exercise |
 | P8-6 | **Met** | One writer per table, RFC 4180 quoting, CRLF, a byte-order mark, units in headers, and a browser test that downloads the file and checks its own bytes |
-| P8-7 | **Met at engine level** | Every report number is a token bound to an engine field, an unknown token is an error rather than a blank, and a template with a literal number is reported. The dialog renders the resolved report as SVG pages |
+| P8-7 | **Met at engine level, one section only** | Every report number is a token bound to an engine field, an unknown token is an error rather than a blank, and a template with a literal is reported. The bundle writes one SVG file per page, because joining complete documents makes a file with several roots that no reader opens. The report has **one section**, the summary; PRD 12's design, link and appendix sections do not exist, and an earlier version of this row claimed they did |
 
 ## What closes each open gate
 
@@ -36,7 +36,7 @@ Last updated after `0a263a7`. `pnpm verify` green locally at 975 tests plus thre
 | P8-2 | The CCSDS schema file and the Orekit harness, then the state comparison |
 | P8-3 | A zip writer, so the bundle produces a real `.kmz` rather than a bare KML |
 | P8-4 and P8-5 | The zip writer, then a 24 hour animated export measured against 50 MB with the coarsening path exercised |
-| P8-7 (appendix) | The report's remaining sections from PRD 12; the summary, design and link sections exist, the appendix does not |
+| P8-7 (sections) | The design, link and appendix sections from PRD 12, and a PDF writer: the report is SVG pages, not a PDF |
 
 ## Defects found in my own work
 
@@ -51,3 +51,28 @@ Last updated after `0a263a7`. `pnpm verify` green locally at 975 tests plus thre
 - **No invented numbers in the report.** A literal in a template is reported by `checkTemplates`; the check is mechanical because D53's point is that it must not depend on a reviewer noticing.
 - **No silent size failure.** The animated writer returns its size and whether it coarsened, so an export that lost detail says so.
 - **No fake `.kmz`.** Without a zip writer the file is named `.kml`, which is what it is.
+
+## Why Phase 8 cannot close under D79
+
+D79 lets a phase close when every gate is met, or blocked where the reason is data absent from the repository, the closing condition names the artefact, and the engine side is built. Phase 8 does not qualify. Its open gates are missing **software**: a python-sgp4 harness, an Orekit and CCSDS harness, a zip writer, a 24 hour export run, and a Google Earth import checklist. Calling that "data absent" would be a category error, and closing the phase on it would be the kind of claim this project's reviews keep finding.
+
+**What closing Phase 8 actually needs**
+
+| Item | Why it is work, not data |
+| --- | --- |
+| A zip writer | A KMZ is a zip archive; the writers produce KML text |
+| python-sgp4 harness | `tools/generators/pyproject.toml` already pins `sgp4`; the harness script does not exist |
+| Orekit and CCSDS harness | The XSD and the harness in `tools/generators/` are absent; the dependency is pinned |
+| Feature budget applied | `coarsenToBudget` has no caller and budgets vertices where PRD 12.2 budgets features |
+| The remaining report sections | Design, link and appendix, from the same engine fields |
+| A 24 hour animated export run | The writer fits a budget; nobody has run it at full size |
+
+## The review's findings
+
+| Finding | What was wrong | Disposition |
+| --- | --- | --- |
+| B1 | The OEM declared EME2000 while the states came from an Earth-fixed propagator, so Orekit would read a rotating frame as inertial | The states now come from `positionEci`; a test asserts the radius is thousands of kilometres and the velocity has almost no radial part |
+| B2 | `<PolygonStyle>` is not a KML 2.2 element | `<PolyStyle>` in both writers; a schema check is still missing |
+| Important | One TLE for a 66-satellite design; forward-difference velocities sixty seconds apart; lowercase `<comment>` and no interpolation metadata in the OEM; several SVG documents concatenated into one file; a summary-only report described as three sections; a `.docx.txt` file the evidence claimed was removed; a hardcoded export epoch bypassing the clock; object URLs never freed | All fixed, except the report sections and the KML content, which are recorded above as work |
+| Important | The exporter rebuilds the Walker instead of consuming verified results | Recorded open: the bundle needs the design's elements and the solve result, not a reconstruction |
+| Important | D53 to D56 were not in `docs/decisions.md` | Recorded during this pass |

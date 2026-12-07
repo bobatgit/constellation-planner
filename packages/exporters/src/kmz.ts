@@ -168,10 +168,10 @@ export function writeKml(input: KmlInput): string {
     <name>${escapeKml(input.name)}</name>
     ${input.description === undefined ? '' : `<description>${escapeKml(input.description)}</description>`}
     <Style id="polygon">
-      <PolygonStyle>
+      <PolyStyle>
         <fill>1</fill>
         <outline>1</outline>
-      </PolygonStyle>
+      </PolyStyle>
     </Style>
     <Style id="line">
       <LineStyle>

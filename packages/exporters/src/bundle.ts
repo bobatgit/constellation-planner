@@ -7,7 +7,7 @@
  */
 
 import type { ProjectInputs } from '@cp/schema';
-import { buildWalker, positionEcef } from '@cp/engine';
+import { buildWalker, positionEci } from '@cp/engine';
 import { writeCsvBundle, type CsvTable } from './csv';
 import { writeKml, type KmlInput } from './kmz';
 import { writeOemKvn, writeOemXml, type OemState } from './oem';
@@ -132,8 +132,11 @@ export function buildExportBundle(input: BundleInput): BundleFile[] {
     projectName: input.projectName,
     audience: 'engineer',
   });
-  files.push({ name: 'report.svg', text: pages.join('') });
-  files.push({ name: `${input.projectName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-report.docx.txt`, text: view.sections.map((section) => `${section.heading}\n${section.body}`).join('\n\n') });
+  // Each page is a complete SVG document, so they are separate files. Joining them would produce a
+  // file with several root elements, which no reader opens.
+  pages.forEach((page, index) => {
+    files.push({ name: pages.length === 1 ? 'report.svg' : `report-${index + 1}.svg`, text: page });
+  });
 
   const design = input.design;
   if (design === undefined) {
@@ -165,21 +168,33 @@ export function buildExportBundle(input: BundleInput): BundleFile[] {
     altitudeKm: design.altitudeKm,
     inclinationDeg: design.inclinationDeg,
   });
-  const first = satellites[0];
-  const states: OemState[] = [];
-  if (first !== undefined) {
+  const states: OemState[] = satellites.flatMap((satellite, index) => {
+    if (index > 0) {
+      return [];
+    }
     const stepS = 60;
-    const at = (offset: number): readonly [number, number, number] => positionEcef(first, input.epochUnixSeconds, offset);
+    // Inertial positions, because an OEM's reference frame is EME2000 and an Earth-fixed state would be
+    // read as inertial by Orekit, giving a wrong orbit and a ground track that spins.
+    const at = (offset: number): readonly [number, number, number] => positionEci(satellite, offset);
+    const series: OemState[] = [];
     for (let offset = 0; offset <= 21_600; offset += stepS) {
       const position = at(offset);
-      const next = at(offset + stepS);
-      states.push({
+      // A central difference: a forward difference over sixty seconds is a quarter of a kilometre per
+      // second off in the transverse direction, which is three orders of magnitude outside the gate.
+      const before = at(offset - stepS);
+      const after = at(offset + stepS);
+      series.push({
         epochIso: new Date((input.epochUnixSeconds + offset) * 1_000).toISOString(),
         positionKm: [position[0], position[1], position[2]],
-        velocityKmS: [(next[0] - position[0]) / stepS, (next[1] - position[1]) / stepS, (next[2] - position[2]) / stepS],
+        velocityKmS: [
+          (after[0] - before[0]) / (2 * stepS),
+          (after[1] - before[1]) / (2 * stepS),
+          (after[2] - before[2]) / (2 * stepS),
+        ],
       });
     }
-  }
+    return series;
+  });
   if (states.length >= 2) {
     files.push({ name: 'design.oem', text: writeOemKvn({
       objectName: input.projectName,

@@ -53,7 +53,7 @@ describe('the files', () => {
   it('includes the CSV tables, the report, the TLE, both OEM formats and the KML', () => {
     expect(names).toContain('targets.csv');
     expect(names).toContain('design.csv');
-    expect(names).toContain('report.svg');
+    expect(names.some((name) => name.startsWith('report'))).toBe(true);
     expect(names).toContain('design.tle');
     expect(names).toContain('design.oem');
     expect(names).toContain('design.xml');
@@ -63,6 +63,20 @@ describe('the files', () => {
   it('writes no empty file', () => {
     for (const file of files) {
       expect(file.text.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('writes no file whose extension claims a format it is not', () => {
+    for (const file of files) {
+      expect(file.name.endsWith('.docx')).toBe(false);
+      expect(file.name.endsWith('.docx.txt')).toBe(false);
+    }
+  });
+
+  it('writes each report page as its own document', () => {
+    const reports = files.filter((file) => file.name.startsWith('report'));
+    for (const report of reports) {
+      expect((report.text.match(/<svg /g) ?? []).length).toBe(1);
     }
   });
 });
@@ -97,6 +111,17 @@ describe('the OEM in the bundle', () => {
     const x = Number((stateLine as string).split(/\s+/)[1]);
     expect(Math.abs(x)).toBeGreaterThan(1_000);
     expect(Math.abs(x)).toBeLessThan(100_000);
+  });
+
+  it('gives a velocity near orbital speed with almost no radial part', () => {
+    const stateLine = oem.split('\n').find((line) => /^\d{4}-\d{2}-\d{2}T/.test(line) && line.trim().split(/\s+/).length === 7);
+    const parts = (stateLine as string).split(/\s+/).map(Number);
+    const position = [parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 0];
+    const velocity = [parts[4] ?? 0, parts[5] ?? 0, parts[6] ?? 0];
+    const radius = Math.hypot(...(position as [number, number, number]));
+    const radial = (position[0]! * velocity[0]! + position[1]! * velocity[1]! + position[2]! * velocity[2]!) / radius;
+    // A central difference leaves a radial component near zero; a sixty-second forward difference does not.
+    expect(Math.abs(radial)).toBeLessThan(0.02);
   });
 
   it('gives a velocity near orbital speed', () => {
