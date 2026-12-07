@@ -468,4 +468,12 @@ Three tables were built and all three were withdrawn after failing an independen
 
 **Fourth attempt (same day):** searching both the phasing and the half-angle against a five degree lattice produced twelve rows that passed that lattice, and three of them still failed a coarse lattice at intermediate latitudes. A lattice-verified promise that fails a different lattice is not a promise worth publishing.
 
+**Fifth to seventh attempts (same day):** three more builds, each with a bigger margin or a stricter sampler.
+
+- A fifth attempt put a five degree margin above the streets criterion, which closed the gaps at bin 45 for every row but one: 36 satellites in 4 planes still failed an offset lattice.
+- A sixth attempt required each candidate to satisfy **three** offset lattices before it was accepted. The same row failed a **fourth** lattice, which the build had not sampled.
+- A seventh attempt would have filtered that row out after the fact. It was abandoned mid-edit rather than shipped: a table whose rows have to be removed one at a time by an ever-finer scan is a demonstration that sampling cannot certify the promise, not a table.
+
+The recurring culprit is one row with a coverage gap narrower than one degree of longitude. At some density a sampler certifies it, at another it does not, and no density proves "everywhere".
+
 **Consequence:** P2-8 stays open, `atlas-verify.test.ts` refuses to let any table ship, and the builder arithmetic in `atlas-polar.ts` is kept because a correct derivation would reuse it. The verifier records all three failures so they cannot be quietly forgotten.

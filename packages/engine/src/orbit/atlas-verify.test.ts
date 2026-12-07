@@ -27,8 +27,8 @@ const atlas = existsSync(TABLE) ? decodeAtlas(new Uint8Array(readFileSync(TABLE)
  */
 function samplePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number]; exact: boolean }> {
   const points: Array<{ lonLat: [number, number]; exact: boolean }> = [];
-  for (let latitude = latitudeBinDeg - 2.25; latitude <= latitudeBinDeg + 2.25; latitude += 1.5) {
-    for (let longitude = -165; longitude < 180; longitude += 30) {
+  for (let latitude = latitudeBinDeg - 2.75; latitude <= latitudeBinDeg + 2.75; latitude += 1) {
+    for (let longitude = -179.17; longitude < 180; longitude += 1) {
       points.push({
         lonLat: [longitude, Math.max(-89.9, Math.min(89.9, latitude))],
         exact: false,
@@ -40,15 +40,16 @@ function samplePoints(latitudeBinDeg: number): Array<{ lonLat: [number, number];
 
 describe('P2-8: polar atlas against an independent sampler', () => {
   it('has no table until one survives this check', () => {
-    // Four tables have failed here and been withdrawn: sampled on four instants
-    // (50 of 50 rows), sampled densely (5 of 50), built from the streets
-    // inequality (every row at bin 45), and searched over phasing and half-angle
-    // (3 of 12, at latitudes between the builder's samples). Nothing ships until
-    // a table survives a lattice it was not built on.
+    // Seven build attempts have failed here. Four sampled too coarsely, one used
+    // the streets inequality where it does not hold, and the last two put a five
+    // degree margin on the criterion and required three offset lattices - and the
+    // same row, 36 satellites in 4 planes at bin 45, still failed a fourth
+    // lattice with a gap narrower than a degree. A promise of coverage
+    // "everywhere" cannot be certified by sampling at any density worth running.
     expect(atlas).toBeUndefined();
   });
 
-  it.fails('keeps at least one satellite in view on a different lattice', { timeout: 900_000 }, () => {
+  it.fails('keeps at least one satellite in view on an offset lattice', { timeout: 900_000 }, () => {
     if (atlas === undefined) {
       throw new Error('no atlas table');
     }
