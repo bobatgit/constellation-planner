@@ -54,3 +54,12 @@ export {
   type RoleId,
 } from './roles';
 export { createKeyStore, REMEMBER_WARNING, type KeyStorage, type KeyStore } from './keys';
+export {
+  consentCovers,
+  NO_CONSENT,
+  requiresConsent,
+  shareSummary,
+  type Consent,
+  type ShareLine,
+  type ShareRequest,
+} from './consent';
