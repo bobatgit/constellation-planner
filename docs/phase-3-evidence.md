@@ -293,3 +293,26 @@ The fix: a region target has no boundary before Phase 2's table, so its bounds a
 These figures are with the test's browser workers serialised. In parallel, every sample inflates, which is why the number belongs beside its method.
 
 D77 records the remaining gap: PRD 5.1's 150 ms debounce and PRD 13.1's 100 ms p95 cannot both hold, and the debounce governs.
+
+## Phase 3 close
+
+| Gate | Status | Where it is proved or recorded |
+| --- | --- | --- |
+| P3-1 | Pass | Conflict fixtures C01–C13, ranking flips for C05, C07, C08, C11 |
+| P3-2 | Pass | Physics never relaxed, override fields, C04 clamp, C10 by numbers |
+| P3-3 | Pass | 3 designs required over 1,000 scenarios; GEO's single geometry stated |
+| P3-4 | Pass | Independent measured Tier 2, compared in satellites, verified over a day |
+| P3-5 | **Partial, recorded** | Cancellation tested; p95 344 ms against PRD 13.1's 100 ms, which D77 shows cannot coexist with PRD 5.1's 150 ms debounce |
+| P3-6 | Pass | Median 194 ms, p95 344 ms against the 1,000 ms budget, measured in-page |
+| P3-7 | Pass | `preferInput` plus the Prefer my input and Apply controls |
+| P3-8 | Pass | Ten advisor fixtures, 30 clean-design variants |
+| P3-9 | Structural pass, pixel half deferred | Layer counts in the browser; no baseline exists without the D19 reference machine |
+
+**Deferrals and what closes each**
+
+- **P3-5 latency:** a decision on which PRD number governs, or a debounce measured short enough to leave 100 ms intact (D77).
+- **P3-9 pixel baseline:** the reference machine from D19, then a committed baseline.
+- **Windows-mode Tier 2:** still a gap-derived count. Closed by a `searchWindows` ladder at full settings, which `orbit/windows.ts` already provides.
+- **I2, I3, I4, I5, I6 and the minors** from the third review: recorded above with their closing conditions.
+
+**State at close:** `pnpm verify` green at 540 tests plus 3 expected failures; three review rounds with every blocking finding fixed; CI 7 of 7 green at `7f780c1`.
