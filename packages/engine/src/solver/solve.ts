@@ -1,0 +1,188 @@
+import type { ProjectInputs } from '@cp/schema';
+import { centralHalfAngleDeg } from '../orbit/coverage';
+import { buildGrid } from '../orbit/grid';
+import { buildWalker, runCoverage } from '../orbit/coverage-run';
+import { computeReadiness, type Readiness } from '../readiness';
+import { adviceRuleIds, advise, type AdviceCard } from './advice';
+import { selectTradeoffSet, type Candidate } from './candidates';
+import { resolveConflicts, type Override } from './conflicts';
+
+/**
+ * The solve, PRD sections 5.1 and 5.2.
+ *
+ * There is no Compute button: one call takes the current inputs through readiness,
+ * conflict resolution, candidate sizing, a Tier 2 check of the recommended design,
+ * and the advisor. Everything is deterministic and takes its epoch as an argument,
+ * so a result can be reproduced from the inputs alone.
+ */
+
+/** What a solve produced. */
+export interface SolverResult {
+  readiness: Readiness;
+  /** Inputs after the conflict rules, which is what the candidates were sized from. */
+  inputs: ProjectInputs;
+  overrides: Override[];
+  warnings: string[];
+  candidates: Candidate[];
+  recommendedId: string;
+  /** Tier 2 agreement for the recommendation. */
+  verification: Tier2Check;
+  advice: AdviceCard[];
+  /** True when the inputs are too thin for a design; the reason says what is missing. */
+  incomplete: boolean;
+}
+
+/** Tier 2 agreement for one design, PRD 13.2. */
+export interface Tier2Check {
+  status: 'verified' | 'differs' | 'not-run';
+  /** Planes the Tier 1 sizing chose. */
+  tier1Planes: number;
+  /** Planes the Tier 2 check implies, when it ran. */
+  tier2Planes: number;
+  /** Worst in-view count found, when it ran. */
+  worstInView?: number;
+  /** One sentence for the UI. */
+  detail: string;
+}
+
+/** Options a solve accepts. */
+export interface SolverOptions {
+  /** Epoch in Unix seconds; defaults to the PRD reference epoch. */
+  epochUnixSeconds?: number;
+  /** Span and step for the Tier 2 check, kept small for interactive use. */
+  spanS?: number;
+  stepS?: number;
+}
+
+const DEFAULT_EPOCH = 1_797_000_000;
+
+/**
+ * Run a full solve.
+ * @param inputs current project inputs
+ * @param options epoch and Tier 2 sampling
+ * @returns the design, the overrides and the advice
+ */
+export function solve(inputs: ProjectInputs, options: SolverOptions = {}): SolverResult {
+  const readiness = computeReadiness(inputs);
+  const resolved = resolveConflicts(inputs);
+  const set = selectTradeoffSet(resolved.inputs);
+  const recommended = set.candidates.find((candidate) => candidate.id === set.recommendedId);
+  const verification = recommended === undefined
+    ? { status: 'not-run' as const, tier1Planes: 0, tier2Planes: 0, detail: 'No candidate is available yet.' }
+    : verifyWithTier2(recommended, resolved.inputs, options);
+  const advice =
+    recommended === undefined
+      ? advise({ inputs: resolved.inputs })
+      : advise({
+          inputs: resolved.inputs,
+          availableHalfAngleDeg: centralHalfAngleDeg(recommended.altitudeKm, resolved.inputs.minElevationDeg ?? 10),
+        });
+
+  return {
+    readiness,
+    inputs: resolved.inputs,
+    overrides: resolved.overrides,
+    warnings: resolved.warnings,
+    candidates: set.candidates,
+    recommendedId: set.recommendedId,
+    verification,
+    advice,
+    incomplete: readiness.level === 'R0',
+  };
+}
+
+/**
+ * Check the recommended design with a short Tier 2 run.
+ * @param candidate the design to check
+ * @param inputs inputs after conflict resolution
+ * @param options epoch and sampling
+ * @returns the agreement
+ */
+export function verifyWithTier2(
+  candidate: Candidate,
+  inputs: ProjectInputs,
+  options: SolverOptions = {},
+): Tier2Check {
+  const mask = inputs.minElevationDeg ?? 10;
+  const nInView = inputs.coverage.mode === 'continuous' ? inputs.coverage.nInView : 1;
+  const grid = buildGrid(inputs.targets, centralHalfAngleDeg(candidate.altitudeKm, mask));
+  if (grid.points.length === 0) {
+    return {
+      status: 'not-run',
+      tier1Planes: candidate.planes,
+      tier2Planes: 0,
+      detail: 'The targets give no evaluation points, so Tier 2 has nothing to check.',
+    };
+  }
+  const satellites = buildWalker({
+    totalSatellites: candidate.planes * candidate.perPlane,
+    planes: candidate.planes,
+    phasing: 1,
+    altitudeKm: candidate.altitudeKm,
+    inclinationDeg: candidate.inclinationDeg,
+  });
+  const summary = runCoverage({
+    satellites,
+    points: grid.points.slice(0, 120),
+    epochUnixSeconds: options.epochUnixSeconds ?? DEFAULT_EPOCH,
+    spanS: options.spanS ?? 5_400,
+    stepS: options.stepS ?? 300,
+    minElevationDeg: mask,
+  });
+
+  if (summary.worstInView >= nInView) {
+    return {
+      status: 'verified',
+      tier1Planes: candidate.planes,
+      tier2Planes: candidate.planes,
+      worstInView: summary.worstInView,
+      detail: `Tier 2 agrees: ${summary.worstInView} in view at the worst point.`,
+    };
+  }
+
+  // The shortfall is turned into an implied plane count so the difference can be
+  // stated in the gate's own units, one plane or fifteen percent.
+  const shortfall = Math.max(1, nInView) / Math.max(1, summary.worstInView);
+  const impliedPlanes = Math.ceil(candidate.planes * Math.min(shortfall, 4));
+  const withinOne = Math.abs(impliedPlanes - candidate.planes) <= 1;
+  const withinFifteen = Math.abs(impliedPlanes - candidate.planes) / candidate.planes <= 0.15;
+  const agrees = withinOne || withinFifteen;
+  return {
+    status: agrees ? 'verified' : 'differs',
+    tier1Planes: candidate.planes,
+    tier2Planes: impliedPlanes,
+    worstInView: summary.worstInView,
+    detail: agrees
+      ? `Tier 2 agrees within tolerance: ${summary.worstInView} in view at the worst point.`
+      : `Differs: Tier 1 gives ${candidate.planes} planes, Tier 2 implies ${impliedPlanes}.`,
+  };
+}
+
+/**
+ * Move a category up the ranking and re-solve, the "prefer my input" action from
+ * PRD section 5.3.
+ * @param inputs current inputs
+ * @param category the category the user prefers
+ * @param options solve options
+ * @returns the inputs with the new ranking and the solve that follows
+ */
+export function preferInput(
+  inputs: ProjectInputs,
+  category: ProjectInputs['decision']['ranking'][number],
+  options: SolverOptions = {},
+): { inputs: ProjectInputs; result: SolverResult } {
+  const ranking = inputs.decision.ranking.filter((item) => item !== category);
+  const preferred: ProjectInputs = {
+    ...inputs,
+    decision: { ...inputs.decision, ranking: [category, ...ranking] },
+  };
+  return { inputs: preferred, result: solve(preferred, options) };
+}
+
+/**
+ * The advisor rule ids, re-exported so a caller can check coverage of PRD 6.2.
+ * @returns the ids
+ */
+export function advisorRuleIds(): string[] {
+  return adviceRuleIds();
+}

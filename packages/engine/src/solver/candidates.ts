@@ -108,6 +108,11 @@ function requiredHalfAngleDeg(inputs: ProjectInputs): number {
  */
 export function buildCandidates(inputs: ProjectInputs): Candidate[] {
   const candidates: Candidate[] = [];
+  // With no targets there is nothing to size, so offering a design would be a
+  // guess dressed as an answer.
+  if (inputs.targets.length === 0) {
+    return candidates;
+  }
   const required = requiredHalfAngleDeg(inputs);
 
   for (const orbit of ALTITUDES) {

@@ -107,3 +107,5 @@ export {
 export type { Candidate, CandidateMetrics, CandidateWeights, TradeoffSet } from './solver/candidates';
 export { adviceRuleIds, advise } from './solver/advice';
 export type { AdviceCard, AdviceContext, CardKind } from './solver/advice';
+export { advisorRuleIds, preferInput, solve, verifyWithTier2 } from './solver/solve';
+export type { SolverOptions, SolverResult, Tier2Check } from './solver/solve';
