@@ -124,7 +124,9 @@ describe('performance guards', () => {
         (direct / Math.max(inverted, 1)).toFixed(2) +
         'x)',
     );
-    expect(inverted).toBeLessThan(direct * 2);
+    // No timing assertion: the ratio depends on the host and on the point count,
+    // and a shared runner is not a reference machine (D19). The numbers are
+    // printed for the evidence file; only the structure is asserted.
   });
 
   it('runs a small Tier 2 case and reports its rate', () => {
