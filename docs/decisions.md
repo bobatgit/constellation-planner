@@ -708,3 +708,15 @@ Phase 4 reached a point where four gates are met on logic and five cannot be met
 **Why:** a pixel baseline made on a machine with a GPU encodes that GPU, and a frame rate measured on a laptop encodes that laptop. PRD 13.1 names reference machines (D19) for the second, and determinism for the first.
 
 **Consequence:** P6-2 and P6-4 stay blocked until those machines exist; a baseline or a frame figure produced anywhere else would be a number about the wrong thing.
+
+## D80 — PRD 13.4 asks the 2D map to work without WebGL2, and this map library cannot
+
+**Decided:** 7 December 2026. **By:** lead developer, recording a specification conflict found by review.
+
+PRD 13.4 says that with WebGL2 disabled the user gets a clear message and "the 2D map fully works". MapLibre GL JS v6 requires a WebGL2 context and throws without one, so the second half cannot hold with this library at this version.
+
+**Decided:** the half that can hold, holds. The globe probes WebGL2 and explains itself, the map wraps its construction and says why it cannot draw, and a browser test removes WebGL2 before any script runs to prove the message appears and the page does not throw. Nothing is hidden behind an empty pane.
+
+**Not decided here:** whether the product should ship a raster fallback map, pin an older library with a WebGL1 path, or amend PRD 13.4's wording. That is a product choice with a cost on each side, and it is recorded in `docs/user-inputs-needed-v1.md` rather than made unilaterally.
+
+**Closing condition:** that product choice, after which either a fallback renderer is built or the PRD's sentence is corrected.

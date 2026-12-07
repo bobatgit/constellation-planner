@@ -68,3 +68,13 @@ Every item is added the moment it is found, with what was tried first. Item 1 ca
 **What was tried:** re-running the failed run (refused by GitHub), an empty commit, a workflow-registration change, and finally a minimal one-job probe workflow. The probe produced **no run at all**, which decides the question: the repository cannot start any workflow, so the fault is not in `ci.yml`. Also checked workflow permissions, repository visibility, the workflow trigger block, and the platform status page, which reports all systems operational with no incident.
 
 **Unblocks:** every phase-close criterion, because each requires a green run on the pushed commit. Until this is resolved, work continues locally with `pnpm verify`, and each phase's CI line stays open rather than being marked green.
+
+**Resolved, 7 December 2026:** runs resumed on their own. `b793d53` is green with all seven jobs, as are the commits immediately before it, so the gap was platform-side and no repository setting needed changing. The probe workflow was removed.
+
+## P6-5 — PRD 13.4's "2D map fully works without WebGL2" against MapLibre GL JS v6
+
+**Needed:** a product decision on one of three paths: ship a raster or canvas fallback map, pin a map library version that still has a WebGL1 path, or amend PRD 13.4's wording.
+
+**Why:** MapLibre GL JS v6 requires WebGL2 and throws without it. The globe's half of the requirement is met and tested; the map's half cannot be met by this library. Coding cannot settle which cost to take.
+
+**Unblocks:** P6-5's second half, recorded as D80.
