@@ -4,6 +4,7 @@ import { DrawToolbar } from '../draw/DrawToolbar';
 import { useDrawing, type DrawTool } from '../draw/useDrawing';
 /** The map carries its own tile library, so it loads after the shell paints. */
 const MapView = lazy(() => import('../map/MapView').then((module) => ({ default: module.MapView })));
+import { useResultLayers } from '../map/useResultLayers';
 import { applyTargetDiff, useProject, useProjectApi } from '../state/provider';
 
 /**
@@ -31,6 +32,8 @@ export function CentrePane() {
   const api = useProjectApi();
   const getTargets = useCallback(() => api.getState().project.inputs.targets, [api]);
   const drawing = useDrawing(map, targets, apply, removeTarget, getTargets);
+  const inputs = useProject((state) => state.project.inputs);
+  useResultLayers(map, inputs);
 
   return (
     <main className="panel panel--centre" aria-label="Map" data-testid="centre">

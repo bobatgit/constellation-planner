@@ -1,6 +1,7 @@
 import type { ProjectInputs } from '@cp/schema';
 import { centralHalfAngleDeg } from '../orbit/coverage';
-import { buildGrid } from '../orbit/grid';
+import { buildGrid, type GridPoint } from '../orbit/grid';
+import type { PointCoverage } from '../orbit/coverage-run';
 import { buildWalker, runCoverage } from '../orbit/coverage-run';
 import { computeReadiness, type Readiness } from '../readiness';
 import { adviceRuleIds, advise, type AdviceCard } from './advice';
@@ -43,6 +44,8 @@ export interface Tier2Check {
   worstInView?: number;
   /** One sentence for the UI. */
   detail: string;
+  /** The points and per-point statistics the check produced, for the heatmap. */
+  sample?: { points: GridPoint[]; coverage: PointCoverage[] };
 }
 
 /** Options a solve accepts. */
@@ -130,6 +133,8 @@ export function verifyWithTier2(
     minElevationDeg: mask,
   });
 
+  const sample = { points: grid.points.slice(0, 120), coverage: summary.points };
+
   if (summary.worstInView >= nInView) {
     return {
       status: 'verified',
@@ -137,6 +142,7 @@ export function verifyWithTier2(
       tier2Planes: candidate.planes,
       worstInView: summary.worstInView,
       detail: `Tier 2 agrees: ${summary.worstInView} in view at the worst point.`,
+      sample,
     };
   }
 
@@ -155,6 +161,7 @@ export function verifyWithTier2(
     detail: agrees
       ? `Tier 2 agrees within tolerance: ${summary.worstInView} in view at the worst point.`
       : `Differs: Tier 1 gives ${candidate.planes} planes, Tier 2 implies ${impliedPlanes}.`,
+    sample,
   };
 }
 
