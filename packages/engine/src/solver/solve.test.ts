@@ -1,6 +1,7 @@
 import type { ProjectInputs } from '@cp/schema';
 import { describe, expect, it } from 'vitest';
-import { preferInput, solve, verifyWithTier2 } from './solve';
+import { advise } from './advice';
+import { preferInput, previewAdvice, solve, verifyWithTier2 } from './solve';
 
 /**
  * Gates P3-4, P3-6 and P3-7: a solve runs from the inputs alone, the Tier 2 check
@@ -146,5 +147,24 @@ describe('C13 fires on the finished design, not only on locks', () => {
     };
     const result = solve(inputs);
     expect(result.warnings.join(' ')).toContain('10,000');
+  });
+});
+
+describe('D36: an action can be previewed before the click', () => {
+  it('previews the satellite delta for a card with a concrete change', () => {
+    const inputs = { ...design(), orbit: { ...design().orbit, family: 'walkerStar' as const } };
+    const card = advise({ inputs }).find((item) => item.ruleId === 'G09');
+    expect(card).toBeDefined();
+    const preview = previewAdvice(inputs, card!);
+    expect(preview).toBeDefined();
+    expect(preview?.satellitesBefore).toBeGreaterThan(0);
+    expect(preview?.deltaSatellites).toBe(preview!.satellitesAfter - preview!.satellitesBefore);
+  });
+
+  it('returns nothing for a card whose action is only information', () => {
+    const inputs = { ...design(), decision: { ...design().decision, audience: 'business' as const } };
+    const card = advise({ inputs }).find((item) => item.ruleId === 'G08');
+    expect(card).toBeDefined();
+    expect(previewAdvice(inputs, card!)).toBeUndefined();
   });
 });

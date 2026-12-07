@@ -243,3 +243,39 @@ export function preferInput(
 export function advisorRuleIds(): string[] {
   return adviceRuleIds();
 }
+
+/**
+ * Preview a card's action, D36: the delta is computed, never guessed.
+ * @param inputs current inputs
+ * @param card the advice card
+ * @param options solve options
+ * @returns the satellite counts before and after, or undefined when the card has no
+ *   concrete change
+ */
+export function previewAdvice(
+  inputs: ProjectInputs,
+  card: AdviceCard,
+  options: SolverOptions = {},
+): { satellitesBefore: number; satellitesAfter: number; deltaSatellites: number } | undefined {
+  const change = card.change;
+  if (change === undefined) {
+    return undefined;
+  }
+  const changed: ProjectInputs = {
+    ...inputs,
+    orbit: change.input === 'orbit.family' ? { ...inputs.orbit, family: change.to as ProjectInputs['orbit']['family'] } : inputs.orbit,
+    comms:
+      change.input === 'comms.availabilityPct' && inputs.comms !== undefined
+        ? { ...inputs.comms, availabilityPct: Number(change.to) }
+        : change.input === 'comms.throughputBasis' && inputs.comms?.throughput !== undefined
+          ? { ...inputs.comms, throughput: { ...inputs.comms.throughput, basis: change.to as 'terminal' | 'point' | 'total' } }
+          : inputs.comms,
+  };
+  const before = solve(inputs, options);
+  const after = solve(changed, options);
+  const total = (result: SolverResult): number =>
+    result.candidates.find((candidate) => candidate.id === result.recommendedId)?.planes ?? 0;
+  const satellitesBefore = total(before);
+  const satellitesAfter = total(after);
+  return { satellitesBefore, satellitesAfter, deltaSatellites: satellitesAfter - satellitesBefore };
+}

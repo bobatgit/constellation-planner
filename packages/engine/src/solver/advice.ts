@@ -22,6 +22,8 @@ export interface AdviceCard {
   detail: string;
   /** The apply action, when the rule has one. */
   action?: string;
+  /** The input change the action makes, when it is a concrete one. */
+  change?: { input: 'orbit.family' | 'comms.availabilityPct' | 'comms.throughputBasis'; to: string };
   /** Ordering only: larger means a bigger estimated lever. */
   effect: number;
 }
@@ -80,6 +82,7 @@ const RULES: AdvisorRule[] = [
         title: 'High availability in Ka band is expensive',
         detail: 'At 99.9% in Ka band the rain margin dominates; compare 99.5% availability or Ku band.',
         action: 'Compare 99.5% availability',
+        change: { input: 'comms.availabilityPct', to: '99.5' },
         effect: availability - 99.5,
       };
     },
@@ -210,6 +213,7 @@ const RULES: AdvisorRule[] = [
         title: 'Walker Delta may suit this band better',
         detail: `Targets reach ${extent.toFixed(0)}°, where a Walker Delta usually needs fewer satellites than a polar Star.`,
         action: 'Show the Delta alternative',
+        change: { input: 'orbit.family', to: 'walkerDelta' },
         effect: extent / 10,
       };
     },
