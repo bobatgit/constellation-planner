@@ -27,7 +27,7 @@ Last updated after `61c12be`.
 | P4-5 | Pass | Four solve-for round trips at 1e-9 relative: users, per-user rate, bandwidth, satellites |
 | P4-6 | Pass | Shannon ceiling implemented; inputs above it are a flag, and a fixed point that does not settle reports `converged: false` rather than presenting a last iterate |
 | P4-7 | **Blocked** | D78 permits only cited rows to drive a warning, and no cited rows exist yet. Every row is `cited: false` and produces an unverified notice |
-| P4-8 | **Partial** | Rain monotonicity is tested against a stand-in lookup and the capacity relations are monotone by construction; the real P.837 dependence cannot be tested without the table |
+| P4-8 | **Partial, stronger** | Margin does not rise as the elevation mask falls, and capacity does not fall as bandwidth, efficiency, beams or satellites grow: 10,000 generated cases each in `link/properties.test.ts`. Rain monotonicity is tested against a stand-in lookup; the real P.837 dependence still cannot be tested without the table |
 | P4-9 | **Not measurable yet** | A link-only edit cannot be timed before budgets are wired into the solve, and they cannot be wired without an atmospheric loss |
 
 Four pass or are partial on logic alone, five are blocked on data. That split is the honest state of the phase: the engine side of each gate is built and tested to the point where data is the only missing input.
