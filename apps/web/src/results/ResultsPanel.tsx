@@ -1,6 +1,6 @@
 import type { LocalSolveResult } from '@cp/engine';
 import { useEffect, useState } from 'react';
-import { engineClient } from '../engine/client';
+import { createEngineClient } from '../engine/client';
 import { useProject } from '../state/provider';
 import './results.css';
 
@@ -47,6 +47,8 @@ export function summarise(
     overrides: [],
   };
 }
+
+const engineClient = createEngineClient();
 
 /**
  * The results panel.

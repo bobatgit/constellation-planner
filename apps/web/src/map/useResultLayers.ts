@@ -1,7 +1,10 @@
 import type { ProjectInputs } from '@cp/schema';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { useEffect } from 'react';
-import { engineClient as client } from '../engine/client';
+import { createEngineClient } from '../engine/client';
+
+// This consumer's own client: its generation counter decides its own staleness.
+const client = createEngineClient();
 import { coverageCollection, serviceAreaCollection } from './layers';
 
 /**

@@ -1,10 +1,14 @@
 import { LocalEngineClient } from '@cp/engine';
 
 /**
- * The one engine client for the page, D12.
+ * One engine client per consumer, D12.
  *
- * A single instance means one generation counter for the whole app, so a solve
- * started by one panel cannot be rendered by another after it has been
- * superseded.
+ * Each client carries its own generation counter, so a solve started by one panel
+ * cannot make another consumer's result look stale. Sharing one counter across
+ * consumers was tried and cancelled the map's first paint: the panel's solve
+ * invalidated the map's before it rendered.
+ * @returns a fresh client
  */
-export const engineClient = new LocalEngineClient(() => new Date().toISOString());
+export function createEngineClient(): LocalEngineClient {
+  return new LocalEngineClient(() => new Date().toISOString());
+}
