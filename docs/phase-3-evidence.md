@@ -12,6 +12,7 @@ Recorded 6 December 2026. Companion to `docs/phase-3-plan.md`. Rows marked parti
 | W3.1, W3.5, W3.7 | `235c362` | Solve orchestration, Tier 2 check, prefer-my-input |
 | P3-2, P3-5 | `0609096` | Ranking properties proved on real overrides; latency measured |
 | W3.8 | `197da24`, `1d393f6` | Result layers as pure builders, then painted from the solve |
+| D12 boundary | `05bb2f4` | LocalEngineClient behind the Phase 0 interface, PRD 11 mapping, generation-based staleness, injected clock |
 | P3-9 structural | `424aaa5` | Browser test that the layers fill from the solve |
 
 ## Gate results
@@ -47,6 +48,9 @@ Recorded 6 December 2026. Companion to `docs/phase-3-plan.md`. Rows marked parti
 | The trade-off set reports which weights had no metric | Mass and latency weights are not silently treated as zero; the set says which weights it could not act on |
 | Tier 2 returns its sample | The heatmap paints the per-point statistics the check computed, so a cell cannot show a colour no measurement supports |
 | The layer hook reports failures instead of swallowing them | A caught error looked exactly like empty data, which cost a debugging cycle in the browser test |
+| Advice, warnings and the Tier 2 sample live outside the PRD 11 results | They are presentational. Putting them in the document would let a transcript or a saved project drift from the schema that Phase 0 defined, so only the four document fields are returned for persistence |
+| Staleness is a monotonic generation, not async cancellation | A solve costs about a millisecond, so cancellation machinery would add ceremony without removing a risk. A generation stamp lets the caller discard a superseded result and survives the move to a worker |
+| The engine's clock is injected | Purity is a gate: the client's first version read `new Date()` and the purity scan failed it, which is the check working as intended |
 | The engine's `SolverOptions` and `SolverResult` are named apart from the client contract | Phase 0 already exports `SolveOptions` and `SolveResult`, and the collision was a compile error rather than a design choice |
 
 ## Review
