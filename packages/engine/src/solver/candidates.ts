@@ -115,7 +115,32 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
   }
   const required = requiredHalfAngleDeg(inputs);
 
+  // The options come from the inputs first: a specified class filters the table, a
+  // typed altitude or inclination replaces the table value, and a locked layout is
+  // offered exactly as locked.
+  const specified = inputs.orbit;
+  const locks = inputs.locks ?? {};
+  const options = new Map<string, { orbitClass: 'LEO' | 'MEO' | 'GEO'; altitudeKm: number; inclinationDeg: number }>();
   for (const orbit of ALTITUDES) {
+    if (specified.class !== undefined && specified.class !== 'auto' && orbit.orbitClass !== specified.class) {
+      continue;
+    }
+    const altitudeKm = locks.altitudeKm ?? specified.altitudeKm ?? orbit.altitudeKm;
+    const inclinationDeg = locks.inclinationDeg ?? specified.inclinationDeg ?? orbit.inclinationDeg;
+    const orbitClass: 'LEO' | 'MEO' | 'GEO' =
+      altitudeKm <= 2000 ? 'LEO' : altitudeKm < 35_000 ? 'MEO' : 'GEO';
+    options.set(`${orbitClass}-${altitudeKm}-${inclinationDeg}`, { orbitClass, altitudeKm, inclinationDeg });
+  }
+  if (options.size === 0) {
+    const altitudeKm = locks.altitudeKm ?? specified.altitudeKm ?? 550;
+    options.set(`${altitudeKm}`, {
+      orbitClass: altitudeKm <= 2000 ? 'LEO' : altitudeKm < 35_000 ? 'MEO' : 'GEO',
+      altitudeKm,
+      inclinationDeg: locks.inclinationDeg ?? specified.inclinationDeg ?? 53,
+    });
+  }
+
+  for (const orbit of options.values()) {
     const mask = inputs.minElevationDeg ?? 10;
     const available = centralHalfAngleDeg(orbit.altitudeKm, mask);
     if (available <= 0) {
@@ -135,14 +160,19 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
       // is not a candidate rather than an error.
       continue;
     }
-    const total = orbit.orbitClass === 'GEO' ? Math.max(1, Math.ceil(inputs.targets.length / 3)) : sizing.total;
+    const lockedPlanes = locks.planes;
+    const lockedPerPlane = locks.perPlane;
+    const sizedTotal = orbit.orbitClass === 'GEO' ? Math.max(1, Math.ceil(inputs.targets.length / 3)) : sizing.total;
+    const planes = lockedPlanes ?? (orbit.orbitClass === 'GEO' ? sizedTotal : sizing.planes);
+    const perPlane = lockedPerPlane ?? (orbit.orbitClass === 'GEO' ? 1 : sizing.perPlane);
+    const total = lockedPlanes !== undefined && lockedPerPlane !== undefined ? lockedPlanes * lockedPerPlane : sizedTotal;
     candidates.push({
-      id: `${orbit.orbitClass}-${orbit.altitudeKm}`,
+      id: `${orbit.orbitClass}-${orbit.altitudeKm}-${orbit.inclinationDeg}`,
       orbitClass: orbit.orbitClass,
       altitudeKm: orbit.altitudeKm,
       inclinationDeg: orbit.inclinationDeg,
-      planes: orbit.orbitClass === 'GEO' ? total : sizing.planes,
-      perPlane: orbit.orbitClass === 'GEO' ? 1 : sizing.perPlane,
+      planes,
+      perPlane,
       metrics: {
         satellites: total,
         marginDeg: Number((available - required).toFixed(2)),

@@ -121,3 +121,29 @@ describe('P3-3: the engine reaches the PRD set size where geometry allows', () =
     expect(polar.some((candidate) => candidate.inclinationDeg === 53)).toBe(false);
   });
 });
+
+describe('candidates follow the inputs', () => {
+  it('filters to the chosen orbit class', () => {
+    const variant = { ...inputs(47, 10), orbit: { class: 'MEO' as const } };
+    const candidates = buildCandidates(variant);
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(candidates.every((candidate) => candidate.orbitClass === 'MEO')).toBe(true);
+  });
+
+  it('uses a typed altitude instead of the table value', () => {
+    const variant = { ...inputs(47, 10), orbit: { class: 'LEO' as const, altitudeKm: 900 } };
+    const candidates = buildCandidates(variant);
+    expect(candidates.some((candidate) => candidate.altitudeKm === 900)).toBe(true);
+  });
+
+  it('offers a locked layout exactly as locked', () => {
+    const variant = {
+      ...inputs(47, 10),
+      locks: { planes: 12, perPlane: 2, altitudeKm: 550, inclinationDeg: 53 },
+    };
+    const candidates = buildCandidates(variant);
+    const locked = candidates.find((candidate) => candidate.planes === 12 && candidate.perPlane === 2);
+    expect(locked).toBeDefined();
+    expect(locked?.metrics.satellites).toBe(24);
+  });
+});
