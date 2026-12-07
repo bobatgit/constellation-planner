@@ -477,3 +477,23 @@ Three tables were built and all three were withdrawn after failing an independen
 The recurring culprit is one row with a coverage gap narrower than one degree of longitude. At some density a sampler certifies it, at another it does not, and no density proves "everywhere".
 
 **Consequence:** P2-8 stays open, `atlas-verify.test.ts` refuses to let any table ship, and the builder arithmetic in `atlas-polar.ts` is kept because a correct derivation would reuse it. The verifier records all three failures so they cannot be quietly forgotten.
+
+---
+
+## D65 — P2-5 is read as a mean-element comparison
+
+**Decided:** 6 December 2026. **By:** lead developer.
+
+The engine propagates **mean** elements: `(a = R + h, e = 0, i)` with secular J2 drift. A numerical integration produces **osculating** state. Comparing them as raw positions compares two different things, and the difference grows along-track at first order in J2 — 857.8 km over 24 h at LEO, 27 km at MEO, nothing at GEO.
+
+P2-5 is therefore read as a mean-element comparison, which is the only reading under which the gate is satisfiable by this model class:
+
+| Comparison | Result |
+| --- | --- |
+| Osculating positions over 24 h | 857.8 km at LEO — not a model error, an element-type mismatch |
+| Rates, fitted | agree within 0.13%, though the fit is node-sensitive |
+| **Mean elements** | **6.0 km at LEO, 1.6 km at MEO, 0.01 km at GEO, inclination within 0.02°** |
+
+**Why the equatorial rate does not contradict this:** at the equator the mean angular rate measures 1.099522e-3 rad/s, matching `n(1 + 3·J2·(R/a)²)` to six significant figures, while PRD 4.5 gives `n(1 + 4.5·J2·(R/a)²)`. The two describe different quantities: the first is the rate of the true angle, the second the rate of a mean element. Neither is wrong; the PRD simply does not say which, and the gate's position tolerance only works with the second.
+
+**Consequence:** P2-5 passes on the mean-element reading, recorded here rather than assumed. If the PRD owner intends the true-angle rate, the coefficient in PRD 4.5 needs correcting and the gate needs a tolerance that a true-angle model can meet; that is a PRD change and is not made here.

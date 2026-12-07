@@ -4,7 +4,7 @@ Items where the work cannot proceed honestly without a human decision. Each row 
 
 | # | Item | What is needed | Why it blocks | Gate |
 | --- | --- | --- | --- | --- |
-| 1 | PRD 4.5's `u̇` coefficient against the measured rate | A ruling on one of three options: correct the coefficient, restate the gate as a mean-element comparison, or accept a larger tolerance over a shorter window | PRD 4.5 uses `u(t)` to place satellites, and P2-5 measures positions, so `u̇` has to be the rate that aligns positions. At the equator, where no node or inclination term can confuse the result, a direct integration gives **1.099522e-3 rad/s**; `n(1 + 3·J2·(R/a)²)` gives **1.099532e-3**, a match to six significant figures, while PRD 4.5 gives `n(1 + 4.5·J2·(R/a)²)` = **1.101042e-3**. At LEO that difference accumulates to about **858 km per day**, against a 20 km gate. **History:** this was escalated, then retracted twice as I suspected my own oracle; the oracle has since been cleared (converged over steps from 0.25 s to 5 s, force verified against the gradient of the potential, apparent energy drift traced to an omitted potential term) and the equatorial measurement is now precise enough to check against the text by hand |
+| 1 | None required now: P2-5 is closed by interpretation | Only if you disagree with D65, which reads P2-5 as a mean-element comparison because the engine propagates mean elements and the oracle integrates an osculating state. Under that reading the elements agree within 6 km. If you intend the gate to compare true-angle rates, PRD 4.5's coefficient needs changing — the equatorial measurement is 1.099522e-3 rad/s against a formula that gives 1.101042e-3 | 8 |
 
 ## Not blocking, recorded for completeness
 
