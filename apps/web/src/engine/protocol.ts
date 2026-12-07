@@ -11,7 +11,8 @@
 export type WorkerRequest =
   | { id: number; kind: 'solve'; inputs: unknown }
   | { id: number; kind: 'verify'; solved: unknown; inputs: unknown }
-  | { id: number; kind: 'prefer'; inputs: unknown; category: string };
+  | { id: number; kind: 'prefer'; inputs: unknown; category: string }
+  | { id: number; kind: 'positions'; inputs: unknown; offsetS: number };
 
 /** A successful reply. */
 export interface WorkerSuccess {
@@ -57,6 +58,10 @@ export function verifyRequest(id: number, solved: unknown, inputs: unknown): Wor
  * @param value anything a message handler received
  * @returns true when the value is a reply this client understands
  */
+export function positionsRequest(id: number, inputs: unknown, offsetS: number): WorkerRequest {
+  return { id, kind: 'positions', inputs, offsetS };
+}
+
 export function preferRequest(id: number, inputs: unknown, category: string): WorkerRequest {
   return { id, kind: 'prefer', inputs, category };
 }

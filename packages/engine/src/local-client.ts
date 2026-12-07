@@ -14,7 +14,8 @@ import type {
 import type { PointCoverage } from './orbit/coverage-run';
 import type { GridPoint } from './orbit/grid';
 import type { AdviceCard } from './solver/advice';
-import type { Candidate } from './solver/candidates';
+import { selectTradeoffSet, type Candidate } from './solver/candidates';
+import { positionsAt, type SatellitePosition } from './orbit/positions';
 import { preferInput as preferInputEngine, solve as solveEngine, verifyWithTier2 } from './solver/solve';
 import type { Readiness } from './readiness';
 
@@ -138,6 +139,29 @@ export class LocalEngineClient implements EngineClient {
       overrides: engine.overrides,
       ...(engine.verification.sample === undefined ? {} : { sample: engine.verification.sample }),
     };
+  }
+
+  /**
+   * Satellite positions at one instant, for the globe and the map, D47.
+   * @param inputs current inputs
+   * @param offsetS seconds since the reference epoch, which is the scrubber offset
+   * @returns one position per satellite, or none when no design exists
+   */
+  async positionsFor(inputs: ProjectInputs, offsetS: number): Promise<SatellitePosition[]> {
+    await Promise.resolve();
+    const set = selectTradeoffSet(inputs);
+    const recommended = set.candidates.find((candidate) => candidate.id === set.recommendedId);
+    if (recommended === undefined) {
+      return [];
+    }
+    return positionsAt({
+      planes: recommended.planes,
+      perPlane: recommended.perPlane,
+      altitudeKm: recommended.altitudeKm,
+      inclinationDeg: recommended.inclinationDeg,
+      epochUnixSeconds: 1_797_000_000,
+      offsetS,
+    });
   }
 
   /**

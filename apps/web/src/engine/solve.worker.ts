@@ -30,6 +30,11 @@ async function handle(request: WorkerRequest): Promise<void> {
       scope.postMessage({ id: request.id, ok: true, value: solved });
       return;
     }
+    if (request.kind === 'positions') {
+      const positions = await client.positionsFor(request.inputs as ProjectInputs, request.offsetS);
+      scope.postMessage({ id: request.id, ok: true, value: positions });
+      return;
+    }
     if (request.kind === 'verify') {
       const report = await client.verify(request.solved as LocalSolveResult, request.inputs as ProjectInputs);
       scope.postMessage({ id: request.id, ok: true, value: report });

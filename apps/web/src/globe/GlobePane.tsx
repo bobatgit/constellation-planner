@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStore } from 'zustand';
+import { createEngineClient } from '../engine/client';
+import { useProject } from '../state/provider';
+import { clockStore } from '../time/clockStore';
 import { detectWebgl2, type Webgl2Support } from './capabilities';
 import { GlobeLoadError } from './loader';
+import type { GlobeHandle } from './view';
 import './globe.css';
 
 /**
@@ -11,6 +16,9 @@ import './globe.css';
  * The viewer module is imported only when it is actually needed, which is what keeps the
  * initial bundle inside its budget.
  */
+
+/** One client per consumer, D12 and D71: the globe keeps its own generation counter. */
+const engineClient = createEngineClient();
 
 /** State of the pane. */
 type PaneState =
@@ -27,7 +35,9 @@ type PaneState =
 export function GlobePane() {
   const [state, setState] = useState<PaneState>({ kind: 'closed' });
   const containerRef = useRef<HTMLDivElement>(null);
-  const handleRef = useRef<{ destroy: () => void } | undefined>(undefined);
+  const handleRef = useRef<GlobeHandle | undefined>(undefined);
+  const inputs = useProject((state) => state.project.inputs);
+  const offsetS = useStore(clockStore, (state) => state.offsetS);
 
   // The probe runs when the user opens the pane rather than at load, because a browser
   // without WebGL2 must still get a working 2D map and no downloaded globe chunk.
@@ -69,6 +79,26 @@ export function GlobePane() {
       cancelled = true;
     };
   }, [state.kind]);
+
+  // Both views sample the same instant, D47: whenever the clock moves or the design changes,
+  // the globe asks for the positions at that instant rather than animating on its own.
+  useEffect(() => {
+    if (state.kind !== 'open') {
+      return;
+    }
+    let cancelled = false;
+    void engineClient
+      .positionsFor(inputs, offsetS)
+      .then((positions) => {
+        if (!cancelled) {
+          handleRef.current?.setPositions(positions);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [state.kind, inputs, offsetS]);
 
   // A viewer left running after the pane closes keeps a WebGL context and a render loop.
   useEffect(

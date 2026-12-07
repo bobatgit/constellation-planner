@@ -140,3 +140,5 @@ export { simulateStoreForward } from './ground/store-forward';
 export type { ContactWindow, StoreForwardInput, StoreForwardResult } from './ground/store-forward';
 export { dopplerShiftHz, geoLookAngles, oneWayDelayS, rangeRateMs, roundTripDelayS } from './ground/terminal';
 export type { LookAngles } from './ground/terminal';
+export { positionsAt } from './orbit/positions';
+export type { PositionQuery, SatellitePosition } from './orbit/positions';

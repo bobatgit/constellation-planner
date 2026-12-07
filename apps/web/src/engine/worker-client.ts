@@ -1,6 +1,6 @@
-import type { LocalSolveResult, VerificationReport } from '@cp/engine';
+import type { LocalSolveResult, SatellitePosition, VerificationReport } from '@cp/engine';
 import type { ProjectInputs } from '@cp/schema';
-import { isWorkerResponse, preferRequest, solveRequest, verifyRequest, type WorkerRequest } from './protocol';
+import { isWorkerResponse, positionsRequest, preferRequest, solveRequest, verifyRequest, type WorkerRequest } from './protocol';
 
 /**
  * The engine client the page uses, D71.
@@ -26,6 +26,14 @@ export interface AppEngineClient {
    * @returns the verification report
    */
   verify(solved: LocalSolveResult, inputs: ProjectInputs): Promise<VerificationReport>;
+  /**
+   * Satellite positions at one instant, for the globe and the map, D47.
+   * @param inputs current inputs
+   * @param offsetS seconds since the epoch
+   * @returns one position per satellite
+   */
+  positionsFor(inputs: ProjectInputs, offsetS: number): Promise<SatellitePosition[]>;
+
   /**
    * Move a ranking category to the top and solve again, PRD 5.3.
    * @param inputs current inputs
@@ -96,6 +104,10 @@ export class WorkerEngineClient implements AppEngineClient {
     return this.send<{ inputs: ProjectInputs; result: LocalSolveResult }>(
       preferRequest(this.nextId++, inputs, category),
     );
+  }
+
+  positionsFor(inputs: ProjectInputs, offsetS: number): Promise<SatellitePosition[]> {
+    return this.send<SatellitePosition[]>(positionsRequest(this.nextId++, inputs, offsetS));
   }
 
   currentGeneration(): number {
