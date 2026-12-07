@@ -529,3 +529,20 @@ A continuous request for N satellites in view must change the design. It did not
 - The measured path costs a coverage run per ladder trial. It runs at the D32 coarse settings (epoch `1_797_000_000`, 5,400 s, 60 s step) over the target points, and Tier 2 judges the survivor at full settings.
 - Where the PRD prescribes the atlas for N-fold Delta sizing, this search is a substitute. The disagreement is recorded here and rides on P2-8: when the atlas ships, the Delta path switches to it.
 - A test now asserts both halves: the recommended size changes between 1-in-view and 3-in-view, and the three-in-view design really reports `worstInView >= 3` at 30 s steps.
+
+## D68 — Candidate enumeration follows the plan's ladders, thinned by a measured spread
+
+**Decided:** 7 December 2026. **By:** lead developer, from plan W3.4 and PRD 5.5.
+
+Enumeration was a hand-written six-row table. A typed altitude replaced every row's value, so a typed 700 km produced five candidates at 700 km, and MEO and GEO could not reach the gate's three designs. W3.4 specifies the ladders exactly, so no open decision was involved and no oracle was consulted.
+
+**Decided:**
+- LEO 300 to 2,000 km in 25 km steps, MEO 5,000 to 25,000 km in 500 km steps, GEO at 35,786 km.
+- Inclinations per altitude: the targets' latitude extent, the 86 degree polar band, 90 degrees, and the sun-synchronous value, which is computed from `dOmega/dt = -1.5 n J2 (R/a)^2 cos i` with the engine's own constants rather than copied from a table.
+- A typed altitude or inclination still replaces the ladders, and the atlas set stays absent until P2-8 ships a table.
+- **A spread, not the first N.** The full ladder is 400 geometries and the frontier plus its scoring grow with it. Sizing measures at 13.66 us per geometry, inside the plan's 20 us budget, but the 1,000-scenario gate test cannot afford 400-candidate frontiers inside its budget. A solve keeps 40 geometries by even spread, or 8 when a measured in-view request runs a coverage trial per candidate.
+- Scoring precomputes the frontier's normalisation once. Rebuilding it inside the sort comparator cost 0.5 ms per candidate.
+
+**Consequences:**
+- LEO and MEO now offer 3 to 5 designs; GEO offers one, because a GEO has a single geometry and nothing to trade off. The test says that plainly instead of asserting a range the class cannot reach.
+- The full ladder and the full-price enumeration wait for the worker (P2-10, P3-6).

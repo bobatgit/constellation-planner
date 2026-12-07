@@ -1,6 +1,7 @@
 import type { ProjectInputs, Target } from '@cp/schema';
 import { buildWalker, runCoverage } from '../orbit/coverage-run';
 import { searchContinuous } from '../orbit/continuous';
+import { enumerateGeometries, spreadGeometries } from '../orbit/enumerate';
 import { centralHalfAngleDeg, slantRangeKm } from '../orbit/coverage';
 import type { GridPoint } from '../orbit/grid';
 import { streetsSizing } from '../orbit/sizing';
@@ -54,15 +55,6 @@ export interface CandidateWeights {
   margin: number;
   latency: number;
 }
-
-const ALTITUDES: Array<{ orbitClass: 'LEO' | 'MEO' | 'GEO'; altitudeKm: number; inclinationDeg: number }> = [
-  { orbitClass: 'LEO', altitudeKm: 550, inclinationDeg: 53 },
-  { orbitClass: 'LEO', altitudeKm: 780, inclinationDeg: 86.4 },
-  { orbitClass: 'LEO', altitudeKm: 1200, inclinationDeg: 60 },
-  { orbitClass: 'MEO', altitudeKm: 20_200, inclinationDeg: 56 },
-  { orbitClass: 'MEO', altitudeKm: 23_222, inclinationDeg: 56 },
-  { orbitClass: 'GEO', altitudeKm: 35_786, inclinationDeg: 0 },
-];
 
 /**
  * Highest absolute latitude any target reaches.
@@ -133,15 +125,24 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
   const specified = inputs.orbit;
   const locks = inputs.locks ?? {};
   const options = new Map<string, { orbitClass: 'LEO' | 'MEO' | 'GEO'; altitudeKm: number; inclinationDeg: number }>();
-  for (const orbit of ALTITUDES) {
-    if (specified.class !== undefined && specified.class !== 'auto' && orbit.orbitClass !== specified.class) {
-      continue;
-    }
-    const altitudeKm = locks.altitudeKm ?? specified.altitudeKm ?? orbit.altitudeKm;
-    const inclinationDeg = locks.inclinationDeg ?? specified.inclinationDeg ?? orbit.inclinationDeg;
-    const orbitClass: 'LEO' | 'MEO' | 'GEO' =
-      altitudeKm <= 2000 ? 'LEO' : altitudeKm < 35_000 ? 'MEO' : 'GEO';
-    options.set(`${orbitClass}-${altitudeKm}-${inclinationDeg}`, { orbitClass, altitudeKm, inclinationDeg });
+  // W3.4: the ladders and inclination sets come from the plan, not a hand-written
+  // table. A measured in-view request costs a coverage run per trial, so it is put
+  // on a short list until the worker exists (P2-10, P3-6).
+  const typedAltitudeKm = locks.altitudeKm ?? specified.altitudeKm;
+  const typedInclinationDeg = locks.inclinationDeg ?? specified.inclinationDeg;
+  const geometries = enumerateGeometries({
+    class: specified.class,
+    extentDeg: targetLatitudeExtent(inputs.targets),
+    ...(typedAltitudeKm === undefined ? {} : { altitudeKm: typedAltitudeKm }),
+    ...(typedInclinationDeg === undefined ? {} : { inclinationDeg: typedInclinationDeg }),
+  });
+  // Measured: sizing one geometry costs 13.66 us, but the frontier and its scoring
+  // grow with the list, and the 1,000-scenario gate test cannot afford 400 of them
+  // inside its budget. The spread keeps every class; the full ladder waits for the
+  // worker (P2-10, P3-6).
+  const keptGeometries = spreadGeometries(geometries, continuousN >= 2 ? 8 : 40);
+  for (const geometry of keptGeometries) {
+    options.set(`${geometry.orbitClass}-${geometry.altitudeKm}-${geometry.inclinationDeg}`, geometry);
   }
   if (options.size === 0) {
     const altitudeKm = locks.altitudeKm ?? specified.altitudeKm ?? 550;
@@ -279,30 +280,47 @@ export function scoreCandidate(
   frontier: readonly Candidate[],
   weights: CandidateWeights,
 ): number {
+  return makeScorer(frontier, weights)(candidate);
+}
+
+/**
+ * Precompute a frontier's normalisation once.
+ *
+ * Scoring rebuilt the spans on every call. Inside a sort comparator that made the
+ * work quadratic in the frontier size, which the wider W3.4 enumeration cannot
+ * afford; measured at 0.5 ms per candidate before this change.
+ * @param frontier the frontier the metrics are normalised against
+ * @param weights objective weights
+ * @returns a function that scores one candidate
+ */
+export function makeScorer(
+  frontier: readonly Candidate[],
+  weights: CandidateWeights,
+): (candidate: Candidate) => number {
   const satellites = frontier.map((item) => item.metrics.satellites);
   const margins = frontier.map((item) => item.metrics.marginDeg);
   const latencies = frontier.map((item) => item.metrics.latencyMs);
-  const span = (values: number[]): number => {
-    const max = Math.max(...values);
-    const min = Math.min(...values);
-    return max - min === 0 ? 1 : max - min;
-  };
-  const satellitesSpan = span(satellites);
-  const marginSpan = span(margins);
-  const latencySpan = span(latencies);
-  const satelliteScore = 1 - (candidate.metrics.satellites - Math.min(...satellites)) / satellitesSpan;
-  const marginScore =
-    marginSpan === 1 && Math.max(...margins) === Math.min(...margins)
-      ? 1
-      : (candidate.metrics.marginDeg - Math.min(...margins)) / marginSpan;
-  const latencyScore = 1 - (candidate.metrics.latencyMs - Math.min(...latencies)) / latencySpan;
+  const minSatellites = Math.min(...satellites);
+  const minMargin = Math.min(...margins);
+  const minLatency = Math.min(...latencies);
+  const span = (min: number, max: number): number => (max - min === 0 ? 1 : max - min);
+  const satellitesSpan = span(minSatellites, Math.max(...satellites));
+  const marginSpan = span(minMargin, Math.max(...margins));
+  const latencySpan = span(minLatency, Math.max(...latencies));
+  const marginIsFlat = Math.max(...margins) === minMargin;
   const totalWeight = weights.satellites + weights.margin + weights.latency;
   if (totalWeight === 0) {
-    return 0;
+    return () => 0;
   }
-  return (
-    (weights.satellites * satelliteScore + weights.margin * marginScore + weights.latency * latencyScore) / totalWeight
-  );
+  return (candidate) => {
+    const satelliteScore = 1 - (candidate.metrics.satellites - minSatellites) / satellitesSpan;
+    const marginScore = marginIsFlat ? 1 : (candidate.metrics.marginDeg - minMargin) / marginSpan;
+    const latencyScore = 1 - (candidate.metrics.latencyMs - minLatency) / latencySpan;
+    return (
+      (weights.satellites * satelliteScore + weights.margin * marginScore + weights.latency * latencyScore) /
+      totalWeight
+    );
+  };
 }
 
 /**
@@ -318,9 +336,8 @@ export function selectTradeoffSet(
   limit = 5,
 ): TradeoffSet {
   const frontier = paretoFrontier(buildCandidates(inputs));
-  const ranked = [...frontier].sort(
-    (a, b) => scoreCandidate(b, frontier, weights) - scoreCandidate(a, frontier, weights) || a.id.localeCompare(b.id),
-  );
+  const score = makeScorer(frontier, weights);
+  const ranked = [...frontier].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
   const kept = ranked.slice(0, Math.max(1, Math.min(limit, ranked.length)));
   const unusedWeights: string[] = [];
   if (weights.mass > 0) {

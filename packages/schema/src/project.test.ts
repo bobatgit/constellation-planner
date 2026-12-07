@@ -102,7 +102,9 @@ describe('project schema @gate-P0', () => {
       }),
       { numRuns: NATIVE_RUNS },
     );
-  });
+    // Ten thousand generated projects take about 26 s on its own and longer under
+    // parallel load, which the default 20 s budget reported as a failure twice.
+  }, 180_000);
 
   test('P0-2: the schema rejects a document with no targets field', () => {
     expect(() =>

@@ -51,7 +51,7 @@ describe('P3-3: Pareto properties over 1,000 scenarios', () => {
     );
   });
 
-  it('returns between one and five candidates, recommended first', () => {
+  it('keeps at most five candidates and puts the recommendation first', () => {
     fc.assert(
       fc.property(
         fc.double({ min: -80, max: 80, noNaN: true }),
@@ -184,5 +184,31 @@ describe('coverage type reaches sizing', () => {
       minElevationDeg: 10,
     });
     expect(summary.worstInView).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('P3-3: 3 to 5 designs where the geometry allows', () => {
+  const forClass = (orbitClass: 'LEO' | 'MEO' | 'GEO'): ProjectInputs => ({
+    ...inputs(47, 10),
+    orbit: { class: orbitClass },
+  });
+
+  it('offers 3 to 5 designs for LEO', () => {
+    const set = selectTradeoffSet(forClass('LEO'));
+    expect(set.candidates.length).toBeGreaterThanOrEqual(3);
+    expect(set.candidates.length).toBeLessThanOrEqual(5);
+  });
+
+  it('offers 3 to 5 designs for MEO', () => {
+    const set = selectTradeoffSet(forClass('MEO'));
+    expect(set.candidates.length).toBeGreaterThanOrEqual(3);
+    expect(set.candidates.length).toBeLessThanOrEqual(5);
+  });
+
+  it('offers the one GEO design there is, because a GEO has a single geometry', () => {
+    // One altitude, one inclination and no split choice leaves nothing to trade
+    // off; the gate's 3 to 5 cannot apply to a class with one geometry.
+    const set = selectTradeoffSet(forClass('GEO'));
+    expect(set.candidates.length).toBe(1);
   });
 });

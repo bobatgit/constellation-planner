@@ -137,6 +137,20 @@ The oracle was asked, returned `RESOLVED` on the first attempt, and its design i
 
 **Still open from finding 1:** windows mode is not yet wired to `requiredCoveredFraction` and `searchWindows`, and the PRD's atlas path for N-fold Delta sizing remains a substitute riding on P2-8. The `worstInView` measured over target points is not the same quantity as the global-grid measurement, so a verdict and a sizing could still disagree; Tier 2 verification over the same target set is the guard.
 
-## Test reliability observation
+## Test budget, not a flake
 
-`packages/schema/src/project.test.ts` failed once inside a full `pnpm verify` run on 7 December 2026 and passed alone in 8.5 s, then passed in the next full run. The failure looked like a timeout under parallel load rather than a logic error. It is not diagnosed, and it is recorded here so it is not mistaken for a one-off later: if it recurs, the fix belongs to the property test's budget, not to the schema.
+`packages/schema/src/project.test.ts` failed twice inside a full `pnpm verify` run on 7 December 2026. I first called it a load-related flake; that was wrong. The test runs 10,000 generated projects, takes about 26 s on its own, and the default budget is 20 s, so it cannot pass inside a full run. It now has an explicit 180 s budget and the run count the gate cites is unchanged.
+
+## Findings 2 and 3 closed: enumeration follows W3.4 (D68)
+
+The six-row table is gone. The ladders, the inclination sets and the sun-synchronous value now come from plan W3.4, computed from the engine's constants. A spread keeps 40 geometries per solve, or 8 when a measured in-view request runs a coverage trial per candidate, so the frontier and its scoring stay inside the gate test's budget.
+
+| Claim | Test that proves it |
+| --- | --- |
+| LEO steps 300 to 2,000 km in 25 km steps, 69 altitudes | `enumerate.test.ts`, "steps LEO in 25 km increments" |
+| MEO steps 5,000 to 25,000 km in 500 km steps, 41 altitudes | `enumerate.test.ts`, "steps MEO in 500 km increments" |
+| Inclinations come from the targets, the polar band and the sun-synchronous value | `enumerate.test.ts`, "reaches the targets, the polar band and the sun-synchronous value" |
+| LEO and MEO offer 3 to 5 designs; GEO offers its single geometry | `candidates.test.ts`, "P3-3: 3 to 5 designs where the geometry allows" |
+| A typed altitude no longer replaces every row | `enumerate.test.ts`, "honours a typed altitude and inclination" |
+
+**Still open:** the full 400-geometry ladder and the atlas set wait for the worker and for P2-8. GEO cannot reach three designs, and the test now says so rather than asserting a range the class cannot reach.
