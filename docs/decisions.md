@@ -657,3 +657,22 @@ The band plan's source is the ITU Radio Regulations, which is not in the reposit
 **The rule that keeps it honest:** an uncited row may not drive a regulatory claim. `regulatoryWarnings` emits an unverified notice for such a row and returns, so nothing cites Article 21 or 22 on the strength of a remembered number.
 
 **Consequence:** P4-7 stays open until cited rows exist. Its closing condition is a table whose rows carry checked citations, built by a person with access to the regulations; the engine side is finished and tested.
+
+## D79 — How a phase closes when its gates are blocked on data
+
+**Decided:** 7 December 2026. **By:** oracle verdict `RESOLVED`, adopted as the project rule.
+
+Phase 4 reached a point where four gates are met on logic and five cannot be met because the data is not in this repository: the ITU-R tables, the P.618 path model, the ETSI MODCOD table, the twelve verified budgets with their presets, and cited band rows. The same wall stands in front of Phase 5, whose SMAD parametrics, density table and debris snapshot are equally absent. This is the operating mode for the remaining phases, so the criterion is stated once rather than re-argued per phase.
+
+**The criterion.** A phase closes when every gate is either met, or recorded as blocked where all three hold: the reason is data absent from the repository, the closing condition names the exact artefact, and the engine side is built and tested to the point where data is the only missing input.
+
+**Honest interims, in decreasing value.**
+1. The ITU validation examples, encoded as fixtures with their citations, which build the P4-1 comparison harness without claiming full-map coverage.
+2. A visible `atmosphere unavailable` status that suppresses feasibility claims, mirroring D38's non-convergence rule. The module already returns `table-missing`; this is a display state, not a new number.
+3. Anything else is prohibited: a clear-sky default, or a path model written from memory, is the invented-number failure by another name.
+
+**At a V1 release candidate with gates still blocked:** ship with the degraded state visible, suppress feasibility claims for any budget verified without atmosphere, and list the flagged gates as manual gates for the user. Do not hide the absence by disabling a panel, and do not block the release, which the goal's deferral allowance already covers.
+
+**The invariant that outranks all of it:** no design may be presented as feasible on the strength of data that was not there.
+
+**Ranked data effort**, so a person's time goes where it unblocks most: (1) the MODCOD table, which unblocks P4-4 and the MODCOD line of every budget; (2) the terminal and gateway presets, which unblock most of P4-3 and P4-9's cache targets; (3) the ITU-R bundle with a checked P.618, which unblocks P4-1, P4-2 and completes P4-3, P4-8 and P4-9; (4) cited band rows, P4-7 only, but the only item needing sustained human judgement rather than transcription.

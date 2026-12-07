@@ -55,3 +55,25 @@ Each is also listed in `docs/user-inputs-needed-v1.md` with what it unblocks.
 - **The P.618 reduction model.** Writing it from memory is the failure this project has already paid for twice. `lookupRain` returns `table-missing` instead of a clear-sky zero, so no design can claim no rain loss because a table failed to load.
 - **Any atmospheric default.** `computeLinkBudget` requires the atmospheric loss as an input rather than defaulting it to zero.
 - **Aperture efficiency defaults.** `parabolicGainDbi` requires an efficiency, because the number belongs to the antenna preset that cites it.
+
+## Phase 4 close, under D79
+
+Phase 4 closes with four gates met and five recorded as blocked on data, which is the criterion D79 sets: the reason is absent data, the closing condition names the artefact, and the engine side is built and tested so data is the only missing input.
+
+| Gate | Status | The missing artefact |
+| --- | --- | --- |
+| P4-1 | Blocked | Full-resolution ITU-R maps and the oracle harness |
+| P4-2 | Blocked | The 0.5° bundle, and a checked P.618 for rain paths |
+| P4-3 | Blocked | Twelve verified budgets, terminal and gateway presets |
+| P4-4 | Partial | The ETSI MODCOD table; the ordering is finished |
+| P4-5 | Met | Four solve-for round trips at 1e-9 relative |
+| P4-6 | Met | Shannon ceiling and non-convergence status |
+| P4-7 | Blocked | Cited band rows, which need a person |
+| P4-8 | Partial, stronger | Margin and capacity monotonicity over 10,000 cases each; the P.837 dependence needs the table |
+| P4-9 | Not measurable | A link-only edit cannot be timed before budgets carry an atmospheric loss |
+
+**Caution the oracle asked for:** the monotonicity test uses a stand-in rain lookup whose shape is the test's, not P.837's. It is never cited as meeting P4-8, and the evidence keeps calling it a stand-in.
+
+**Ranked data effort**, from D79: MODCOD table first, presets second, the ITU-R bundle with P.618 third, cited band rows fourth.
+
+**At V1, if these are still blocked:** the link panel shows an `atmosphere unavailable` state and suppresses feasibility claims, the gates appear as manual gates, and no design is presented as feasible on data that was not there.
