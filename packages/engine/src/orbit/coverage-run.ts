@@ -288,17 +288,17 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
         const gy = groundPoint[1];
         const gz = groundPoint[2];
         const gRadius = groundRadius[pointIndex] as number;
+        const reachThreshold = cosReach * radius * gRadius;
         for (let index = 0; index < positions.length; index += 1) {
           const ecef = positions[index] as [number, number, number];
-          const cosine = (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz) / (radius * gRadius);
-          if (cosine < cosReach) {
+          if (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz < reachThreshold) {
             continue;
           }
           const dx = ecef[0] - gx;
           const dy = ecef[1] - gy;
           const dz = ecef[2] - gz;
           const range = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if ((dx * gx + dy * gy + dz * gz) / (range * gRadius) >= sinMask) {
+          if (dx * gx + dy * gy + dz * gz >= sinMask * range * gRadius) {
             inView += 1;
           }
         }
@@ -307,12 +307,12 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
         const gy = groundPoint[1];
         const gz = groundPoint[2];
         const gRadius = groundRadius[pointIndex] as number;
+        const reachThreshold = cosReach * radius * gRadius;
         const candidates = cellIndex;
         const count = collectCandidates(candidates, groundPoint, reachDeg);
         for (let cursor = 0; cursor < count; cursor += 1) {
           const ecef = positions[candidates.buffer[cursor] as number] as [number, number, number];
-          const cosine = (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz) / (radius * gRadius);
-          if (cosine < cosReach) {
+          if (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz < reachThreshold) {
             continue;
           }
           const dx = ecef[0] - gx;
@@ -333,10 +333,10 @@ export function runCoverage(run: CoverageRun): CoverageRunSummary {
         const gy = groundPoint[1];
         const gz = groundPoint[2];
         const gRadius = groundRadius[pointIndex] as number;
+        const reachThreshold = cosReach * radius * gRadius;
         for (let cursor = from; cursor < to; cursor += 1) {
           const ecef = positions[order[cursor] as number] as [number, number, number];
-          const cosine = (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz) / (radius * gRadius);
-          if (cosine < cosReach) {
+          if (ecef[0] * gx + ecef[1] * gy + ecef[2] * gz < reachThreshold) {
             continue;
           }
           const dx = ecef[0] - gx;
