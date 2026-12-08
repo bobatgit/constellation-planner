@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 /** @type {Record<string, string[]>} */
 const TASKS = {
   lint: ['lint:eslint', 'lint:zones', 'lint:purity'],
-  release: ['check:gates', 'check:release'],
+  release: ['check:gates', 'check:release', 'check:licences'],
   verify: ['lint', 'typecheck', 'test', 'build', 'bundle', 'release'],
   gate: ['verify', 'e2e'],
 };

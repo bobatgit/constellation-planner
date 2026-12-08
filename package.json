@@ -23,7 +23,8 @@
     "verify": "node tools/scripts/run.mjs verify",
     "clean": "node tools/scripts/run.mjs clean",
     "check:release": "node tools/scripts/check-release.mjs",
-    "check:gates": "node tools/scripts/check-gates.mjs"
+    "check:gates": "node tools/scripts/check-gates.mjs",
+    "check:licences": "node tools/scripts/check-licences.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
