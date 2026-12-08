@@ -23,7 +23,7 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 | --- | --- | --- |
 | P9-1 | **Met** | `check-gates.mjs` reads the gate ids from the plans and requires every phase from 0 to 8 to carry a tagged test; it runs inside `pnpm verify`. It found three phases with no tag at all, which are now tagged |
 | P9-2 | **Blocked** | The PRD 13.1 budgets are measured on both D19 reference machines with scripted traces. Neither the machines nor the trace scripts exist here; the only figures recorded are the Phase 3 browser measurements, 194 ms median and 344 ms p95 for one edit |
-| P9-3 | **Partial** | One key journey passes end to end, and the nightly matrix runs it in four browsers. PRD 1 names three journeys; the second and third are not written as tests |
+| P9-3 | **Partial, second and third journeys blocked** | One journey passes end to end and the nightly matrix runs it in four browsers. The other two are the assistant's plain-language patch and its challenge path, and both need a live provider: they cannot be written as meaningful tests without one, so they are the same person-blocker as P7-3 and P7-6 rather than an unwritten test |
 | P9-4 | **Met, with a source of reports but none yet** | The log has its severity levels and triage rule, and the in-app feedback button now opens a pre-filled issue carrying the version and the browser, so reports have a route. There are none yet because the candidate has not been distributed, which the log says rather than dressing as a clean record |
 | P9-5 | **Met for audit and licences, pen test flagged** | `pnpm audit --audit-level high` runs in the CI unit job and reports no known vulnerabilities; `check-licences.mjs` allows the permissive licences and MPL-2.0 with a reason each, and fails on anything unknown; `docs/security-review.md` records the surface it examined. The relay penetration test the plan names needs a deployed instance and a scanner, and is recorded in `docs/user-inputs-needed-v1.md` |
 | P9-6 | **Automated half met** | axe reports no serious or critical finding on the shell or on the results panel with its explain view open, and the first Tab reaches a real control. A screen reader pass and contrast by eye need a person |
@@ -36,7 +36,7 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 | Gate | Closing condition |
 | --- | --- |
 | P9-2 | The two D19 reference machines, plus trace scripts for first load, a Tier 1 solve, an edit, Tier 2, 2D frames and globe frames, reporting p50/p95/p99 |
-| P9-3 | The second and third journeys from PRD 1 as tests, so the nightly matrix covers three rather than one |
+| P9-3 | A provider and key, then the assistant's patch and challenge journeys as tests, so the nightly matrix covers three rather than one |
 | P9-6 | A screen reader pass over the panels and a contrast check of the overlaid UI and attribution text |
 | P9-7 | A load tool and a deployed relay, then fifty sessions for ten minutes with place search, map and relay-overhead percentiles |
 | P9-9 | A clean clone rebuild of the map extract and the place index, recorded with its timings |
