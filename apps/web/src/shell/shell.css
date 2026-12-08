@@ -70,6 +70,8 @@ body {
   height: 100%;
   gap: var(--gap);
   padding: var(--gap);
+  /* A shell pinned to the viewport cannot scroll. Zooming to 200 % or a short window made the overflow unreachable. */
+  overflow: auto;
 }
 
 /* Top bar */
@@ -176,6 +178,7 @@ select:disabled {
 }
 
 .panel--centre {
+  position: relative;
   grid-area: centre;
   display: flex;
   flex-direction: column;
@@ -306,13 +309,22 @@ select:disabled {
 @media (max-width: 1279px) {
   .app-shell {
     grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
     grid-template-areas:
       'topbar'
-      'centre';
+      'centre'
+      'left'
+      'right';
   }
 
-  .panel--left,
-  .panel--right {
-    display: none;
+  /* The map keeps a usable height, and the panels follow it in reading order rather than disappearing. Hiding them,
+     as this rule used to, made a zoomed window show a map and no way to change anything. */
+  .panel--centre {
+    min-height: 60vh;
+  }
+
+  /* The panels grow with their content; the shell is what scrolls, so there is one scrollbar and not four. */
+  .panel {
+    overflow: visible;
   }
 }
