@@ -308,23 +308,27 @@ select:disabled {
 
 @media (max-width: 1279px) {
   .app-shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     grid-template-areas:
       'topbar'
       'centre'
-      'left'
-      'right';
+      'right'
+      'left';
   }
 
-  /* The map keeps a usable height, and the panels follow it in reading order rather than disappearing. Hiding them,
-     as this rule used to, made a zoomed window show a map and no way to change anything. */
+  /* Results sit above the inputs: the map is what the reader is looking at, and the answer belongs next to it. */
   .panel--centre {
     min-height: 60vh;
   }
 
-  /* The panels grow with their content; the shell is what scrolls, so there is one scrollbar and not four. */
+  /*
+   * The panels grow to their content and the shell scrolls, so there is one scrollbar and not four. `min-height: auto`
+   * matters: with the base rule's `min-height: 0` the row collapsed to a sliver and the panel's contents drew straight
+   * through the panel below it.
+   */
   .panel {
+    min-height: auto;
     overflow: visible;
   }
 }

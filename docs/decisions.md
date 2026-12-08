@@ -806,3 +806,13 @@ PRD 13.4 says that with WebGL2 disabled the user gets a clear message and "the 2
 **Consequence:** `apps/web/public/maps/world-z5.pmtiles` is committed, 54.1 MB, SHA-256 `f24f72e50839dbbc6b2f13464d1f8d332974a1dafda92bba2bd13a22004a9de1`, and `pnpm maps:world <zoom>` rebuilds it. The style no longer carries a zoom constant: `MapView` reads the archive header, so dropping in a deeper cut needs no code change and cannot leave a constant that disagrees with the data. The map opens on the world rather than on Zurich. The Zurich extract is deleted.
 
 **Cost accepted:** 54 MB in the repository for a file that changes rarely. A deeper cut is a rebuild, not a code change, which is what keeps this reversible.
+
+## D82 — Below 1,280 px the layout stacks with results above inputs, and editing stays enabled
+
+**Decided:** 8 December 2026, after the stacked layout drew the input panel's text through the results panel.
+
+**Why:** PRD 9.4 says tablets get a read-only layout, and the first implementation read that as "hide the input and result panels below 1,280 px". That left a zoomed window showing a map and no way to change anything, so the panels now stack instead. The order is map, results, inputs: the reader is looking at the map, the answer belongs beside it, and the controls come after. The map keeps 60 % of the window, because drawing a target needs room.
+
+**Deviation:** editing stays enabled at every width, so this is more capable than the PRD's read-only tablet layout rather than equal to it. Making it read-only would need a disabled state on every field and on the store, and the browser cannot tell a tablet from a desktop window at 200 % zoom, which is the case that produced the report. Capability was preferred over a literal reading of the sentence.
+
+**Consequence:** the e2e layout test asserts the stacked order, that each panel contains its own content, and that the two panels do not intersect — the three symptoms of the collapse that made the interface unreadable.

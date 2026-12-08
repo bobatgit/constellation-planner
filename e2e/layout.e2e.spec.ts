@@ -26,6 +26,26 @@ test.describe('layout at a small viewport @gate-P9', () => {
     // The panels used to be display:none below 1280 px, so they were neither visible nor scrollable.
     await expect(page.getByTestId('left-panel')).toBeVisible();
     await expect(page.getByTestId('right-panel')).toBeVisible();
+
+    // Results belong next to the map, so they come before the inputs when stacked.
+    const results = await page.getByTestId('right-panel').boundingBox();
+    const inputs = await page.getByTestId('left-panel').boundingBox();
+    expect(results!.y).toBeLessThan(inputs!.y);
+
+    // The collapse reported by hand: the inputs panel was 81 px tall while holding 2097 px of fields, so its text drew
+    // over the panel below it. A panel must now contain its own content and the two must not intersect.
+    const geometry = await page.evaluate(() => {
+      const left = document.querySelector('[data-testid="left-panel"]') as HTMLElement;
+      const right = document.querySelector('[data-testid="right-panel"]') as HTMLElement;
+      const l = left.getBoundingClientRect();
+      const r = right.getBoundingClientRect();
+      return {
+        contained: left.scrollHeight - left.clientHeight,
+        overlap: Math.max(0, Math.min(l.bottom, r.bottom) - Math.max(l.top, r.top)),
+      };
+    });
+    expect(geometry.contained).toBeLessThanOrEqual(2);
+    expect(geometry.overlap).toBe(0);
     const scrollable = await page.evaluate(() => {
       const shell = document.querySelector('.app-shell');
       if (!shell) return { found: false, overflows: false, scrolls: false };
