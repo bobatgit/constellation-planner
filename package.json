@@ -24,7 +24,8 @@
     "clean": "node tools/scripts/run.mjs clean",
     "check:release": "node tools/scripts/check-release.mjs",
     "check:gates": "node tools/scripts/check-gates.mjs",
-    "check:licences": "node tools/scripts/check-licences.mjs"
+    "check:licences": "node tools/scripts/check-licences.mjs",
+    "maps:world": "node tools/scripts/fetch-world-map.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

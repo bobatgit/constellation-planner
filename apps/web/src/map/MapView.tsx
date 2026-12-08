@@ -1,12 +1,35 @@
 import { AttributionControl, Map, NavigationControl, addProtocol, setWorkerUrl } from 'maplibre-gl';
-import { Protocol } from 'pmtiles';
+import { PMTiles, Protocol } from 'pmtiles';
 import { useEffect, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ATTRIBUTION, VIEW_MAX_ZOOM, assertMapAsset, resolveMapUrl } from './config';
+import {
+  ATTRIBUTION,
+  FALLBACK_SOURCE_MAX_ZOOM,
+  MAP_CENTRE,
+  MAP_ZOOM,
+  VIEW_MAX_ZOOM,
+  assertMapAsset,
+  resolveMapUrl,
+} from './config';
 import { buildMapStyle } from './style';
 import './map.css';
 
 let protocolRegistered = false;
+
+/**
+ * The archive states its own deepest zoom. Reading it here keeps the style honest when the file is replaced by a fuller
+ * cut, which is the plan for the zoom 0-12 build, and avoids a constant that silently stops matching the data.
+ * @param url absolute PMTiles URL
+ * @returns the archive's maximum zoom, or the fallback when the header cannot be read
+ */
+async function readSourceMaxZoom(url: string): Promise<number> {
+  try {
+    const header = await new PMTiles(url).getHeader();
+    return header.maxZoom;
+  } catch {
+    return FALLBACK_SOURCE_MAX_ZOOM;
+  }
+}
 
 /** MapLibre needs the pmtiles protocol registered once per page. */
 function registerProtocol(): void {
@@ -60,6 +83,10 @@ export function MapView({ onReady }: MapViewProps = {}) {
       if (cancelled) {
         return;
       }
+      const sourceMaxZoom = await readSourceMaxZoom(url);
+      if (cancelled) {
+        return;
+      }
       registerProtocol();
       // Vite cannot resolve the worker bundled next to maplibre-gl, so it is
       // copied into the public folder before dev and build.
@@ -70,9 +97,9 @@ export function MapView({ onReady }: MapViewProps = {}) {
       try {
         created = new Map({
           container: element,
-          style: buildMapStyle(url),
-          center: [8.6, 47.37],
-          zoom: 6,
+          style: buildMapStyle(url, sourceMaxZoom),
+          center: MAP_CENTRE,
+          zoom: MAP_ZOOM,
           maxZoom: VIEW_MAX_ZOOM,
           attributionControl: false,
         });

@@ -40,7 +40,7 @@ test.describe('map foundation @gate-P1', () => {
     }
   });
 
-  test('P1-13 map is offline, ranged and overzooms past 12', async ({ page }) => {
+  test('P1-13 map is offline, ranged and overzooms past the deepest tile', async ({ page }) => {
     const external: string[] = [];
     const ranged: string[] = [];
     const errors: string[] = [];
@@ -65,7 +65,7 @@ test.describe('map foundation @gate-P1', () => {
     await page.goto('/');
     await waitForMap(page);
 
-    for (const zoom of [0, 3, 6, 9, 12]) {
+    for (const zoom of [0, 1.5, 3, 4, 5]) {
       await page.evaluate((value) => window.__cpMap?.setZoom(value), zoom);
       await page.waitForTimeout(600);
     }
@@ -74,11 +74,11 @@ test.describe('map foundation @gate-P1', () => {
     expect(ranged.length).toBeGreaterThan(0);
     expect(errors).toEqual([]);
 
-    // Zoom 13 and beyond still draws: PMTiles overzooms the zoom 12 tiles.
-    await page.evaluate(() => window.__cpMap?.setZoom(14));
+    // Past the deepest tile (zoom 5 in the committed world extract) PMTiles overzooms and the map still draws.
+    await page.evaluate(() => window.__cpMap?.setZoom(9));
     await page.waitForTimeout(1200);
     const zoom = await page.evaluate(() => window.__cpMap?.getZoom());
-    expect(zoom).toBeCloseTo(14, 1);
+    expect(zoom).toBeCloseTo(9, 1);
     await expect(page.getByTestId('map-error')).toHaveCount(0);
   });
 });

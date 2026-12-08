@@ -788,3 +788,21 @@ PRD 13.4 says that with WebGL2 disabled the user gets a clear message and "the 2
 **Why:** a file discovered to be over the limit after it is written fails in the user's hands. Computing the size from the text and thinning until it fits makes the limit a property of the writer.
 
 **Consequence:** `fitAnimatedKml` returns the size, the stride and whether anything was given up. The warning has no path into the dialog yet, which is recorded as open.
+
+## D81 — The committed base map is a world extract at zoom 0–5, and the style reads its deepest zoom from the archive
+
+**Decided:** 6 December 2026, after a walkthrough showed the map covering one city.
+
+**Why:** PRD 12 and 9.2 ask for one whole-world PMTiles file, zoom 0–12, cut from OpenFreeMap's planet download. That cut is a deferred job: 10–20 GB and several hours, which `tools/generators/map/cut_pmtiles.py` documents and never runs in CI. The D21 stand-in was a 3.2 MB Zurich extract, chosen so the app could draw something, and it left the product unable to place a target outside Switzerland. A constellation covers the world, so a city extract is not a smaller version of the feature; it is the absence of it.
+
+**What was measured**, from the OpenFreeMap planet build dated 22 November 2026, cut with `pmtiles extract` over range requests:
+
+| Cut | Size | Result |
+| --- | --- | --- |
+| Zoom 0–4 | 28 MB | Too coarse for region work |
+| **Zoom 0–5** | **54 MB** | Coastlines, borders, cities and roads at region scale; overzoomed above 5 |
+| Zoom 0–12 (PRD) | 10–20 GB | Still the deferred job |
+
+**Consequence:** `apps/web/public/maps/world-z5.pmtiles` is committed, 54.1 MB, SHA-256 `f24f72e50839dbbc6b2f13464d1f8d332974a1dafda92bba2bd13a22004a9de1`, and `pnpm maps:world <zoom>` rebuilds it. The style no longer carries a zoom constant: `MapView` reads the archive header, so dropping in a deeper cut needs no code change and cannot leave a constant that disagrees with the data. The map opens on the world rather than on Zurich. The Zurich extract is deleted.
+
+**Cost accepted:** 54 MB in the repository for a file that changes rarely. A deeper cut is a rebuild, not a code change, which is what keeps this reversible.

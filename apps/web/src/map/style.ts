@@ -1,5 +1,4 @@
 import type { StyleSpecification } from 'maplibre-gl';
-import { SOURCE_MAX_ZOOM } from './config';
 
 /**
  * Local style: every tile, glyph and font comes from this origin, so the map
@@ -24,9 +23,10 @@ const LABEL_TEXT: unknown = [
 /**
  * Build the MapLibre style.
  * @param tilesUrl absolute PMTiles URL
+ * @param maxZoom deepest zoom the archive actually holds, read from its header
  * @returns a complete style document
  */
-export function buildMapStyle(tilesUrl: string): StyleSpecification {
+export function buildMapStyle(tilesUrl: string, maxZoom: number): StyleSpecification {
   return {
     version: 8,
     glyphs: GLYPHS,
@@ -34,7 +34,7 @@ export function buildMapStyle(tilesUrl: string): StyleSpecification {
       protomaps: {
         type: 'vector',
         url: `pmtiles://${tilesUrl}`,
-        maxzoom: SOURCE_MAX_ZOOM,
+        maxzoom: maxZoom,
         attribution: '© OpenMapTiles · © OpenStreetMap contributors',
       },
     },

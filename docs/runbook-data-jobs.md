@@ -111,3 +111,21 @@ independent check on the result, not the thing that decides it.
 - Never commit either output; `.gitignore` covers `data/` and `*.pmtiles`.
 - Record the date, size and checksum of each build.
 - A checksum change is expected when the source is refreshed; a checksum change without a source refresh means something else changed.
+
+## The base map
+
+The app ships a world extract at zoom 0-5, committed as `apps/web/public/maps/world-z5.pmtiles` (54.1 MB, SHA-256 `f24f72e50839dbbc6b2f13464d1f8d332974a1dafda92bba2bd13a22004a9de1`). See D81.
+
+To rebuild it, or to cut deeper:
+
+```bash
+# the pmtiles CLI, once: https://github.com/protomaps/go-pmtiles/releases
+pnpm maps:world        # zoom 5, about 54 MB
+pnpm maps:world 7      # deeper, larger
+```
+
+The script cuts only the tiles it needs, over HTTP range requests, so it takes seconds rather than downloading the planet. It prints the size and checksum to record in D81.
+
+The PRD's full zoom 0-12 cut is a separate, deferred job: `tools/generators/map/cut_pmtiles.py`, 10-20 GB, several hours, 50 GB free disk.
+
+Because `MapView` reads the deepest zoom from the archive header, replacing the file with a deeper cut needs no code change. The e2e ladder in `e2e/map.e2e.spec.ts` steps through zooms the current archive holds, so a deeper cut also needs that ladder widened.

@@ -6,14 +6,23 @@
  * with the resolved path. See docs/phase-1-plan.md section 2.1.
  */
 
-/** Path of the committed zoom 0–12 test extract. */
-export const MAP_PATH = import.meta.env.VITE_MAP_PMTILES_URL ?? '/maps/zurich.pmtiles';
+/** Path of the committed base map: a world extract, so a target anywhere on Earth can be placed. */
+export const MAP_PATH = import.meta.env.VITE_MAP_PMTILES_URL ?? '/maps/world-z5.pmtiles';
 
-/** Zoom of the last real tile: deeper zooms enlarge zoom 12 data. */
-export const SOURCE_MAX_ZOOM = 12;
+/**
+ * Zoom of the last real tile when the archive header cannot be read. The header is authoritative: a different cut can
+ * be dropped in, or a fuller one generated later, and the style follows it.
+ */
+export const FALLBACK_SOURCE_MAX_ZOOM = 5;
 
 /** Highest zoom the view offers, reached by overzooming the extract. */
 export const VIEW_MAX_ZOOM = 16;
+
+/** Where the map opens: the world, not one city, because a constellation covers the world. */
+export const MAP_CENTRE: [number, number] = [10, 20];
+
+/** Opening zoom: the whole world is visible with every continent recognisable. */
+export const MAP_ZOOM = 1.5;
 
 /** Attribution line, visible at every zoom (gate P1-8). */
 export const ATTRIBUTION =

@@ -8,8 +8,8 @@ const responding = (status: number): Fetcher =>
 
 describe('map asset configuration', () => {
   it('resolves a relative path against the origin', () => {
-    expect(resolveMapUrl('/maps/zurich.pmtiles', 'http://127.0.0.1:4173')).toBe(
-      'http://127.0.0.1:4173/maps/zurich.pmtiles',
+    expect(resolveMapUrl('/maps/world-z5.pmtiles', 'http://127.0.0.1:4173')).toBe(
+      'http://127.0.0.1:4173/maps/world-z5.pmtiles',
     );
   });
 
