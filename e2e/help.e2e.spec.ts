@@ -5,8 +5,12 @@ import { expect, test, type Page } from '@playwright/test';
  * version and the browser without sending anything by itself.
  */
 
+/**
+ * The help panel does not depend on the map, so the test does not wait for it: waiting tied these tests to a map load
+ * they never use, and under a loaded CI runner the wait consumed the whole test timeout.
+ */
 async function ready(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
+  await expect(page.getByTestId('help-toggle')).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('help and feedback @gate-P9', () => {
