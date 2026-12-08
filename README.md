@@ -6,40 +6,51 @@ Every number in the app is traceable to its formula, inputs, assumptions and pub
 
 | Item | Decision |
 | --- | --- |
-| Status | Phase 0 complete: workspace, gates and CI. No feature is usable yet |
+| Status | V1 release candidate: the engine, the interface, the relay and the exports are built. The performance, load and manual accessibility gates are flagged in [docs/phase-9-evidence.md](docs/phase-9-evidence.md) |
 | Licence | GPL-3.0 for code; bundled data keeps its own licence, see [NOTICE](NOTICE) |
 | Target | Internal network only, browser app, no accounts |
-| Stack | TypeScript, React, Vite, Web Workers; V2 adds a Tauri app with a Rust engine |
+| Stack | TypeScript, React, Vite, MapLibre, Cesium, Web Workers; V2 adds a Tauri app with a Rust engine, which D28 blocks until six months of field use and CEO approval |
+
+## What works
+
+| Area | What a user can do |
+| --- | --- |
+| Targets | Draw a point, circle or polygon; add a region or corridor; import GeoJSON, KML or CSV; paste a map link or coordinates; search a place by name |
+| Sizing | Get a recommended constellation with a trade-off table, the overrides that were applied, and advisor cards whose effects are computed |
+| Verification | Read an Estimated badge until Tier 2 confirms the design, then Verified or Differs, with the measured figure behind the verdict |
+| Analysis | Link budgets, MODCOD choice, capacity solve-for, payload power, eclipse, mass chain, gateway cover, feeder visibility, store-and-forward, terminal angles |
+| Globe and time | Open a 3D globe on demand, scrub one shared clock, and read the same instant in both views |
+| Assistant | Bring your own key, see what would be sent before it is sent, and get suggestions that are re-run through the engine before they are shown |
+| Exports | CSV, TLE, OEM in KVN and XML, a static and an animated KMZ, and a report whose numbers are engine tokens |
+
+## What is flagged rather than done
+
+The evidence files say what each phase met and what it did not. The open items are collected in [docs/user-inputs-needed-v1.md](docs/user-inputs-needed-v1.md), and the largest are: the atmospheric tables and the P.618 model, the MODCOD table, the SMAD parametrics, cited band rows, a live model for the assistant's evaluation suite, the Walker atlas, and the reference-machine performance, load and pixel gates.
 
 ## Documents
 
 | Document | Purpose |
 | --- | --- |
 | [PRD.md](PRD.md) | Product requirements, engine formulas, phases and gate tests |
-| [docs/phase-0-plan.md](docs/phase-0-plan.md) | Phase 0 work packages and gate matrix |
-| [docs/phase-1-plan.md](docs/phase-1-plan.md) | Phase 1 work packages and gates |
-| [docs/phase-2-plan.md](docs/phase-2-plan.md) | Geometry and coverage engine: orbits, footprints, J2 simulation, coverage proof |
-| [docs/phase-3-plan.md](docs/phase-3-plan.md) | Solver and live results: readiness, conflicts, trade-off set, first full answer |
-| [docs/phase-4-plan.md](docs/phase-4-plan.md) | Communications: link budgets, atmospheric loss, capacity |
-| [docs/phase-5-plan.md](docs/phase-5-plan.md) | Payload, bus, ground segment and terminal: mass, power, gateways, device needs |
-| [docs/phase-6-plan.md](docs/phase-6-plan.md) | 3D globe and time: Cesium globe, shared scrubber, 2D fallback |
-| [docs/phase-7-plan.md](docs/phase-7-plan.md) | AI assistant: providers, relay, four roles, guardrails |
-| [docs/phase-8-plan.md](docs/phase-8-plan.md) | Exports: PDF, CSV, TLE, OEM, static KMZ, animated KMZ |
-| [docs/phase-9-plan.md](docs/phase-9-plan.md) | Hardening and V1 release: performance, accessibility, security, release files |
+| [docs/phase-0-plan.md](docs/phase-0-plan.md) … [docs/phase-9-plan.md](docs/phase-9-plan.md) | The plan and gate matrix for each phase |
+| [docs/phase-1-evidence.md](docs/phase-1-evidence.md) … [docs/phase-9-evidence.md](docs/phase-9-evidence.md) | What each phase met, deferred and found |
 | [docs/decisions.md](docs/decisions.md) | Decisions taken, with reasons |
+| [docs/feedback-log.md](docs/feedback-log.md) | Feedback severities and triage |
 | [docs/runbook-data-jobs.md](docs/runbook-data-jobs.md) | How to rebuild the map cut and the place index |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | The rules this project holds itself to |
+| [CHANGELOG.md](CHANGELOG.md) | What the release candidate contains |
 
 ## Workspace
 
 | Package | Contents |
 | --- | --- |
-| apps/web | React app shell; the map arrives in Phase 1 |
+| apps/web | React app shell, map, drawing, inputs, results, globe, assistant and export dialog |
 | packages/schema | Project schema 1.0.0, migrations and loaders |
-| packages/engine | EngineClient interface and a deterministic stub |
+| packages/engine | Pure engine: propagator, coverage, conflicts, candidates, link, capacity, payload, ground |
 | packages/tables | CBT1 table reader, manifest and checksums |
-| packages/ai, packages/exporters | Interfaces only, filled in Phases 7 and 8 |
-| services/relay | Fastify service: health endpoint, static hosting with range support |
-| tools/generators | uv project for tables, golden fixtures and the deferred data jobs |
+| packages/ai, packages/exporters | Provider adapters, tools and guardrails; CSV, TLE, OEM, KML, KMZ and report writers |
+| services/relay | Fastify service: health endpoint, static hosting with range support, place search, the LLM proxy |
+| tools/generators, tools/scripts | Offline data generators, the gate and release checks, the end-to-end server |
 
 ## Development
 
@@ -48,11 +59,14 @@ Prerequisites: Node 22, pnpm 12 through corepack, and for the generators uv with
 | Command | Purpose |
 | --- | --- |
 | pnpm install | Install the workspace |
-| pnpm verify | lint, typecheck, unit tests, build and bundle budget |
-| pnpm e2e | Playwright shell test |
+| pnpm verify | lint, typecheck, unit tests, build, bundle budget, gate coverage, release and licence checks |
+| pnpm e2e | The browser suite against the relay |
+| pnpm check:release | The release files, NOTICE licences, and a scan for committed credentials |
+| pnpm check:gates | Every phase has a tagged gate test |
+| pnpm check:licences | Every dependency is GPL-3.0-compatible |
 | node tools/scripts/check-fixtures.mjs | Two generator runs must match (P0-4) |
 | pnpm --filter @cp/relay start | Run the relay on port 8080 |
 
 ## Repository policy
 
-Large generated data is not committed. The map cut and the place-name index are built by scripts in `tools/generators` and documented in [docs/runbook-data-jobs.md](docs/runbook-data-jobs.md).
+Reference data is generated offline and shipped as versioned, checksummed tables. The map cut and the place-name index are built by the scripts in `tools/generators` and documented in [docs/runbook-data-jobs.md](docs/runbook-data-jobs.md). No key or generated data set is committed, and `pnpm check:release` enforces that.

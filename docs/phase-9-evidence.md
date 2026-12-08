@@ -10,7 +10,7 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 | --- | --- | --- |
 | W9.1 Performance | Not built: scripted traces need the two reference machines from D19 | Blocked, see P9-2 |
 | W9.2 Accessibility | `e2e/a11y.e2e.spec.ts`: axe on the shell and the results panel, and a keyboard entry point | 3 browser tests, no serious or critical finding |
-| W9.3 Security | `pnpm audit` and `tools/scripts/check-licences.mjs`, both in `pnpm verify` | No known vulnerabilities; 177 packages across 7 licence families, all allowed |
+| W9.3 Security | `pnpm audit --audit-level high` in the CI unit job, `tools/scripts/check-licences.mjs` in `pnpm verify`, and `docs/security-review.md` | No known vulnerabilities; 177 packages across 7 licence families, all allowed; the review states what it did not test |
 | W9.4 Cross-browser | `e2e/journey.e2e.spec.ts`: the key journey in whatever browser runs the suite; the nightly matrix runs all four | Journey passes in Chromium; nightly covers Firefox, WebKit and Edge |
 | W9.5 Help and feedback | `docs/feedback-log.md`: severity levels, the triage rule, and the current state | No open reports |
 | W9.6 Release files | `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, `NOTICE`, `README.md`, `tools/scripts/check-release.mjs` | Release check passes; it scans 371 tracked files for credentials |
@@ -25,7 +25,7 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 | P9-2 | **Blocked** | The PRD 13.1 budgets are measured on both D19 reference machines with scripted traces. Neither the machines nor the trace scripts exist here; the only figures recorded are the Phase 3 browser measurements, 194 ms median and 344 ms p95 for one edit |
 | P9-3 | **Partial** | One key journey passes end to end, and the nightly matrix runs it in four browsers. PRD 1 names three journeys; the second and third are not written as tests |
 | P9-4 | **Met, vacuously** | The log exists with its severity levels and triage rule. There are no reports because the candidate has not been distributed, which the log says rather than dressing as a clean record |
-| P9-5 | **Met** | `pnpm audit --audit-level high` reports no known vulnerabilities; `check-licences.mjs` allows the permissive licences and MPL-2.0 with a reason each, and fails on anything unknown. Both run in verify |
+| P9-5 | **Met for audit and licences, pen test flagged** | `pnpm audit --audit-level high` runs in the CI unit job and reports no known vulnerabilities; `check-licences.mjs` allows the permissive licences and MPL-2.0 with a reason each, and fails on anything unknown; `docs/security-review.md` records the surface it examined. The relay penetration test the plan names needs a deployed instance and a scanner, and is recorded in `docs/user-inputs-needed-v1.md` |
 | P9-6 | **Automated half met** | axe reports no serious or critical finding on the shell or on the results panel with its explain view open, and the first Tab reaches a real control. A screen reader pass and contrast by eye need a person |
 | P9-7 | **Blocked** | Fifty browser-level sessions for ten minutes (D58) needs a load tool and a deployment to point it at. The relay's limit and origin policy are tested; the load numbers are not measured |
 | P9-8 | **Met** | Every figure the panel shows has an entry with a formula, its inputs and a reference to the PRD or a decision, a test asserts the registry covers the displayed figures, and a browser test opens the view |

@@ -69,6 +69,8 @@ jobs:
           node-version-file: .node-version
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      # P9-5: the dependency audit needs the registry, so it runs here and not in the offline verify chain.
+      - run: pnpm audit --audit-level high
       - run: pnpm test
 
   e2e:
