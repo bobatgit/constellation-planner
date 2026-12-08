@@ -12,7 +12,7 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 | W9.2 Accessibility | `e2e/a11y.e2e.spec.ts`: axe on the shell and the results panel, and a keyboard entry point | 3 browser tests, no serious or critical finding |
 | W9.3 Security | `pnpm audit --audit-level high` in the CI unit job, `tools/scripts/check-licences.mjs` in `pnpm verify`, and `docs/security-review.md` | No known vulnerabilities; 177 packages across 7 licence families, all allowed; the review states what it did not test |
 | W9.4 Cross-browser | `e2e/journey.e2e.spec.ts`: the key journey in whatever browser runs the suite; the nightly matrix runs all four | Journey passes in Chromium; nightly covers Firefox, WebKit and Edge |
-| W9.5 Help and feedback | `docs/user-guide.md`; `web/src/help/HelpPanel.tsx` (seven topics and the feedback link); `web/src/help/feedback.ts` (a pre-filled issue with version and browser); `docs/feedback-log.md` | feedback 6, e2e 2 |
+| W9.5 Help and feedback | `docs/user-guide.md`; `web/src/help/HelpPanel.tsx` (seven topics and the feedback link, in the right column and expanding inline); `web/src/help/feedback.ts` (a pre-filled issue with version and browser); `docs/feedback-log.md` | feedback 6, e2e 2 |
 | W9.6 Release files | `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, `NOTICE`, `README.md`, `tools/scripts/check-release.mjs` | Release check passes; it scans 371 tracked files for credentials |
 | W9.7 Deployment and load | Deployment files exist from Phase 0; the load test is not built | Blocked, see P9-7 |
 | W9.8 Explain coverage | `web/src/results/explain.ts` and the panel's explain view | Registry tests plus a browser test |
@@ -55,3 +55,9 @@ It cannot claim the performance budgets, the load numbers, the full browser matr
 | No security review existed | PRD 13.3 names one and the plan names `docs/security-review.md`; the file did not exist | Written: what was examined, what passed, and the two things it did not do, a penetration test of a running relay and anything about the deployment |
 | The README denied the release | It said "Phase 0 complete: no feature is usable yet" | Rewritten to describe V1: what a user can do, what is flagged, and the commands that check it |
 | W9.5's deliverables were missing and unflagged | No help panel, no user guide, and no feedback button, so P9-4's "met, vacuously" had no source of issues at all | All three exist, with seven topics, a pre-filled feedback link, and two browser tests |
+
+## A real defect the CI failure exposed
+
+The help tests passed locally and failed on the runner, and the reason was not the test. Playwright reported that the drawing toolbar's Redo button, inside the map pane, intercepted every click on the Help button: the top bar wraps at a narrower viewport, and the centre pane painted over the wrapped overflow. A keyboard user at that width could not have reached Help either.
+
+Help now lives in the right column and expands inline, which removes the overlap by construction. The lesson is recorded here rather than in a commit message alone: a control in a wrapping bar is a control that can be covered, and only the runner's viewport showed it.

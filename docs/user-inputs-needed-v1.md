@@ -88,3 +88,16 @@ Every item is added the moment it is found, with what was tried first. Item 1 ca
 **Unblocks:** P7-3 and P7-6. Also P7-4 and P7-7 end to end, once the role execution layer calls a real provider.
 
 **What was tried:** three adapters built against injected streams, so the whole pipeline is exercised without a key; the remaining gap is a key, not code.
+
+## V1 — the manual gates, in one place
+
+These are the gates a release candidate cannot close from a development machine. Each is recorded with what proves it, so a sign-off is a checklist rather than a judgement.
+
+| Gate | What is needed | What proves it |
+| --- | --- | --- |
+| P9-2 | The two reference machines from D19, and trace scripts for first load, a Tier 1 solve, an edit, Tier 2, 2D frames and globe frames | p50, p95 and p99 per budget, with only p95 gating |
+| P9-3 | Two more journeys written as tests: the assistant's plain-language patch, and the challenge-and-explain path | Three journeys green in four browsers on the nightly matrix |
+| P9-6 | A screen reader pass over the panels and a contrast check of the overlaid UI and attribution text | No serious WCAG 2.2 AA finding by hand, recorded next to the axe result |
+| P9-7 | A load tool and a deployed relay | Fifty browser sessions for ten minutes, with place search, map and relay-overhead percentiles against PRD 10.4 |
+| P9-9 | A clean clone rebuild of the map extract and the place index | Timings and the rebuilt checksums recorded |
+| P9-5 | A penetration test of a running relay | A report or a test log, recorded in `docs/security-review.md` |
