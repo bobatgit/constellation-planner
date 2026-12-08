@@ -65,8 +65,11 @@ const RULES: AdvisorRule[] = [
       return {
         ruleId: 'G01',
         kind: 'warning',
-        title: 'Targets sit beyond the coverage limit',
-        detail: `Targets reach ${extent.toFixed(0)}°, the design reaches ${reached.toFixed(0)}°. Raise the inclination to at least ${Math.max(0, extent - available).toFixed(0)}°.`,
+        title: 'This target needs a higher inclination',
+        detail:
+          `Your targets reach ${extent.toFixed(0)}° from the equator. This design reaches ${reached.toFixed(0)}°, ` +
+          `because its inclination is ${inclination.toFixed(0)}° and one satellite sees a further ${available.toFixed(0)}°. ` +
+          `This target needs an inclination of at least ${Math.max(0, extent - available).toFixed(0)}°.`,
         action: 'Raise inclination',
         effect: extent - reached,
       };

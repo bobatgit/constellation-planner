@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { checkField, type FieldSpec } from './fields';
+import { checkField, isRequired, type FieldSpec } from './fields';
 import './inputs.css';
 
 /** One choice in a select. */
@@ -59,6 +59,18 @@ export function FieldRow({ field, value, assumed, onCommit, options, hint }: Fie
             Assumed
           </span>
         ) : null}
+        {/* A reader could not tell which fields they had to fill in, so the row says so in words. */}
+        <span
+          className="field__need"
+          data-testid={`need-${field.id}`}
+          title={
+            isRequired(field)
+              ? 'A result needs this value'
+              : `Optional: left empty, it is ${String(field.defaultValue)}`
+          }
+        >
+          {isRequired(field) ? 'required' : `optional, ${String(field.defaultValue)}`}
+        </span>
       </label>
 
       {options === undefined ? (
@@ -98,7 +110,8 @@ export function FieldRow({ field, value, assumed, onCommit, options, hint }: Fie
         </select>
       )}
 
-      {hint === undefined ? null : <p className="field__hint">{hint}</p>}
+      {/* The field's own sentence, so the meaning does not depend on a tooltip or the guide. */}
+      <p className="field__hint">{hint ?? field.hint}</p>
       {problem === undefined ? null : (
         <p className="field__problem" id={messageId} role="alert">
           {problem}

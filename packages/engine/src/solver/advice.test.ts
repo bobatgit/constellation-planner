@@ -53,6 +53,13 @@ describe('P3-8: each rule fires on its fixture', () => {
     expect(idsFor(inputs)).toContain('G01');
   });
 
+  it('G01 states the design inclination and the inclination the target needs, in words', () => {
+    const inputs = { ...clean(), orbit: { class: 'LEO' as const, altitudeKm: 550, inclinationDeg: 20, family: 'walkerDelta' as const } };
+    const card = advise({ inputs }).find((entry) => entry.ruleId === 'G01');
+    expect(card?.detail).toMatch(/needs an inclination of at least \d+°/);
+    expect(card?.detail).toMatch(/its inclination is 20°/);
+  });
+
   it('G02 for Ka band at high availability', () => {
     const inputs = clean();
     expect(idsFor({ ...inputs, comms: { ...inputs.comms!, downlinkMHz: 20_000, availabilityPct: 99.95 } })).toContain('G02');

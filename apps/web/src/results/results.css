@@ -117,3 +117,28 @@
   margin: 4px 0 0;
   color: #8a1c12;
 }
+
+.results__meaning {
+  margin: 0.6rem 0 0.8rem;
+  padding: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.results__meaning-row {
+  margin: 0 0 0.45rem;
+}
+
+.results__meaning dt {
+  font-weight: 600;
+  color: #1f4f8b;
+}
+
+.results__meaning dd {
+  margin: 0.1rem 0 0;
+  color: #3a3a3a;
+}
+
+.results__meaning-wrong {
+  color: #6a6a6a;
+}

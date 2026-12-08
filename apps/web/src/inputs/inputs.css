@@ -121,3 +121,11 @@
   font-size: 0.75rem;
   color: #4a4a4a;
 }
+
+.field__need {
+  margin-left: 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: #5a5a5a;
+  text-transform: lowercase;
+}

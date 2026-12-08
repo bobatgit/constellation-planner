@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIELDS, checkField, defaultFor } from './fields';
+import { FIELDS, checkField, defaultFor, isRequired } from './fields';
 
 /**
  * Gate P1-4, unit half: every catalogued field carries a unit, a level and a
@@ -13,6 +13,24 @@ describe('field catalogue', () => {
       expect(field.level, field.id).toMatch(/^R[0-3]$/);
       expect(field.message.length, field.id).toBeGreaterThan(10);
       expect(field.label.length, field.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('explains every field in one sentence of its own', () => {
+    for (const field of FIELDS) {
+      expect(field.hint.length, field.id).toBeGreaterThan(20);
+      // A hint that only repeats the label teaches nothing.
+      expect(field.hint.toLowerCase(), field.id).not.toBe(field.label.toLowerCase());
+    }
+  });
+
+  it('says which fields a result needs and which it can default', () => {
+    const required = FIELDS.filter(isRequired);
+    const optional = FIELDS.filter((field) => !isRequired(field));
+    expect(required.length).toBeGreaterThan(2);
+    expect(optional.length).toBeGreaterThan(2);
+    for (const field of optional) {
+      expect(defaultFor(field.id), field.id).toBe(field.defaultValue);
     }
   });
 

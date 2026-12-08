@@ -132,3 +132,18 @@ test.describe('explain views @gate-P9', () => {
     await expect(page.getByText(/Figures without an explanation/)).toHaveCount(0);
   });
 });
+
+test.describe('result meaning @gate-P9', () => {
+  test('P9-8 every figure says what it means and what to do when it is wrong', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await withTarget(page);
+    const meaning = page.getByTestId('result-meaning');
+    await expect(meaning).toBeVisible();
+    // The two figures the walkthrough could not interpret are now named in full.
+    await expect(meaning).toContainText('Orbit inclination');
+    await expect(meaning).toContainText('tilt of the orbit');
+    await expect(meaning).toContainText('Orbit altitude');
+    // A meaning without a way to act on it was the other half of the report.
+    await expect(meaning).toContainText('If a target never gets a pass');
+  });
+});

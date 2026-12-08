@@ -163,6 +163,22 @@ export function ResultsPanel() {
 
       {/* PRD 9.4: every figure names its formula, its inputs and its reference. The panel renders the registry
           rather than a hand-written note, so a figure without an entry is visible here as a gap. */}
+      {/* What the figures mean, in words, before the formulas: the walkthrough report was that the numbers arrived
+          without a meaning attached. */}
+      <dl className="results__meaning" data-testid="result-meaning">
+        {SHOWN_FIGURES.map((path) => {
+          const explanation = EXPLANATIONS[path];
+          return explanation === undefined ? null : (
+            <div key={path} className="results__meaning-row">
+              <dt>{explanation.label}</dt>
+              <dd>
+                {explanation.meaning} <span className="results__meaning-wrong">{explanation.ifWrong}</span>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+
       <details className="results__explain" data-testid="result-explain">
         <summary>How these figures are computed</summary>
         <ul>
