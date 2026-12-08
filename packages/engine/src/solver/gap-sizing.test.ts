@@ -1,6 +1,6 @@
 import type { ProjectInputs } from '@cp/schema';
 import { describe, expect, it } from 'vitest';
-import { buildCandidates, selectTradeoffSet } from './candidates';
+import { selectTradeoffSet } from './candidates';
 import { sizeForGap } from './gap-sizing';
 
 /** One must-have point target at 47 degrees north. */
