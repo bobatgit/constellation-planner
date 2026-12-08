@@ -26,6 +26,7 @@ A guided walkthrough of the release candidate on 6 December produced the reports
 | 1, 4, 6 | Keyboard operation, a screen reader and the timing all pass | — | Recorded as passing. Accessibility beyond the automated check is not a V1 design priority by the user's decision, recorded here so the P9-6 manual gate is closed as a decision rather than as an unmet gate |
 | 3, 7, 8, 10 | The assistant exchange, the clean-clone rebuild, an internal deployment and a penetration test are all deferred by the user | — | Recorded as deferred, not dropped. The app is internal-only, so the pen test is the least urgent of them |
 | 9 | The data-sourcing question was not understood | — | The question was badly put. It is restated in plain terms below rather than repeated |
+| 13 | At half width the two panels drew on top of each other and the text was unreadable | **S2** | Cause: three row tracks declared for four grid areas, plus `min-height: 0`, collapsed each panel to a sliver while `overflow: visible` let the contents escape. Fixed in `630cdb5`; the stacked order is map, results, inputs (D82) |
 
 ## Report 9 restated
 
@@ -54,3 +55,9 @@ The defects found by review and by tests are recorded where they were found: the
 | 2 unreachable at 200 % | `336a76f`: the shell scrolls, and the narrow layout stacks the panels instead of removing them | A layout test at 900x600 asserts the panels are visible and that the shell scrolls to them |
 
 The two S1 reports are closed. Report 12's fix is the one to re-read with a fresh eye: it changes wording in a place the reviewer cannot judge, because only the reader knows whether the sentence explained anything.
+
+## How report 13 was measured
+
+The symptom was reported as one panel sitting on top of another, and it was not. The inputs panel's box was 81 px tall while holding 2,097 px of fields; its contents drew through the results panel below it. The layout test now asserts the three things that were wrong: a panel contains its own content, the two panels do not intersect, and results come before inputs.
+
+The lesson is the same one this file already carries twice: a layout measured at one window size is a layout measured nowhere. Both the toolbar and the panel collapse looked correct at the width the developer was using.
