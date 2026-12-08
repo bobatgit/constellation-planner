@@ -816,3 +816,25 @@ PRD 13.4 says that with WebGL2 disabled the user gets a clear message and "the 2
 **Deviation:** editing stays enabled at every width, so this is more capable than the PRD's read-only tablet layout rather than equal to it. Making it read-only would need a disabled state on every field and on the store, and the browser cannot tell a tablet from a desktop window at 200 % zoom, which is the case that produced the report. Capability was preferred over a literal reading of the sentence.
 
 **Consequence:** the e2e layout test asserts the stacked order, that each panel contains its own content, and that the two panels do not intersect — the three symptoms of the collapse that made the interface unreadable.
+
+## D83 — The maximum gap sizes the fleet by measurement, and windows mode ranks by fewest satellites
+
+**Decided:** 8 December 2026, after a user asked why changing the maximum gap changed nothing.
+
+**Why:** `coverage.maxGapMin` was read in exactly one place, inside Tier 2's verdict, and only when the mode was windows. Sizing never saw it, so the field could not change the design; the app showed a verdict on a design that had been chosen without the requirement. The engine already carried `searchWindows`, built to do the size-by-gap search, and nothing called it. A gap is not a geometric property, so it can only be answered by running the coverage model.
+
+**What was measured**, one point at 47°N and a 1,500 km radius region at 72°N, min contact 2 min:
+
+| Maximum gap | Point target | Polar region |
+| --- | --- | --- |
+| 10 min | 1 GEO | 4 satellites |
+| 30 min | 1 GEO | 3 satellites |
+| 60 min | 1 GEO | 3 satellites |
+| 240 min | 1 GEO | 2 satellites |
+| 1440 min | 1 MEO | 1 satellite |
+
+A single geostationary satellite sees a hemisphere, so it answers every gap for a small target and the ladder correctly stops at one. The polar region is where the gap prices the fleet, and it now does: 4 down to 1 as the requirement loosens.
+
+**Cost:** the ladder is a coarse pass (240 s step, at most 8 points, at most 6 geometries) followed by a confirming pass at 120 s, and up to six upsizing attempts when the coarse verdict was too generous. Measured 62 ms to 1.9 s per solve in windows mode, against roughly 200 ms for continuous sizing. It runs in the solve worker (D71) rather than on the paint path.
+
+**Consequence:** in windows mode the recommended design is the smallest fleet that meets the gap, with the weights ordering the alternatives behind it and deciding ties. Tier 2 remains the confirmation at 30 s, so a coarse sizing verdict that is too generous shows as Differs rather than passing silently. The regression test asserts a strictly larger fleet at a 10-minute gap than at 1440 minutes, which the old code could not produce.

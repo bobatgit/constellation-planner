@@ -1,5 +1,6 @@
 import type { ProjectInputs, Target } from '@cp/schema';
 import { buildWalker, runCoverage } from '../orbit/coverage-run';
+import { sizeForGap } from './gap-sizing';
 import { searchContinuous } from '../orbit/continuous';
 import { enumerateGeometries, spreadGeometries } from '../orbit/enumerate';
 import { centralHalfAngleDeg, slantRangeKm } from '../orbit/coverage';
@@ -144,7 +145,10 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
   // grow with the list, and the 1,000-scenario gate test cannot afford 400 of them
   // inside its budget. The spread keeps every class; the full ladder waits for the
   // worker (P2-10, P3-6).
-  const keptGeometries = spreadGeometries(geometries, continuousN >= 2 ? 8 : 40);
+  const windows = coverage !== undefined && coverage.mode === 'windows';
+  // A gap-sized geometry costs a coverage run per trial and per confirming pass, so the geometries are cut harder
+  // than the in-view ladder's, which is a closed-form multiplication.
+  const keptGeometries = spreadGeometries(geometries, windows ? 6 : continuousN >= 2 ? 8 : 40);
   for (const geometry of keptGeometries) {
     options.set(`${geometry.orbitClass}-${geometry.altitudeKm}-${geometry.inclinationDeg}`, geometry);
   }
@@ -186,6 +190,25 @@ export function buildCandidates(inputs: ProjectInputs): Candidate[] {
     // Tier 2 judges the survivor at full settings.
     let measuredPlanes: number | undefined;
     let measuredPerPlane: number | undefined;
+
+    // Windows mode: the requirement is a maximum gap between passes, and a gap is a measured property, so the fleet is
+    // searched by measurement rather than scaled from the target's half-angle. Nothing else in this function used to
+    // read it, which let the field change without the design changing.
+    if (windows && (lockedPlanes === undefined || lockedPerPlane === undefined)) {
+      const sized = sizeForGap({
+        targets: inputs.targets,
+        minElevationDeg: mask,
+        maxGapMin: coverage.maxGapMin,
+        minContactMin: coverage.minContactMin,
+        altitudeKm: orbit.altitudeKm,
+        inclinationDeg: orbit.inclinationDeg,
+      });
+      if (sized === undefined) {
+        continue;
+      }
+      measuredPlanes = sized.planes;
+      measuredPerPlane = sized.perPlane;
+    }
     if (continuousN >= 2 && (lockedPlanes === undefined || lockedPerPlane === undefined) && targetPoints.length > 0) {
       const ladder = searchContinuous(
         continuousN,
@@ -341,7 +364,18 @@ export function selectTradeoffSet(
 ): TradeoffSet {
   const frontier = paretoFrontier(buildCandidates(inputs));
   const score = makeScorer(frontier, weights);
-  const ranked = [...frontier].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
+  // A revisit mission is asked for in satellites, so the fewest that meets the gap is the answer. Weights still order
+  // the alternatives behind it, and still decide a tie between two designs of the same size.
+  const fewestFirst = inputs.coverage?.mode === 'windows';
+  const ranked = [...frontier].sort((a, b) => {
+    if (fewestFirst) {
+      const bySatellites = a.metrics.satellites - b.metrics.satellites;
+      if (bySatellites !== 0) {
+        return bySatellites;
+      }
+    }
+    return score(b) - score(a) || a.id.localeCompare(b.id);
+  });
   const kept = ranked.slice(0, Math.max(1, Math.min(limit, ranked.length)));
   const unusedWeights: string[] = [];
   if (weights.mass > 0) {
