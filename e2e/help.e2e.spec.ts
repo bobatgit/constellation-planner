@@ -15,7 +15,7 @@ async function ready(page: Page): Promise<void> {
 
 test.describe('help and feedback @gate-P9', () => {
   test('W9.5 opens the topics and closes again', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await ready(page);
 
     const toggle = page.getByTestId('help-toggle');
@@ -33,7 +33,7 @@ test.describe('help and feedback @gate-P9', () => {
   });
 
   test('P9-4 the feedback link is pre-filled and sends nothing by itself', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await ready(page);
 
     await page.getByTestId('help-toggle').click();
