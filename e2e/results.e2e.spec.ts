@@ -108,3 +108,27 @@ test.describe('results latency distribution @gate-P3', () => {
     expect(p95).toBeLessThan(1_000);
   });
 });
+
+test.describe('explain views @gate-P9', () => {
+  test('P9-8 every shown figure explains its formula, inputs and reference', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+
+    await page.getByTestId('region-input').fill('Switz');
+    await page.getByTestId('region-results').getByRole('button').first().click();
+    await expect(page.getByTestId('result-tradeoff')).toBeVisible({ timeout: 120_000 });
+
+    const explain = page.getByTestId('result-explain');
+    await expect(explain).toBeVisible();
+    await explain.getByText('How these figures are computed').click();
+
+    // Each figure the panel shows has an entry with a formula, its inputs and a reference to the specification.
+    for (const path of ['orbit.altitudeKm', 'result.badge']) {
+      const entry = page.getByTestId(`explain-${path}`);
+      await expect(entry).toBeVisible();
+      await expect(entry).toContainText(/inputs:/);
+      await expect(entry).toContainText(/reference:/);
+    }
+    await expect(page.getByText(/Figures without an explanation/)).toHaveCount(0);
+  });
+});

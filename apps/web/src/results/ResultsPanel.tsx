@@ -16,6 +16,7 @@ const SOLVE_DEBOUNCE_MS = 150;
 const VERIFY_DEBOUNCE_MS = 1_000;
 import { createEngineClient } from '../engine/client';
 import { useProject, useProjectApi } from '../state/provider';
+import { EXPLANATIONS, unexplained } from './explain';
 import { tradeoffRows } from './tradeoff';
 import './results.css';
 
@@ -64,6 +65,9 @@ export function summarise(
 }
 
 const engineClient = createEngineClient();
+
+/** The figures this panel displays, named so the explanation crawl and the view cannot disagree. */
+const SHOWN_FIGURES = ['orbit.altitudeKm', 'orbit.inclinationDeg', 'design.planes', 'design.perPlane', 'result.badge'];
 
 /**
  * The results panel.
@@ -156,6 +160,31 @@ export function ResultsPanel() {
       <p className="results__satellites" data-testid="result-satellites">
         {summary.satellites}
       </p>
+
+      {/* PRD 9.4: every figure names its formula, its inputs and its reference. The panel renders the registry
+          rather than a hand-written note, so a figure without an entry is visible here as a gap. */}
+      <details className="results__explain" data-testid="result-explain">
+        <summary>How these figures are computed</summary>
+        <ul>
+          {SHOWN_FIGURES.map((path) => {
+            const entry = EXPLANATIONS[path];
+            return (
+              <li key={path} data-testid={`explain-${path}`}>
+                <strong>{entry?.label ?? path}</strong>: {entry?.formula ?? 'no explanation recorded'}
+                <br />
+                <span className="results__explain-meta">
+                  inputs: {entry?.inputs.join(', ') ?? '—'}; reference: {entry?.reference ?? '—'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {unexplained(SHOWN_FIGURES).length === 0 ? null : (
+          <p className="results__explain-gap" role="alert">
+            Figures without an explanation: {unexplained(SHOWN_FIGURES).join(', ')}
+          </p>
+        )}
+      </details>
 
       {result === undefined || result.candidates.length === 0 ? null : (
         <table className="results__tradeoff" data-testid="result-tradeoff">
