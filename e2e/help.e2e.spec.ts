@@ -1,0 +1,46 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * W9.5 and P9-4: the help panel answers the first questions a new user asks, and the feedback link carries the
+ * version and the browser without sending anything by itself.
+ */
+
+async function ready(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.__cpMap?.loaded() === true, undefined, { timeout: 30_000 });
+}
+
+test.describe('help and feedback @gate-P9', () => {
+  test('W9.5 opens the topics and closes again', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+
+    const toggle = page.getByTestId('help-toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+
+    const panel = page.getByTestId('help-panel');
+    await expect(panel).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // The first question a user asks is why there is no design yet.
+    await expect(page.getByTestId('help-start')).toContainText(/no design/i);
+
+    await toggle.click();
+    await expect(panel).toBeHidden();
+  });
+
+  test('P9-4 the feedback link is pre-filled and sends nothing by itself', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+
+    await page.getByTestId('help-toggle').click();
+    await page.getByTestId('help-problem').fill('The export dialog closed itself');
+    const link = page.getByTestId('feedback-link');
+    const href = await link.getAttribute('href');
+
+    expect(href).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/new\?/);
+    const url = new URL(href ?? '');
+    expect(url.searchParams.get('title')).toContain('The export dialog closed itself');
+    expect(url.searchParams.get('body')).toContain('Browser:');
+    expect(url.searchParams.get('body')).toContain('Version:');
+  });
+});

@@ -12,7 +12,7 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 | W9.2 Accessibility | `e2e/a11y.e2e.spec.ts`: axe on the shell and the results panel, and a keyboard entry point | 3 browser tests, no serious or critical finding |
 | W9.3 Security | `pnpm audit --audit-level high` in the CI unit job, `tools/scripts/check-licences.mjs` in `pnpm verify`, and `docs/security-review.md` | No known vulnerabilities; 177 packages across 7 licence families, all allowed; the review states what it did not test |
 | W9.4 Cross-browser | `e2e/journey.e2e.spec.ts`: the key journey in whatever browser runs the suite; the nightly matrix runs all four | Journey passes in Chromium; nightly covers Firefox, WebKit and Edge |
-| W9.5 Help and feedback | `docs/feedback-log.md`: severity levels, the triage rule, and the current state | No open reports |
+| W9.5 Help and feedback | `docs/user-guide.md`; `web/src/help/HelpPanel.tsx` (seven topics and the feedback link); `web/src/help/feedback.ts` (a pre-filled issue with version and browser); `docs/feedback-log.md` | feedback 6, e2e 2 |
 | W9.6 Release files | `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, `NOTICE`, `README.md`, `tools/scripts/check-release.mjs` | Release check passes; it scans 371 tracked files for credentials |
 | W9.7 Deployment and load | Deployment files exist from Phase 0; the load test is not built | Blocked, see P9-7 |
 | W9.8 Explain coverage | `web/src/results/explain.ts` and the panel's explain view | Registry tests plus a browser test |
@@ -24,7 +24,7 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 | P9-1 | **Met** | `check-gates.mjs` reads the gate ids from the plans and requires every phase from 0 to 8 to carry a tagged test; it runs inside `pnpm verify`. It found three phases with no tag at all, which are now tagged |
 | P9-2 | **Blocked** | The PRD 13.1 budgets are measured on both D19 reference machines with scripted traces. Neither the machines nor the trace scripts exist here; the only figures recorded are the Phase 3 browser measurements, 194 ms median and 344 ms p95 for one edit |
 | P9-3 | **Partial** | One key journey passes end to end, and the nightly matrix runs it in four browsers. PRD 1 names three journeys; the second and third are not written as tests |
-| P9-4 | **Met, vacuously** | The log exists with its severity levels and triage rule. There are no reports because the candidate has not been distributed, which the log says rather than dressing as a clean record |
+| P9-4 | **Met, with a source of reports but none yet** | The log has its severity levels and triage rule, and the in-app feedback button now opens a pre-filled issue carrying the version and the browser, so reports have a route. There are none yet because the candidate has not been distributed, which the log says rather than dressing as a clean record |
 | P9-5 | **Met for audit and licences, pen test flagged** | `pnpm audit --audit-level high` runs in the CI unit job and reports no known vulnerabilities; `check-licences.mjs` allows the permissive licences and MPL-2.0 with a reason each, and fails on anything unknown; `docs/security-review.md` records the surface it examined. The relay penetration test the plan names needs a deployed instance and a scanner, and is recorded in `docs/user-inputs-needed-v1.md` |
 | P9-6 | **Automated half met** | axe reports no serious or critical finding on the shell or on the results panel with its explain view open, and the first Tab reaches a real control. A screen reader pass and contrast by eye need a person |
 | P9-7 | **Blocked** | Fifty browser-level sessions for ten minutes (D58) needs a load tool and a deployment to point it at. The relay's limit and origin policy are tested; the load numbers are not measured |
@@ -46,3 +46,12 @@ Last updated after `885deb2`. `pnpm verify` green at 999 tests plus three expect
 The engine, the interface, the relay, the exports and the release checks are built and tested, with 999 unit tests and a browser suite that covers the shell, the inputs, the table, the results panel, the globe, the assistant, the exports and the key journey.
 
 It cannot claim the performance budgets, the load numbers, the full browser matrix on every push, or the manual accessibility pass. Those are flagged here and in `docs/user-inputs-needed-v1.md`, and none of them is presented as done.
+
+## The review's blocking findings
+
+| Finding | What was wrong | Disposition |
+| --- | --- | --- |
+| The audit was claimed in verify and was not there | I ran `pnpm audit` by hand and wrote that it was part of the chain; the chain is lint, typecheck, test, build, bundle and release, and none of them audit | The audit runs in the CI unit job, where the registry is reachable, and the claim says so |
+| No security review existed | PRD 13.3 names one and the plan names `docs/security-review.md`; the file did not exist | Written: what was examined, what passed, and the two things it did not do, a penetration test of a running relay and anything about the deployment |
+| The README denied the release | It said "Phase 0 complete: no feature is usable yet" | Rewritten to describe V1: what a user can do, what is flagged, and the commands that check it |
+| W9.5's deliverables were missing and unflagged | No help panel, no user guide, and no feedback button, so P9-4's "met, vacuously" had no source of issues at all | All three exist, with seven topics, a pre-filled feedback link, and two browser tests |

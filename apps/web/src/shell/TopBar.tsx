@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { cplanFileName, exportProject, importProject } from '../state/cplan';
+import { HelpPanel } from '../help/HelpPanel';
 import { useProject } from '../state/provider';
 import '../shell/topbar.css';
 
@@ -83,6 +84,9 @@ export function TopBar() {
           }}
         />
       </div>
+
+      {/* Help sits beside the readiness meter, where a user looks when the design will not size. */}
+      <HelpPanel />
 
       <div className="top-bar__readiness">
         <ol className="readiness" aria-label="Readiness level" data-testid="readiness">
