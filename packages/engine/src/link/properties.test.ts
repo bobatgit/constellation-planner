@@ -38,7 +38,7 @@ const model = (overrides: Partial<CapacityModel>): CapacityModel => ({
   ...overrides,
 });
 
-describe('P4-8: margin does not rise as the elevation mask falls', () => {
+describe('P4-8: margin does not rise as the elevation mask falls @gate-P4', () => {
   it('holds over 10,000 cases', () => {
     fc.assert(
       fc.property(

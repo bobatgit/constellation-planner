@@ -32,7 +32,7 @@ describe('geometry helpers', () => {
   });
 });
 
-describe('Walker construction', () => {
+describe('Walker construction @gate-P2', () => {
   it('splits 66 satellites into 6 planes of 11', () => {
     const walker = buildWalker({ totalSatellites: 66, planes: 6, phasing: 1, altitudeKm: 780, inclinationDeg: 86.4 });
     expect(walker).toHaveLength(66);

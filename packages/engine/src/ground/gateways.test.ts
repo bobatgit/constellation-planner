@@ -14,7 +14,7 @@ const fixture = (): GatewayCandidate[] => [
   { id: 'd', covers: [0, 4] },
 ];
 
-describe('P5-4: greedy cover', () => {
+describe('P5-4: greedy cover @gate-P5', () => {
   it('covers every reachable point', () => {
     const plan = coverGateways(fixture(), 5);
     const covered = new Set(plan.covered);
